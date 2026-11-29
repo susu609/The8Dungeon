@@ -15,13 +15,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người chơi bước sang ô mới → xử lý vào phòng NGAY trong tick đó.
- * Mỗi ô dungeon trùng đúng 1 chunk, nên "đổi chunk" = "đổi phòng"; Forge báo đúng một lần, không cần đếm tick.
+ * Người chơi bước sang ô mới → GHI NHỚ "sắp vào phòng X" (chưa vào combat).
+ * Mỗi ô dungeon trùng đúng 1 chunk, nên "đổi chunk" = "đổi phòng"; Forge báo đúng một lần.
+ * Mỗi tick, khi người chơi đã vào đủ sâu (cách tường ≥ 2 block) mới gọi RoomCombat.enter,
+ * để gate không sập lên người; trong lúc đó client tự đi vào (DoorAutoWalk).
  */
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID)
 public final class RoomEntry {
-
-    private static final double PUSH = 1.5;   // đẩy khỏi lỗ cửa, để gate sập không kẹt người
 
     private RoomEntry() {
     }

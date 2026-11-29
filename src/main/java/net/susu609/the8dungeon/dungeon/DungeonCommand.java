@@ -13,7 +13,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
 import net.susu609.the8dungeon.Susu609Mod;
-import net.susu609.the8dungeon.network.ClientboundDungeonSeedPacket;
 
 /**
  * Lệnh thử nhanh:
@@ -46,8 +45,9 @@ public final class DungeonCommand {
             return 0;
         }
 
-        // Lưu seed vào world và báo cho mọi client để inspector vẽ được.
-        Susu609Mod.PACKET_HANDLER.send(PacketDistributor.ALL.noArg(), new ClientboundDungeonSeedPacket(true, seed));
+        // build đã lưu seed và trạng thái phòng; báo cho mọi client để minimap vẽ lại theo layout mới.
+        DungeonSync.sendSeed(PacketDistributor.ALL.noArg(), seed);
+        DungeonSync.sendRooms(DungeonSavedData.get(source.getLevel()));
 
         // Đưa người chơi vào giữa phòng vào, đứng trên sàn.
         Vec3 p = DungeonService.startPos(layout);

@@ -19,7 +19,7 @@ public final class RoomClear {
     @SubscribeEvent
     public static void onMobDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
-        Integer id = roomIdOf(mob);
+        Integer id = RoomTag.roomIdOf(mob);
         if (id == null) return;                                         // quái thường, không thuộc phòng
 
         DungeonView view = DungeonView.of(level);
@@ -30,15 +30,5 @@ public final class RoomClear {
         // Lúc event chạy, con vừa chết vẫn isAlive() → loại nó ra khi đếm.
         if (RoomCombat.aliveExcept(level, view, room, mob) > 0) return;
         RoomCombat.clear(level, view, room);
-    }
-
-    /** "room_12" → 12; null nếu quái không có tag phòng. */
-    private static Integer roomIdOf(Mob mob) {
-        for (String tag : mob.getTags()) {
-            if (tag.startsWith(DungeonBuilder.ROOM_TAG)) {
-                return Integer.parseInt(tag.substring(DungeonBuilder.ROOM_TAG.length()));
-            }
-        }
-        return null;
     }
 }

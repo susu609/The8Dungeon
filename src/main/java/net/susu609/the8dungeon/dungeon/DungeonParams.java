@@ -26,7 +26,15 @@ public record DungeonParams(int gridW, int gridD, int minRooms, int maxRooms, in
             3,                                       // đúng 3 cụt: boss + kho báu + shop
             new int[]{1, 0, 0},                      // chỉ phòng 1x1
             new DungeonLayout.Role[]{DungeonLayout.Role.TREASURE, DungeonLayout.Role.SHOP}, 1, 0);                                   // 1 phòng "?", chưa có elite
-    public static final DungeonParams DEFAULT = FLOOR_1;   // chỗ khác vẫn gọi DEFAULT, sau này đổi thành chọn theo số tầng}
+    public static final DungeonParams DEFAULT = FLOOR_1;
+
+    /**
+     * Bộ thông số của tầng đang chơi. MỌI nơi cần params đều gọi hàm này (không gọi DEFAULT trực tiếp),
+     * để sau này làm nhiều tầng chỉ phải sửa đúng một chỗ. Đặt trong DungeonParams (dữ liệu thuần) nên client dùng được.
+     */
+    public static DungeonParams current() {
+        return FLOOR_1;
+    }
 
     // Compact constructor: chạy trước khi gán trường, dùng để kiểm tra đầu vào.
     // TODO: thêm trường tỉ lệ đuốc sáng (0.75) vào record. Đổi chữ ký record cần duyệt trước vì mọi nơi gọi new DungeonParams(...) phải sửa.

@@ -21,6 +21,13 @@ public final class DungeonSync {
     private DungeonSync() {
     }
 
+    /**
+     * Gửi seed để client tự dựng layout. target: PLAYER (người vừa vào) hoặc ALL (vừa dựng lại dungeon).
+     */
+    public static void sendSeed(PacketDistributor.PacketTarget target, long seed) {
+        Susu609Mod.PACKET_HANDLER.send(target, new ClientboundDungeonSeedPacket(true, seed));
+    }
+
     /** Gửi danh sách phòng đã biết cho MỌI người (dữ liệu chung của cả nhóm). */
     public static void sendRooms(DungeonSavedData data) {
         Susu609Mod.PACKET_HANDLER.send(PacketDistributor.ALL.noArg(),
@@ -40,7 +47,7 @@ public final class DungeonSync {
             tag.putBoolean("entered_dungeon", true);
         }
         PacketDistributor.PacketTarget me = PacketDistributor.PLAYER.with(() -> player);
-        Susu609Mod.PACKET_HANDLER.send(me, new ClientboundDungeonSeedPacket(true, view.data().seed()));
+        sendSeed(me, view.data().seed());
         // Gửi SAU seed: client cần layout trước mới vẽ được phòng.
         Susu609Mod.PACKET_HANDLER.send(me, new ClientboundVisitedRoomsPacket(view.data().knownRooms()));
     }

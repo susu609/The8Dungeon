@@ -1,6 +1,5 @@
 package net.susu609.the8dungeon.dungeon;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -23,8 +22,7 @@ public final class DungeonAutoBuild {
         DungeonSavedData data = DungeonSavedData.get(level);
         if (data.present()) return;                       // world cũ: đã có dungeon
         try {
-            DungeonLayout layout = DungeonService.build(level, level.getSeed());
-            level.setDefaultSpawnPos(BlockPos.containing(DungeonService.startPos(layout)), 0F);
+            DungeonService.build(level, level.getSeed());     // cùng seed world → cùng dungeon; build đã đặt điểm hồi sinh
         } catch (IllegalStateException | IllegalArgumentException e) {
             Susu609Mod.LOGGER.error("Không dựng được dungeon", e);
         }

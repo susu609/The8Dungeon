@@ -18,7 +18,7 @@ public final class DungeonClientState {
     }
 
     public static void apply(boolean present, long seed) {
-        layout = present ? DungeonLayout.generate(new WorldRandom(seed), DungeonParams.DEFAULT) : null;
+        layout = present ? DungeonLayout.generate(new WorldRandom(seed), DungeonParams.current()) : null;
     }
 
     // null nếu chưa có dungeon.

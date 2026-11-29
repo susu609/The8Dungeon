@@ -6,15 +6,23 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonBuilder;
 import net.susu609.the8dungeon.dungeon.DungeonClientState;
 import net.susu609.the8dungeon.dungeon.DungeonLayout;
 import org.jetbrains.annotations.Nullable;
 
-public class DoorAutoWalk {
+/**
+ * Người chơi bước vào lỗ cửa dẫn sang phòng CHƯA khám phá thì tự đi vào trong ~3 block, tạm khoá điều khiển.
+ * Chỉ chạy ở client; server đợi người chơi vào đủ sâu rồi mới khoá cửa (RoomEntry).
+ */
+@Mod.EventBusSubscriber(modid = Susu609Mod.MODID, value = Dist.CLIENT)
+public final class DoorAutoWalk {
     private static final double TRIGGER = 1.0;   // vào lỗ cửa là bắt đầu (không phải đứng trước cửa)
     private static final double INSIDE = 3.0;    // đích: 3 block sau tâm cửa
     private static final int TIMEOUT = 60;       // 3 giây: kẹt thì trả điều khiển
@@ -22,11 +30,14 @@ public class DoorAutoWalk {
     private static Vec3 target;
     private static int ticks, cooldown;
 
+    private DoorAutoWalk() {
+    }
+
     private static @Nullable Vec3 findTarget(LocalPlayer p, DungeonLayout layout) {
         BlockPos o = DungeonBuilder.fixedOrigin(layout.params());
         for (DungeonLayout.Door d : layout.doors()) {
-            double cx = o.getX() + d.cx() * 16 + (d.east() ? 16 : 8);    // tâm lỗ cửa = vị trí gate
-            double cz = o.getZ() + d.cz() * 16 + (d.east() ? 8 : 16);
+            Vec3 c = DungeonBuilder.doorCenter(d, o);                    // tâm lỗ cửa = vị trí gate (dùng chung với server)
+            double cx = c.x, cz = c.z;
             if (Math.abs(p.getX() - cx) > TRIGGER || Math.abs(p.getZ() - cz) > TRIGGER) continue;
 
             int dir = (d.east() ? p.getX() < cx : p.getZ() < cz) ? 1 : -1;          // đang ở phía nào của cửa

@@ -72,7 +72,7 @@ public final class RoomCombat {
     }
 
     private static List<Mob> mobsOf(ServerLevel level, AABB box, DungeonLayout.Room room) {
-        String tag = DungeonBuilder.ROOM_TAG + room.id();
+        String tag = RoomTag.of(room);
         return level.getEntitiesOfClass(Mob.class, box, m -> m.isAlive() && m.getTags().contains(tag));
     }
 

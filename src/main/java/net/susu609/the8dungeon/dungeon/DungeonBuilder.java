@@ -10,7 +10,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.susu609.the8dungeon.dungeon.DungeonLayout.Door;
+import net.susu609.the8dungeon.dungeon.DungeonLayout.Role;
 import net.susu609.the8dungeon.dungeon.DungeonLayout.Room;
 import net.susu609.the8dungeon.init.ModBlocksRegistry;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
@@ -38,8 +40,6 @@ public final class DungeonBuilder {
 
     // Cao độ mặt sàn cố định của mọi dungeon.
     public static final int FLOOR_Y = 0;
-    // 2 = gửi thay đổi cho client, 16 = bỏ qua cập nhật hình dạng block lân cận (nhanh hơn khi đặt hàng loạt).
-    public static final String ROOM_TAG = "room_";   // tag gắn lên quái: "room_<id>"
     private static final int CELL = RoomPreset.CELL;
     private static final int HEIGHT = RoomPreset.INTERIOR_HEIGHT;
     private static final int DOOR_HEIGHT = 3;
@@ -49,6 +49,7 @@ public final class DungeonBuilder {
     private static final int TORCH_IN_A = 14, TORCH_IN_B = 17;       // sát mặt trong tường A và B
     private static final double LIT_CHANCE = 0.75;
     private static final double WEAK_SHARE = 0.5;   // tạm: trong 25% còn lại, nửa yếu, nửa tắt; bạn chốt số thật
+    // 2 = gửi thay đổi cho client, 16 = bỏ qua cập nhật hình dạng block lân cận (nhanh hơn khi đặt hàng loạt).
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private DungeonBuilder() {
@@ -60,13 +61,52 @@ public final class DungeonBuilder {
         return Math.min(2, (layout.distanceFromStart(room) - 1) * 3 / max);
     }
 
-    static List<int[]> doorPoints(DungeonLayout layout, Room room) {
+    // ---------- Toạ độ dùng chung (một công thức duy nhất, server và client cùng gọi) ----------
+
+    /**
+     * Góc (x, z nhỏ nhất) của ô lưới đầu tiên của phòng, y = sàn.
+     */
+    public static BlockPos roomCorner(BlockPos origin, Room room) {
+        return new BlockPos(origin.getX() + room.cx() * CELL, origin.getY(), origin.getZ() + room.cz() * CELL);
+    }
+
+    /**
+     * Giữa phòng, đứng trên sàn (y = sàn + 1).
+     */
+    public static Vec3 roomCenter(BlockPos origin, Room room) {
+        return new Vec3(origin.getX() + (room.cx() + room.cellsX() / 2.0) * CELL,
+                origin.getY() + 1,
+                origin.getZ() + (room.cz() + room.cellsZ() / 2.0) * CELL);
+    }
+
+    /**
+     * Góc của ô lưới chứa cửa; mọi toạ độ của cửa (lỗ, đuốc, gate) đều tính từ đây.
+     */
+    public static BlockPos doorBase(Door door, BlockPos origin) {
+        return new BlockPos(origin.getX() + door.cx() * CELL, origin.getY(), origin.getZ() + door.cz() * CELL);
+    }
+
+    /**
+     * Tâm lỗ cửa, đứng trên sàn: chính là vị trí đặt gate. Cửa đông: giữa hai lớp tường theo x; cửa nam: theo z.
+     */
+    public static Vec3 doorCenter(Door door, BlockPos origin) {
+        BlockPos base = doorBase(door, origin);
+        double y = origin.getY() + 1;
+        return door.east()
+                ? new Vec3(base.getX() + WALL_B, y, base.getZ() + DOOR_HI)
+                : new Vec3(base.getX() + DOOR_HI, y, base.getZ() + WALL_B);
+    }
+
+    /**
+     * Tâm các cửa của phòng, toạ độ LOCAL trong phòng (block tính từ góc phòng), để quái né cửa.
+     */
+    static List<int[]> doorPoints(DungeonLayout layout, Room room, BlockPos origin) {
+        BlockPos corner = roomCorner(origin, room);
         List<int[]> out = new ArrayList<>();
         for (Door d : layout.doors()) {
             if (d.a() != room.id() && d.b() != room.id()) continue;     // cửa của phòng khác
-            int dx = (d.cx() - room.cx()) * CELL + (d.east() ? WALL_B : DOOR_HI);
-            int dz = (d.cz() - room.cz()) * CELL + (d.east() ? DOOR_HI : WALL_B);
-            out.add(new int[]{dx, dz});
+            Vec3 c = doorCenter(d, origin);
+            out.add(new int[]{(int) (c.x - corner.getX()), (int) (c.z - corner.getZ())});
         }
         return out;
     }
@@ -84,22 +124,32 @@ public final class DungeonBuilder {
         return HEIGHT + 2;
     }
 
-    public static AABB roomBox(BlockPos origin, DungeonLayout.Room room) {
-        int x0 = origin.getX() + room.cx() * CELL, z0 = origin.getZ() + room.cz() * CELL;
-        return new AABB(x0, origin.getY(), z0, x0 + room.cellsX() * CELL, origin.getY() + totalHeight(), z0 + room.cellsZ() * CELL);
+    public static AABB roomBox(BlockPos origin, Room room) {
+        BlockPos c = roomCorner(origin, room);
+        return new AABB(c.getX(), c.getY(), c.getZ(),
+                c.getX() + room.cellsX() * CELL, c.getY() + totalHeight(), c.getZ() + room.cellsZ() * CELL);
     }
 
-    public static List<MobSpot> planMobs(WorldRandom world, Room room, int tier, List<int[]> doors) {
-        WorldRandom r = world.fork("mobs").at(room.cx(), room.cz());
-        List<MobPool> options = MobPool.ofTier(tier);
-        MobPool pool = options.get(r.nextInt(options.size()));            // bốc 1 kiểu đội hình
+    /**
+     * Lên kế hoạch quái của phòng: bốc 1 pool theo (vai trò, độ sâu), rồi chọn vị trí cho từng con.
+     * Vai trò không có pool (SHOP, TREASURE, START...) trả danh sách rỗng, tức là phòng không có quái.
+     */
+    public static List<MobSpot> planMobs(WorldRandom world, Room room, Role role, int tier, List<int[]> doors) {
+        WorldRandom r = world.fork("mobs").at(room.cx(), room.cz());   // mỗi phòng 1 dãy riêng
+        List<MobPool> options = MobPool.of(role, tier);
+        if (options.isEmpty()) return List.of();
+        MobPool pool = options.get(r.nextInt(options.size()));          // bốc 1 kiểu đội hình
         List<MobSpot> out = new ArrayList<>();
         for (RoomMob m : pool.mobs) {
+            if (role != Role.NORMAL && out.isEmpty()) {                 // elite / boss: con đầu đứng giữa phòng
+                out.add(new MobSpot(m, room.cellsX() * CELL / 2, room.cellsZ() * CELL / 2));
+                continue;
+            }
             int lx, lz, tries = 0;
             do {
-                lx = r.nextRange(3, room.cellsX() * 16 - 4);
-                lz = r.nextRange(3, room.cellsZ() * 16 - 4);
-            } while (nearDoor(lx, lz, doors) && ++tries < 10);            // né cửa, như đã làm
+                lx = r.nextRange(3, room.cellsX() * CELL - 4);          // cách tường ≥ 3 block
+                lz = r.nextRange(3, room.cellsZ() * CELL - 4);
+            } while (nearDoor(lx, lz, doors) && ++tries < 10);          // né cửa; tối đa 10 lần, tránh vòng lặp vô tận
             out.add(new MobSpot(m, lx, lz));
         }
         return out;
@@ -116,9 +166,8 @@ public final class DungeonBuilder {
     private static void placeTreasure(ServerLevel level, Room room, BlockPos origin) {
         PedestalEntity p = ModEntitiesRegistry.PEDESTAL.get().create(level);
         if (p == null) return;
-        double cx = origin.getX() + (room.cx() + room.cellsX() / 2.0) * CELL;   // tâm phòng
-        double cz = origin.getZ() + (room.cz() + room.cellsZ() / 2.0) * CELL;
-        p.setPos(cx, origin.getY() + 1, cz);
+        Vec3 c = roomCenter(origin, room);
+        p.setPos(c.x, c.y, c.z);
         level.addFreshEntity(p);
     }
 
@@ -146,10 +195,11 @@ public final class DungeonBuilder {
         // Dựng lại thì xoá entity cũ (gate, bệ, quái của phòng); block thì bị ghi đè, entity thì không.
         AABB area = new AABB(origin.getX(), origin.getY(), origin.getZ(), origin.getX() + layout.params().gridW() * CELL, origin.getY() + totalHeight(), origin.getZ() + layout.params().gridD() * CELL);
         level.getEntitiesOfClass(PropEntity.class, area).forEach(Entity::discard);
-        level.getEntitiesOfClass(Mob.class, area, DungeonBuilder::isRoomMob).forEach(Entity::discard);
+        level.getEntitiesOfClass(Mob.class, area, RoomTag::isRoomMob).forEach(Entity::discard);
         for (Room room : layout.rooms()) {
-            int x0 = origin.getX() + room.cx() * CELL;
-            int z0 = origin.getZ() + room.cz() * CELL;
+            BlockPos corner = roomCorner(origin, room);
+            int x0 = corner.getX();
+            int z0 = corner.getZ();
             int sizeX = room.cellsX() * CELL;
             int sizeZ = room.cellsZ() * CELL;
 
@@ -184,38 +234,19 @@ public final class DungeonBuilder {
     }
 
     private static void spawnRoomMobs(ServerLevel level, DungeonLayout layout, Room room, BlockPos origin, WorldRandom world) {
-        int count = switch (layout.roleOf(room)) {
-            case NORMAL -> 3;
-            case ELITE -> 4;
-            case BOSS -> 1;
-            default -> 0;                       // START, SHOP...: phòng an toàn
-        };
-        int[] budget = switch (layout.roleOf(room)) {
-            case NORMAL -> new int[]{1, 3};
-            case ELITE -> new int[]{4, 5};
-            default -> null;                                      // phòng an toàn
-        };
-        if (budget == null) return;
-        int x0 = origin.getX() + room.cx() * CELL, z0 = origin.getZ() + room.cz() * CELL;
-        for (MobSpot s : planMobs(world, room, tierOf(layout, room), doorPoints(layout, room))) {
-            Mob mob = s.mob().type.create(level);
+        Role role = layout.roleOf(room);
+        int tier = role == Role.NORMAL ? tierOf(layout, room) : 0;      // chỉ phòng thường chia tier theo độ sâu
+        BlockPos corner = roomCorner(origin, room);
+        for (MobSpot s : planMobs(world, room, role, tier, doorPoints(layout, room, origin))) {
+            Mob mob = s.mob().type.get().create(level);
             if (mob == null) continue;
-            mob.moveTo(x0 + s.lx() + 0.5, origin.getY() + 1, z0 + s.lz() + 0.5, 0F, 0F);
+            mob.moveTo(corner.getX() + s.lx() + 0.5, origin.getY() + 1, corner.getZ() + s.lz() + 0.5, 0F, 0F);
             mob.setNoAi(true);                  // đứng im
-            mob.setInvulnerable(true);          // đánh không chết
+            mob.setInvulnerable(true);          // đánh không chết, tới khi vào combat
             mob.setPersistenceRequired();       // không tự biến mất khi người chơi đi xa
-            mob.addTag(ROOM_TAG + room.id());
+            mob.addTag(RoomTag.of(room));
             level.addFreshEntity(mob);
         }
-    }
-
-    private static boolean isRoomMob(Mob mob) {
-        return mob.getTags().stream().anyMatch(t -> t.startsWith(ROOM_TAG));
-    }
-
-    // Góc của ô lưới chứa cửa; mọi toạ độ của cửa (lỗ, đuốc, gate) đều tính từ đây.
-    private static BlockPos doorBase(Door door, BlockPos origin) {
-        return new BlockPos(origin.getX() + door.cx() * CELL, origin.getY(), origin.getZ() + door.cz() * CELL);
     }
 
     private static void placeDoorTorches(ServerLevel level, WorldRandom world, Door door, BlockPos origin) {
@@ -277,13 +308,8 @@ public final class DungeonBuilder {
     }
 
     private static void placeDoorGate(ServerLevel level, Door door, BlockPos origin) {
-        BlockPos base = doorBase(door, origin);
-        double y = origin.getY() + 1;      // đứng trên sàn
-        if (door.east()) {
-            placeGate(level, base.getX() + WALL_B, y, base.getZ() + DOOR_HI, 90F);   // giữa lỗ: x = 16.0, z = 8.0
-        } else {
-            placeGate(level, base.getX() + DOOR_HI, y, base.getZ() + WALL_B, 0F);
-        }
+        Vec3 c = doorCenter(door, origin);
+        placeGate(level, c.x, c.y, c.z, door.east() ? 90F : 0F);        // cửa đông xoay 90°, cửa nam 0°
     }
 
     // Kết quả: loại quái + vị trí local trong phòng

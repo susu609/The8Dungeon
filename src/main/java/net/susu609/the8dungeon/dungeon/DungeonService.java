@@ -13,22 +13,24 @@ public final class DungeonService {
     }
 
     /**
-     * Sinh layout, dựng block, lưu seed. Trả về layout để nơi gọi dùng tiếp (dịch người chơi, gửi seed...).
+     * Sinh layout, dựng block, lưu seed, đặt điểm hồi sinh. Trả về layout để nơi gọi dùng tiếp (dịch người chơi, gửi seed...).
+     * Mọi đường dựng dungeon (tự động khi mở world, lệnh /dungeon build) đều đi qua đây nên luôn nhất quán.
      */
     public static DungeonLayout build(ServerLevel level, long seed) {
-        DungeonParams params = DungeonParams.DEFAULT;
+        DungeonParams params = DungeonParams.current();
         WorldRandom world = new WorldRandom(seed);
         DungeonLayout layout = DungeonLayout.generate(world, params);
         DungeonBuilder.build(level, layout, DungeonBuilder.fixedOrigin(params), world);
         DungeonSavedData data = DungeonSavedData.get(level);
         data.set(seed);
         data.setState(layout.start().id(), RoomState.CLEARED);   // phòng vào: coi như đã khám phá
+        level.setDefaultSpawnPos(BlockPos.containing(startPos(layout)), 0F);   // chết thì hồi sinh trong phòng vào
         return layout;
     }
 
     public static DungeonLayout layout(long seed) {
         if (cached == null || cachedSeed != seed) {
-            cached = DungeonLayout.generate(new WorldRandom(seed), DungeonParams.DEFAULT);
+            cached = DungeonLayout.generate(new WorldRandom(seed), DungeonParams.current());
             cachedSeed = seed;
         }
         return cached;
@@ -38,12 +40,7 @@ public final class DungeonService {
      * Toạ độ giữa phòng vào, đứng trên sàn.
      */
     public static Vec3 startPos(DungeonLayout layout) {
-        // Vị trí cố định: phòng vào ở chunk (0, 0), sàn ở y = 0.
-        DungeonParams params = DungeonParams.DEFAULT;
-        BlockPos origin = DungeonBuilder.fixedOrigin(params);
-        DungeonLayout.Room start = layout.start();
-        double cx = origin.getX() + (start.cx() + start.cellsX() / 2.0) * RoomPreset.CELL;
-        double cz = origin.getZ() + (start.cz() + start.cellsZ() / 2.0) * RoomPreset.CELL;
-        return new Vec3(cx, DungeonBuilder.FLOOR_Y + 1, cz);
+        BlockPos origin = DungeonBuilder.fixedOrigin(layout.params());
+        return DungeonBuilder.roomCenter(origin, layout.start());
     }
 }
