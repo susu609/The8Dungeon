@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_8",
   "refmap": "susu609.refmap.json",
   "mixins": [
-    "ModBlockBehaviour"
+    "ModBlockBehaviour",
+    "ModAttributeMap"
   ],
   "client": [],
   "injectors": {
