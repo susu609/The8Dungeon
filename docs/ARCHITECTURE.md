@@ -3,14 +3,14 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 63 class/kiểu Java, 4230 dòng, 151 phụ thuộc nội bộ
+- 66 class/kiểu Java, 4360 dòng, 158 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
 ```mermaid
 flowchart LR
   subgraph pkg__g_c_["(gốc)"]
-    Susu609Mod(["Susu609Mod<br/><small>class · 123 dòng</small>"])
+    Susu609Mod(["Susu609Mod<br/><small>class · 113 dòng</small>"])
   end
   subgraph pkg_character["character"]
     CharacterApply["CharacterApply<br/><small>class · 38 dòng</small>"]
@@ -69,10 +69,12 @@ flowchart LR
     RoomTag["RoomTag<br/><small>class · 44 dòng</small>"]
   end
   subgraph pkg_event["event"]
+    DerivedStatHandler["DerivedStatHandler<br/><small>class · 57 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
-    PlayerEventBreakSpeedEvent["PlayerEventBreakSpeedEvent<br/><small>class · 23 dòng</small>"]
+    OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 20 dòng</small>"]
   end
   subgraph pkg_init["init"]
+    ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 45 dòng</small>"]
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
@@ -81,6 +83,7 @@ flowchart LR
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 42 dòng</small>"]
   end
   subgraph pkg_mixin["mixin"]
+    ModAttributeMap["ModAttributeMap<br/><small>class · 41 dòng</small>"]
     ModBlockBehaviour["ModBlockBehaviour<br/><small>class · 46 dòng</small>"]
   end
   subgraph pkg_network["network"]
@@ -119,6 +122,8 @@ flowchart LR
   ClientboundVisitedRoomsPacket --> Susu609Mod
   DashGoal --> Charger
   DashGoal --> DashSettings
+  DerivedStatHandler --> ModAttributesRegistry
+  DerivedStatHandler --> Susu609Mod
   DoorAutoWalk --> DungeonBuilder
   DoorAutoWalk --> DungeonClientState
   DoorAutoWalk --> DungeonLayout
@@ -190,6 +195,10 @@ flowchart LR
   MiniMapOverlay --> Susu609Mod
   MobPool --> DungeonLayout
   MobPool --> RoomMob
+  ModAttributeMap --> DerivedStatHandler
+  ModAttributeMap --> ModAttributesRegistry
+  ModAttributeMap --> Susu609Mod
+  ModAttributesRegistry --> Susu609Mod
   ModBlockBehaviour --> ModBlocksRegistry
   ModBlockBehaviour --> TorchBurn
   ModBlockEntitiesRegistry --> Susu609Mod
@@ -252,6 +261,7 @@ flowchart LR
   RoomTag --> DungeonLayout
   ServerboundCharacterPacket --> CharacterApply
   ServerboundCharacterPacket --> Susu609Mod
+  Susu609Mod --> ModAttributesRegistry
   Susu609Mod --> ModBlockEntitiesRegistry
   Susu609Mod --> ModBlocksRegistry
   Susu609Mod --> ModCreativeTabsRegistry
@@ -269,7 +279,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `Susu609Mod` | class | 123 | ModBlockEntitiesRegistry, ModBlocksRegistry, ModCreativeTabsRegistry, ModEntitiesRegistry, ModEntityRenderersRegistry, ModItemsRegistry | NetworkEvent, NetworkEvent.Context, TickEvent, TickEvent.Phase, TickEvent.ServerTickEvent |
+| `Susu609Mod` | class | 113 | ModAttributesRegistry, ModBlockEntitiesRegistry, ModBlocksRegistry, ModCreativeTabsRegistry, ModEntitiesRegistry, ModEntityRenderersRegistry, ModItemsRegistry | NetworkEvent, NetworkEvent.Context, TickEvent, TickEvent.Phase, TickEvent.ServerTickEvent |
 
 ### character
 
@@ -358,13 +368,15 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `DerivedStatHandler` | class | 57 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
-| `PlayerEventBreakSpeedEvent` | class | 23 | - | BlockEvent, BlockEvent.BreakEvent, PlayerEvent, PlayerEvent.BreakSpeed, PlayerEventBreakSpeedEvent |
+| `OnPlayerEventBreakSpeedEvent` | class | 20 | - | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
 
 ### init
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `ModAttributesRegistry` | class | 45 | Susu609Mod | EntityAttributeModificationEvent |
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
@@ -376,6 +388,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `ModAttributeMap` | class | 41 | DerivedStatHandler, ModAttributesRegistry, Susu609Mod | - |
 | `ModBlockBehaviour` | class | 46 | ModBlocksRegistry, TorchBurn | - |
 
 ### network
