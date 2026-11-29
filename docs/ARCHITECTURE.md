@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 62 class/kiểu Java, 4207 dòng, 151 phụ thuộc nội bộ
+- 63 class/kiểu Java, 4230 dòng, 151 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -70,6 +70,7 @@ flowchart LR
   end
   subgraph pkg_event["event"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
+    PlayerEventBreakSpeedEvent["PlayerEventBreakSpeedEvent<br/><small>class · 23 dòng</small>"]
   end
   subgraph pkg_init["init"]
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
@@ -358,6 +359,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
+| `PlayerEventBreakSpeedEvent` | class | 23 | - | BlockEvent, BlockEvent.BreakEvent, PlayerEvent, PlayerEvent.BreakSpeed, PlayerEventBreakSpeedEvent |
 
 ### init
 
