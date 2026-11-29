@@ -26,6 +26,9 @@ public final class CharacterApply {
                 sword.setDamageValue(sword.getMaxDamage() / 2);    // nerf: chỉ còn 50% độ bền
                 player.getInventory().add(sword);
             }
+            case CLASSLESS -> {
+                // Không nhận trang bị mặc định.
+            }
         }
     }
 

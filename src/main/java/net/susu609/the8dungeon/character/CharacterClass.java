@@ -3,16 +3,22 @@ package net.susu609.the8dungeon.character;
 import org.jetbrains.annotations.Nullable;
 
 public enum CharacterClass {
-    ROGUE("rogue");
+
+    CLASSLESS("classless", 5),
+    ROGUE("rogue", 0);
 
     public final String id;
+    public final int creationBonus;
 
-    CharacterClass(String id) {
+    CharacterClass(String id, int creationBonus) {
         this.id = id;
+        this.creationBonus = creationBonus;
     }
 
     public static @Nullable CharacterClass byId(String id) {
-        for (CharacterClass c : values()) if (c.id.equals(id)) return c;
-        return null;                              // id lạ (client sửa gói) -> null
+        for (CharacterClass c : values()) {
+            if (c.id.equals(id)) return c;
+        }
+        return null;
     }
 }
