@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 66 class/kiểu Java, 4360 dòng, 158 phụ thuộc nội bộ
+- 68 class/kiểu Java, 4455 dòng, 160 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -69,12 +69,12 @@ flowchart LR
     RoomTag["RoomTag<br/><small>class · 44 dòng</small>"]
   end
   subgraph pkg_event["event"]
-    DerivedStatHandler["DerivedStatHandler<br/><small>class · 57 dòng</small>"]
+    DerivedStatHandler["DerivedStatHandler<br/><small>class · 51 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 20 dòng</small>"]
   end
   subgraph pkg_init["init"]
-    ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 45 dòng</small>"]
+    ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 53 dòng</small>"]
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
@@ -90,6 +90,12 @@ flowchart LR
     ClientboundDungeonSeedPacket["ClientboundDungeonSeedPacket<br/><small>class · 44 dòng</small>"]
     ClientboundVisitedRoomsPacket["ClientboundVisitedRoomsPacket<br/><small>class · 39 dòng</small>"]
     ServerboundCharacterPacket["ServerboundCharacterPacket<br/><small>class · 44 dòng</small>"]
+  end
+  subgraph pkg_stat["stat"]
+    MonsterStats["MonsterStats<br/><small>enum · 57 dòng</small>"]
+  end
+  subgraph pkg_util["util"]
+    LogUtil["LogUtil<br/><small>class · 36 dòng</small>"]
   end
   subgraph pkg_world["world"]
     VoidSpawn["VoidSpawn<br/><small>class · 38 dòng</small>"]
@@ -198,6 +204,7 @@ flowchart LR
   ModAttributeMap --> DerivedStatHandler
   ModAttributeMap --> ModAttributesRegistry
   ModAttributeMap --> Susu609Mod
+  ModAttributesRegistry --> MonsterStats
   ModAttributesRegistry --> Susu609Mod
   ModBlockBehaviour --> ModBlocksRegistry
   ModBlockBehaviour --> TorchBurn
@@ -224,6 +231,7 @@ flowchart LR
   ModTitleScreen --> ScreenUtil
   ModTitleScreen --> Susu609Mod
   ModTitleScreen --> TitleScreenInterface
+  MonsterStats --> ModEntitiesRegistry
   OnEntityTeleport --> DungeonBuilder
   OnEntityTeleport --> DungeonLayout
   OnEntityTeleport --> DungeonView
@@ -368,7 +376,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `DerivedStatHandler` | class | 57 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
+| `DerivedStatHandler` | class | 51 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 20 | - | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
 
@@ -376,7 +384,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ModAttributesRegistry` | class | 45 | Susu609Mod | EntityAttributeModificationEvent |
+| `ModAttributesRegistry` | class | 53 | MonsterStats, Susu609Mod | EntityAttributeModificationEvent |
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
@@ -398,6 +406,18 @@ flowchart LR
 | `ClientboundDungeonSeedPacket` | class | 44 | DungeonClientState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ClientboundVisitedRoomsPacket` | class | 39 | DungeonClientState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ServerboundCharacterPacket` | class | 44 | CharacterApply, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
+
+### stat
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `MonsterStats` | enum | 57 | ModEntitiesRegistry | - |
+
+### util
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `LogUtil` | class | 36 | - | - |
 
 ### world
 
