@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 60 class/kiểu Java, 4061 dòng, 141 phụ thuộc nội bộ
+- 62 class/kiểu Java, 4207 dòng, 151 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -17,7 +17,7 @@ flowchart LR
     CharacterClass["CharacterClass<br/><small>enum · 18 dòng</small>"]
   end
   subgraph pkg_client["client"]
-    DoorAutoWalk["DoorAutoWalk<br/><small>class · 96 dòng</small>"]
+    DoorAutoWalk["DoorAutoWalk<br/><small>class · 107 dòng</small>"]
     PendingCharacter["PendingCharacter<br/><small>class · 30 dòng</small>"]
   end
   subgraph pkg_client_animation_definitions["client.animation.definitions"]
@@ -48,24 +48,28 @@ flowchart LR
     CombatEvent["CombatEvent<br/><small>class · 17 dòng</small>"]
   end
   subgraph pkg_dungeon["dungeon"]
-    DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 33 dòng</small>"]
-    DungeonBuilder["DungeonBuilder<br/><small>class · 293 dòng</small>"]
+    DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 31 dòng</small>"]
+    DungeonBuilder["DungeonBuilder<br/><small>class · 319 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
     DungeonInspector["DungeonInspector<br/><small>class · 159 dòng</small>"]
     DungeonLayout["DungeonLayout<br/><small>class · 416 dòng</small>"]
-    DungeonParams["DungeonParams<br/><small>record · 52 dòng</small>"]
+    DungeonParams["DungeonParams<br/><small>record · 60 dòng</small>"]
     DungeonSavedData["DungeonSavedData<br/><small>class · 80 dòng</small>"]
-    DungeonService["DungeonService<br/><small>class · 49 dòng</small>"]
-    DungeonSync["DungeonSync<br/><small>class · 48 dòng</small>"]
+    DungeonService["DungeonService<br/><small>class · 47 dòng</small>"]
+    DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
     DungeonView["DungeonView<br/><small>record · 34 dòng</small>"]
-    MobPool["MobPool<br/><small>enum · 34 dòng</small>"]
-    RoomClear["RoomClear<br/><small>class · 45 dòng</small>"]
+    MobPool["MobPool<br/><small>enum · 53 dòng</small>"]
+    RoomClear["RoomClear<br/><small>class · 35 dòng</small>"]
     RoomCombat["RoomCombat<br/><small>class · 83 dòng</small>"]
     RoomEntry["RoomEntry<br/><small>class · 78 dòng</small>"]
-    RoomMob["RoomMob<br/><small>enum · 18 dòng</small>"]
+    RoomMob["RoomMob<br/><small>enum · 27 dòng</small>"]
     RoomPreset["RoomPreset<br/><small>enum · 40 dòng</small>"]
     RoomState["RoomState<br/><small>enum · 4 dòng</small>"]
+    RoomTag["RoomTag<br/><small>class · 44 dòng</small>"]
+  end
+  subgraph pkg_event["event"]
+    OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
   end
   subgraph pkg_init["init"]
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
@@ -117,7 +121,7 @@ flowchart LR
   DoorAutoWalk --> DungeonBuilder
   DoorAutoWalk --> DungeonClientState
   DoorAutoWalk --> DungeonLayout
-  DungeonAutoBuild --> DungeonLayout
+  DoorAutoWalk --> Susu609Mod
   DungeonAutoBuild --> DungeonSavedData
   DungeonAutoBuild --> DungeonService
   DungeonAutoBuild --> Susu609Mod
@@ -131,14 +135,16 @@ flowchart LR
   DungeonBuilder --> PropEntity
   DungeonBuilder --> RoomMob
   DungeonBuilder --> RoomPreset
+  DungeonBuilder --> RoomTag
   DungeonBuilder --> TorchBurn
   DungeonBuilder --> WorldRandom
   DungeonClientState --> DungeonLayout
   DungeonClientState --> DungeonParams
   DungeonClientState --> WorldRandom
-  DungeonCommand --> ClientboundDungeonSeedPacket
   DungeonCommand --> DungeonLayout
+  DungeonCommand --> DungeonSavedData
   DungeonCommand --> DungeonService
+  DungeonCommand --> DungeonSync
   DungeonCommand --> Susu609Mod
   DungeonInspector --> DungeonBuilder
   DungeonInspector --> DungeonClientState
@@ -155,7 +161,6 @@ flowchart LR
   DungeonService --> DungeonLayout
   DungeonService --> DungeonParams
   DungeonService --> DungeonSavedData
-  DungeonService --> RoomPreset
   DungeonService --> RoomState
   DungeonService --> WorldRandom
   DungeonSync --> ClientboundDungeonSeedPacket
@@ -182,6 +187,7 @@ flowchart LR
   MiniMapOverlay --> DungeonClientState
   MiniMapOverlay --> DungeonLayout
   MiniMapOverlay --> Susu609Mod
+  MobPool --> DungeonLayout
   MobPool --> RoomMob
   ModBlockBehaviour --> ModBlocksRegistry
   ModBlockBehaviour --> TorchBurn
@@ -208,6 +214,11 @@ flowchart LR
   ModTitleScreen --> ScreenUtil
   ModTitleScreen --> Susu609Mod
   ModTitleScreen --> TitleScreenInterface
+  OnEntityTeleport --> DungeonBuilder
+  OnEntityTeleport --> DungeonLayout
+  OnEntityTeleport --> DungeonView
+  OnEntityTeleport --> RoomTag
+  OnEntityTeleport --> Susu609Mod
   PedestalEntity --> PropEntity
   PedestalModel --> PedestalEntity
   PedestalModel --> Susu609Mod
@@ -217,11 +228,11 @@ flowchart LR
   PendingCharacter --> ServerboundCharacterPacket
   PendingCharacter --> Susu609Mod
   PropRenderer --> PropEntity
-  RoomClear --> DungeonBuilder
   RoomClear --> DungeonLayout
   RoomClear --> DungeonView
   RoomClear --> RoomCombat
   RoomClear --> RoomState
+  RoomClear --> RoomTag
   RoomClear --> Susu609Mod
   RoomCombat --> DungeonBuilder
   RoomCombat --> DungeonLayout
@@ -229,12 +240,15 @@ flowchart LR
   RoomCombat --> DungeonView
   RoomCombat --> GateEntity
   RoomCombat --> RoomState
+  RoomCombat --> RoomTag
   RoomEntry --> DungeonBuilder
   RoomEntry --> DungeonLayout
   RoomEntry --> DungeonView
   RoomEntry --> RoomCombat
   RoomEntry --> RoomState
   RoomEntry --> Susu609Mod
+  RoomMob --> ModEntitiesRegistry
+  RoomTag --> DungeonLayout
   ServerboundCharacterPacket --> CharacterApply
   ServerboundCharacterPacket --> Susu609Mod
   Susu609Mod --> ModBlockEntitiesRegistry
@@ -267,7 +281,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `DoorAutoWalk` | class | 96 | DungeonBuilder, DungeonClientState, DungeonLayout | MovementInputUpdateEvent, TickEvent, TickEvent.Phase, TickEvent.RenderTickEvent |
+| `DoorAutoWalk` | class | 107 | DungeonBuilder, DungeonClientState, DungeonLayout, Susu609Mod | MovementInputUpdateEvent, TickEvent, TickEvent.Phase, TickEvent.RenderTickEvent |
 | `PendingCharacter` | class | 30 | CharacterClass, ServerboundCharacterPacket, Susu609Mod | ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingIn |
 
 ### client.animation.definitions
@@ -319,24 +333,31 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `DungeonAutoBuild` | class | 33 | DungeonLayout, DungeonSavedData, DungeonService, Susu609Mod | ServerStartedEvent |
-| `DungeonBuilder` | class | 293 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomPreset, TorchBurn, WorldRandom | - |
+| `DungeonAutoBuild` | class | 31 | DungeonSavedData, DungeonService, Susu609Mod | ServerStartedEvent |
+| `DungeonBuilder` | class | 319 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomPreset, RoomTag, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
-| `DungeonCommand` | class | 60 | ClientboundDungeonSeedPacket, DungeonLayout, DungeonService, Susu609Mod | RegisterCommandsEvent |
+| `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
 | `DungeonInspector` | class | 159 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage |
 | `DungeonLayout` | class | 416 | DungeonParams, RoomPreset, WorldRandom | - |
-| `DungeonParams` | record | 52 | DungeonLayout, RoomPreset | - |
+| `DungeonParams` | record | 60 | DungeonLayout, RoomPreset | - |
 | `DungeonSavedData` | class | 80 | RoomState | - |
-| `DungeonService` | class | 49 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomPreset, RoomState, WorldRandom | - |
-| `DungeonSync` | class | 48 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
+| `DungeonService` | class | 47 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomState, WorldRandom | - |
+| `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
 | `DungeonView` | record | 34 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
-| `MobPool` | enum | 34 | RoomMob | - |
-| `RoomClear` | class | 45 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | LivingDeathEvent |
-| `RoomCombat` | class | 83 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState | - |
+| `MobPool` | enum | 53 | DungeonLayout, RoomMob | - |
+| `RoomClear` | class | 35 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
+| `RoomCombat` | class | 83 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
 | `RoomEntry` | class | 78 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | EntityEvent, EntityEvent.EnteringSection, PlayerEvent, PlayerEvent.PlayerLoggedOutEvent, TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
-| `RoomMob` | enum | 18 | - | - |
+| `RoomMob` | enum | 27 | ModEntitiesRegistry | - |
 | `RoomPreset` | enum | 40 | - | - |
 | `RoomState` | enum | 4 | - | - |
+| `RoomTag` | class | 44 | DungeonLayout | - |
+
+### event
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 
 ### init
 
