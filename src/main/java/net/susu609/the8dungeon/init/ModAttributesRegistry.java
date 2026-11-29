@@ -3,6 +3,7 @@ package net.susu609.the8dungeon.init;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -10,6 +11,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.stat.MonsterStats;
 
 public class ModAttributesRegistry {
     public static final DeferredRegister<Attribute> ATTRIBUTES = DeferredRegister.create(ForgeRegistries.ATTRIBUTES, Susu609Mod.MODID);
@@ -26,15 +28,21 @@ public class ModAttributesRegistry {
         return ATTRIBUTES.register(s, () -> new RangedAttribute("attribute.name.susu609." + s, 5.0D, 0.0D, 100.0D).setSyncable(true));
     }
 
+
     private static void onAttributes(EntityAttributeModificationEvent e) {
         for (EntityType<? extends LivingEntity> type : e.getTypes()) {
-            e.add(type, STR.get());
-            e.add(type, DEX.get());
-            e.add(type, CON.get());
-            e.add(type, INT.get());
-            e.add(type, SPD.get());
-            e.add(type, CHA.get());
-            e.add(type, LCK.get());
+
+            MonsterStats stats = MonsterStats.get(type);
+
+            e.add(type, STR.get(), stats.str);
+            e.add(type, DEX.get(), stats.dex);
+            e.add(type, CON.get(), stats.con);
+            e.add(type, INT.get(), stats.intel);
+            e.add(type, SPD.get(), stats.spd);
+            e.add(type, CHA.get(), stats.cha);
+            e.add(type, LCK.get(), stats.lck);
+
+            e.add(type, Attributes.MAX_HEALTH, Math.max(1.0D, stats.con * 4.0D));
         }
     }
 

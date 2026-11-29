@@ -1,4 +1,3 @@
-
 package net.susu609.the8dungeon.event;
 
 import net.minecraft.world.entity.LivingEntity;
@@ -18,11 +17,9 @@ public final class DerivedStatHandler {
         if (event.getLevel().isClientSide()) return;
 
         if (event.getEntity() instanceof LivingEntity entity) {
-            ((EntityOwner) entity.getAttributes())
-                    .susu609$setOwner(entity);
+            ((EntityOwner) entity.getAttributes()).susu609$setOwner(entity);
 
-            Susu609Mod.queueServerWork(0,
-                    () -> updateMaxHealth(entity));
+            Susu609Mod.queueServerWork(0, () -> updateMaxHealth(entity));
         }
     }
 
@@ -30,12 +27,9 @@ public final class DerivedStatHandler {
         if (entity.isRemoved()) return;
         if (entity.level().isClientSide()) return;
 
-        Susu609Mod.LOGGER.info("Updating HP: {}", entity.getName().getString());
-        AttributeInstance con =
-                entity.getAttribute(ModAttributesRegistry.CON.get());
+        AttributeInstance con = entity.getAttribute(ModAttributesRegistry.CON.get());
 
-        AttributeInstance maxHealth =
-                entity.getAttribute(Attributes.MAX_HEALTH);
+        AttributeInstance maxHealth = entity.getAttribute(Attributes.MAX_HEALTH);
 
         if (con == null || maxHealth == null) return;
 
