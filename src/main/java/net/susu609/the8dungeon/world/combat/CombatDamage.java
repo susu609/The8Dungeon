@@ -1,0 +1,50 @@
+package net.susu609.the8dungeon.world.combat;
+
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
+import net.susu609.the8dungeon.init.ModAttributesRegistry;
+
+public final class CombatDamage {
+
+    private CombatDamage() {}
+
+    public static double calculateMelee(
+            LivingEntity attacker,
+            double baseDamage
+    ) {
+        AttributeInstance str =
+                attacker.getAttribute(
+                        ModAttributesRegistry.STR.get()
+                );
+
+        if (str == null) return baseDamage;
+
+        double strength = str.getValue();
+
+        if (strength == 5.0D || baseDamage <= 0.0D) {
+            return baseDamage;
+        }
+
+        double scaling = getMeleeScaling(
+                attacker.getMainHandItem()
+        );
+
+        double bonus = (strength - 5.0D) * scaling;
+        return Math.max(0.1D, baseDamage + bonus);
+    }
+    private static double getMeleeScaling(ItemStack stack) {
+
+        if (stack.getItem() instanceof AxeItem) {
+            return 0.50D;
+        }
+
+        if (stack.getItem() instanceof SwordItem) {
+            return 0.25D;
+        }
+
+        return 0.25D;
+    }
+}
