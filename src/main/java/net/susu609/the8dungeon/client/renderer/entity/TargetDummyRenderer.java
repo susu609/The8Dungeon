@@ -13,6 +13,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.susu609.the8dungeon.client.model.TargetDummyModel;
+import net.susu609.the8dungeon.client.renderer.combat.FloatingDamageRenderer;
 import net.susu609.the8dungeon.world.entity.TargetDummyEntity;
 import org.jetbrains.annotations.NotNull;
 
@@ -34,7 +35,6 @@ public class TargetDummyRenderer extends EntityRenderer<TargetDummyEntity> {
 
     @Override
     public void render(@NotNull TargetDummyEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-
         // Render model
         poseStack.pushPose();
 
@@ -49,59 +49,52 @@ public class TargetDummyRenderer extends EntityRenderer<TargetDummyEntity> {
 
         poseStack.popPose();
 
-        // Render sát thương độc lập với model
-        renderDamageNumbers(entity, partialTick, poseStack, buffer);
+        poseStack.pushPose();
+
+        poseStack.translate(0.0D, 2.4D, 0.0D);
+        poseStack.mulPose(entityRenderDispatcher.cameraOrientation());
+        poseStack.scale(-0.025F, -0.025F, 0.025F);
+
+        poseStack.popPose();
+
+        renderDamageNumbers(
+                entity,
+                partialTick,
+                poseStack,
+                buffer
+        );
 
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
-
-    private void renderDamageNumbers(TargetDummyEntity entity, float partialTick, PoseStack poseStack, MultiBufferSource buffer) {
+    private void renderDamageNumbers(
+            TargetDummyEntity entity,
+            float partialTick,
+            PoseStack poseStack,
+            MultiBufferSource buffer) {
 
         ListTag hits = entity.getDamageHistory();
-        Font font = getFont();
 
         for (int i = 0; i < hits.size(); i++) {
 
             CompoundTag hit = hits.getCompound(i);
 
-            float age = entity.level().getGameTime() - hit.getLong("Time") + partialTick;
+            float age = entity.level().getGameTime()
+                    - hit.getLong("Time")
+                    + partialTick;
 
-            float progress = Mth.clamp(age / TargetDummyEntity.DAMAGE_LIFETIME, 0.0F, 1.0F);
-
-            if (progress >= 1.0F) continue;
-
-            float damage = hit.getFloat("Damage");
-
-            String text = String.format(Locale.ROOT, "%.1f", damage);
-
-            float rise = progress * 1.4F;
-
-            float sway = Mth.sin(progress * Mth.TWO_PI * 2.0F) * 0.25F;
-
-            int alpha = (int) (255 * (1.0F - Mth.clamp((progress - 0.65F) / 0.35F, 0.0F, 1.0F)));
-
-            if (alpha < 8) continue;
-
-            int color = (alpha << 24) | 0xFF5555;
-
-            poseStack.pushPose();
-
-            poseStack.translate(0.0F, entity.getBbHeight() + 0.2F + rise, 0.0F);
-
-            // Billboard: chữ luôn hướng về camera.
-            poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-
-            poseStack.translate(sway, 0.0F, 0.0F);
-
-            float scale = 0.035F;
-            poseStack.scale(scale, -scale, scale);
-
-            font.drawInBatch(text, -font.width(text) / 2.0F, 0.0F, color, true, poseStack.last().pose(), buffer, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
-
-            poseStack.popPose();
+            FloatingDamageRenderer.render(
+                    poseStack,
+                    buffer,
+                    entityRenderDispatcher,
+                    getFont(),
+                    hit.getFloat("Damage"),
+                    age,
+                    TargetDummyEntity.DAMAGE_LIFETIME,
+                    entity.getBbHeight() + 0.2F,
+                    hit.getInt("Sequence")
+            );
         }
     }
-
     @Override
     public @NotNull ResourceLocation getTextureLocation(@NotNull TargetDummyEntity entity) {
         return TEXTURE;
