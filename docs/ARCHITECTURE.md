@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 77 class/kiểu Java, 5005 dòng, 175 phụ thuộc nội bộ
+- 78 class/kiểu Java, 5095 dòng, 177 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -41,12 +41,15 @@ flowchart LR
     PedestalModel["PedestalModel<br/><small>class · 47 dòng</small>"]
     TargetDummyModel["TargetDummyModel<br/><small>class · 90 dòng</small>"]
   end
+  subgraph pkg_client_renderer_combat["client.renderer.combat"]
+    FloatingDamageRenderer["FloatingDamageRenderer<br/><small>class · 109 dòng</small>"]
+  end
   subgraph pkg_client_renderer_entity["client.renderer.entity"]
     GateRenderer["GateRenderer<br/><small>class · 46 dòng</small>"]
     GraveKnightRenderer["GraveKnightRenderer<br/><small>class · 27 dòng</small>"]
     PedestalRenderer["PedestalRenderer<br/><small>class · 42 dòng</small>"]
     PropRenderer["PropRenderer<br/><small>class · 40 dòng</small>"]
-    TargetDummyRenderer["TargetDummyRenderer<br/><small>class · 109 dòng</small>"]
+    TargetDummyRenderer["TargetDummyRenderer<br/><small>class · 102 dòng</small>"]
   end
   subgraph pkg_combat["combat"]
     CombatEvent["CombatEvent<br/><small>class · 17 dòng</small>"]
@@ -113,7 +116,7 @@ flowchart LR
   end
   subgraph pkg_world_entity["world.entity"]
     GraveKnight["GraveKnight<br/><small>class · 75 dòng</small>"]
-    TargetDummyEntity["TargetDummyEntity<br/><small>class · 145 dòng</small>"]
+    TargetDummyEntity["TargetDummyEntity<br/><small>class · 133 dòng</small>"]
   end
   subgraph pkg_world_entity_ai["world.entity.ai"]
     Charger["Charger<br/><small>interface · 9 dòng</small>"]
@@ -297,9 +300,11 @@ flowchart LR
   Susu609Mod --> ModEntitiesRegistry
   Susu609Mod --> ModEntityRenderersRegistry
   Susu609Mod --> ModItemsRegistry
+  TargetDummyEntity --> Susu609Mod
   TargetDummyModel --> Susu609Mod
   TargetDummyModel --> TargetDummyAnimation
   TargetDummyModel --> TargetDummyEntity
+  TargetDummyRenderer --> FloatingDamageRenderer
   TargetDummyRenderer --> TargetDummyEntity
   TargetDummyRenderer --> TargetDummyModel
   TitleScreenHook --> ModTitleScreen
@@ -362,6 +367,12 @@ flowchart LR
 | `PedestalModel` | class | 47 | PedestalEntity, Susu609Mod | - |
 | `TargetDummyModel` | class | 90 | Susu609Mod, TargetDummyAnimation, TargetDummyEntity | - |
 
+### client.renderer.combat
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `FloatingDamageRenderer` | class | 109 | - | - |
+
 ### client.renderer.entity
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
@@ -370,7 +381,7 @@ flowchart LR
 | `GraveKnightRenderer` | class | 27 | GraveKnight, GraveKnightModel | - |
 | `PedestalRenderer` | class | 42 | PedestalEntity, PedestalModel | - |
 | `PropRenderer` | class | 40 | PropEntity | - |
-| `TargetDummyRenderer` | class | 109 | TargetDummyEntity, TargetDummyModel | - |
+| `TargetDummyRenderer` | class | 102 | FloatingDamageRenderer, TargetDummyEntity, TargetDummyModel | - |
 
 ### combat
 
@@ -470,7 +481,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `GraveKnight` | class | 75 | Charger, DashGoal, DashSettings | - |
-| `TargetDummyEntity` | class | 145 | - | - |
+| `TargetDummyEntity` | class | 133 | Susu609Mod | LivingDamageEvent |
 
 ### world.entity.ai
 
