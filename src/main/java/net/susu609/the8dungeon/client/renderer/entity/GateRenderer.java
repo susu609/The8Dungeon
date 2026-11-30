@@ -15,6 +15,7 @@ import org.jetbrains.annotations.NotNull;
 public class GateRenderer extends EntityRenderer<GateEntity> {
 
     private final GateModel<GateEntity> model;
+    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/stone.png");
 
     // Chỉ một tham số Context, để dùng được GateRenderer::new khi đăng ký.
     public GateRenderer(EntityRendererProvider.Context ctx) {
@@ -38,7 +39,7 @@ public class GateRenderer extends EntityRenderer<GateEntity> {
     }
 
     @Override
-    public @NotNull ResourceLocation getTextureLocation(@NotNull GateEntity entity) {
-        return GateModel.TEXTURE;
+    public @NotNull ResourceLocation getTextureLocation(@NotNull GateEntity e) {
+        return TEXTURE;
     }
 }

@@ -33,7 +33,6 @@ import org.jetbrains.annotations.NotNull;
 public class GateModel<T extends GateEntity> extends HierarchicalModel<T> {
 
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("susu609", "gate"), "main");
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/stone.png");
 
     private final ModelPart root;
     private final ModelPart gate;
