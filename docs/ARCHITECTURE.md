@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 73 class/kiểu Java, 4645 dòng, 167 phụ thuộc nội bộ
+- 77 class/kiểu Java, 5005 dòng, 175 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -23,6 +23,7 @@ flowchart LR
   end
   subgraph pkg_client_animation_definitions["client.animation.definitions"]
     GateAnimation["GateAnimation<br/><small>class · 15 dòng</small>"]
+    TargetDummyAnimation["TargetDummyAnimation<br/><small>class · 10 dòng</small>"]
   end
   subgraph pkg_client_gui["client.gui"]
     MiniMapOverlay["MiniMapOverlay<br/><small>class · 198 dòng</small>"]
@@ -35,15 +36,17 @@ flowchart LR
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
   end
   subgraph pkg_client_model["client.model"]
-    GateModel["GateModel<br/><small>class · 71 dòng</small>"]
+    GateModel["GateModel<br/><small>class · 70 dòng</small>"]
     GraveKnightModel["GraveKnightModel<br/><small>class · 24 dòng</small>"]
     PedestalModel["PedestalModel<br/><small>class · 47 dòng</small>"]
+    TargetDummyModel["TargetDummyModel<br/><small>class · 90 dòng</small>"]
   end
   subgraph pkg_client_renderer_entity["client.renderer.entity"]
-    GateRenderer["GateRenderer<br/><small>class · 45 dòng</small>"]
+    GateRenderer["GateRenderer<br/><small>class · 46 dòng</small>"]
     GraveKnightRenderer["GraveKnightRenderer<br/><small>class · 27 dòng</small>"]
     PedestalRenderer["PedestalRenderer<br/><small>class · 42 dòng</small>"]
     PropRenderer["PropRenderer<br/><small>class · 40 dòng</small>"]
+    TargetDummyRenderer["TargetDummyRenderer<br/><small>class · 109 dòng</small>"]
   end
   subgraph pkg_combat["combat"]
     CombatEvent["CombatEvent<br/><small>class · 17 dòng</small>"]
@@ -80,8 +83,8 @@ flowchart LR
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
-    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 56 dòng</small>"]
-    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 40 dòng</small>"]
+    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 53 dòng</small>"]
+    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 49 dòng</small>"]
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 42 dòng</small>"]
   end
   subgraph pkg_mixin["mixin"]
@@ -110,6 +113,7 @@ flowchart LR
   end
   subgraph pkg_world_entity["world.entity"]
     GraveKnight["GraveKnight<br/><small>class · 75 dòng</small>"]
+    TargetDummyEntity["TargetDummyEntity<br/><small>class · 145 dòng</small>"]
   end
   subgraph pkg_world_entity_ai["world.entity.ai"]
     Charger["Charger<br/><small>interface · 9 dòng</small>"]
@@ -230,12 +234,15 @@ flowchart LR
   ModEntitiesRegistry --> GraveKnight
   ModEntitiesRegistry --> PedestalEntity
   ModEntitiesRegistry --> Susu609Mod
+  ModEntitiesRegistry --> TargetDummyEntity
   ModEntityRenderersRegistry --> GateModel
   ModEntityRenderersRegistry --> GateRenderer
   ModEntityRenderersRegistry --> GraveKnightRenderer
   ModEntityRenderersRegistry --> ModEntitiesRegistry
   ModEntityRenderersRegistry --> PedestalModel
   ModEntityRenderersRegistry --> PedestalRenderer
+  ModEntityRenderersRegistry --> TargetDummyModel
+  ModEntityRenderersRegistry --> TargetDummyRenderer
   ModItemsRegistry --> ModBlocksRegistry
   ModItemsRegistry --> Susu609Mod
   ModMob --> CombatDamage
@@ -290,6 +297,11 @@ flowchart LR
   Susu609Mod --> ModEntitiesRegistry
   Susu609Mod --> ModEntityRenderersRegistry
   Susu609Mod --> ModItemsRegistry
+  TargetDummyModel --> Susu609Mod
+  TargetDummyModel --> TargetDummyAnimation
+  TargetDummyModel --> TargetDummyEntity
+  TargetDummyRenderer --> TargetDummyEntity
+  TargetDummyRenderer --> TargetDummyModel
   TitleScreenHook --> ModTitleScreen
   TitleScreenHook --> Susu609Mod
   VoidSpawn --> Susu609Mod
@@ -323,6 +335,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `GateAnimation` | class | 15 | - | - |
+| `TargetDummyAnimation` | class | 10 | - | - |
 
 ### client.gui
 
@@ -344,18 +357,20 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `GateModel` | class | 71 | GateAnimation, GateEntity | - |
+| `GateModel` | class | 70 | GateAnimation, GateEntity | - |
 | `GraveKnightModel` | class | 24 | GraveKnight | - |
 | `PedestalModel` | class | 47 | PedestalEntity, Susu609Mod | - |
+| `TargetDummyModel` | class | 90 | Susu609Mod, TargetDummyAnimation, TargetDummyEntity | - |
 
 ### client.renderer.entity
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `GateRenderer` | class | 45 | GateEntity, GateModel | - |
+| `GateRenderer` | class | 46 | GateEntity, GateModel | - |
 | `GraveKnightRenderer` | class | 27 | GraveKnight, GraveKnightModel | - |
 | `PedestalRenderer` | class | 42 | PedestalEntity, PedestalModel | - |
 | `PropRenderer` | class | 40 | PropEntity | - |
+| `TargetDummyRenderer` | class | 109 | TargetDummyEntity, TargetDummyModel | - |
 
 ### combat
 
@@ -404,8 +419,8 @@ flowchart LR
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
-| `ModEntitiesRegistry` | class | 56 | GateEntity, GraveKnight, PedestalEntity, Susu609Mod | EntityAttributeCreationEvent |
-| `ModEntityRenderersRegistry` | class | 40 | GateModel, GateRenderer, GraveKnightRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
+| `ModEntitiesRegistry` | class | 53 | GateEntity, GraveKnight, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
+| `ModEntityRenderersRegistry` | class | 49 | GateModel, GateRenderer, GraveKnightRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
 | `ModItemsRegistry` | class | 42 | ModBlocksRegistry, Susu609Mod | BuildCreativeModeTabContentsEvent |
 
 ### mixin
@@ -455,6 +470,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `GraveKnight` | class | 75 | Charger, DashGoal, DashSettings | - |
+| `TargetDummyEntity` | class | 145 | - | - |
 
 ### world.entity.ai
 
