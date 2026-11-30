@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 69 class/kiểu Java, 4503 dòng, 162 phụ thuộc nội bộ
+- 73 class/kiểu Java, 4645 dòng, 167 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -70,6 +70,7 @@ flowchart LR
     RoomTag["RoomTag<br/><small>class · 44 dòng</small>"]
   end
   subgraph pkg_event["event"]
+    BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
     DerivedStatHandler["DerivedStatHandler<br/><small>class · 51 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 20 dòng</small>"]
@@ -86,6 +87,8 @@ flowchart LR
   subgraph pkg_mixin["mixin"]
     ModAttributeMap["ModAttributeMap<br/><small>class · 41 dòng</small>"]
     ModBlockBehaviour["ModBlockBehaviour<br/><small>class · 46 dòng</small>"]
+    ModMob["ModMob<br/><small>class · 25 dòng</small>"]
+    ModPlayer["ModPlayer<br/><small>class · 25 dòng</small>"]
   end
   subgraph pkg_network["network"]
     ClientboundDungeonSeedPacket["ClientboundDungeonSeedPacket<br/><small>class · 44 dòng</small>"]
@@ -101,6 +104,9 @@ flowchart LR
   subgraph pkg_world["world"]
     VoidSpawn["VoidSpawn<br/><small>class · 38 dòng</small>"]
     WorldRandom["WorldRandom<br/><small>class · 68 dòng</small>"]
+  end
+  subgraph pkg_world_combat["world.combat"]
+    CombatDamage["CombatDamage<br/><small>class · 50 dòng</small>"]
   end
   subgraph pkg_world_entity["world.entity"]
     GraveKnight["GraveKnight<br/><small>class · 75 dòng</small>"]
@@ -120,6 +126,8 @@ flowchart LR
     ModUnlitWallTorchBlock["ModUnlitWallTorchBlock<br/><small>class · 22 dòng</small>"]
     TorchBurn["TorchBurn<br/><small>class · 50 dòng</small>"]
   end
+  BowHandler --> ModAttributesRegistry
+  BowHandler --> Susu609Mod
   CharacterApply --> CharacterClass
   CharacterCreation --> CharacterClass
   CharacterScreen --> CharacterClass
@@ -129,6 +137,7 @@ flowchart LR
   ClientboundDungeonSeedPacket --> Susu609Mod
   ClientboundVisitedRoomsPacket --> DungeonClientState
   ClientboundVisitedRoomsPacket --> Susu609Mod
+  CombatDamage --> ModAttributesRegistry
   DashGoal --> Charger
   DashGoal --> DashSettings
   DerivedStatHandler --> ModAttributesRegistry
@@ -229,6 +238,8 @@ flowchart LR
   ModEntityRenderersRegistry --> PedestalRenderer
   ModItemsRegistry --> ModBlocksRegistry
   ModItemsRegistry --> Susu609Mod
+  ModMob --> CombatDamage
+  ModPlayer --> CombatDamage
   ModTitleScreen --> CharacterScreen
   ModTitleScreen --> PendingCharacter
   ModTitleScreen --> ScreenUtil
@@ -380,6 +391,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `BowHandler` | class | 42 | ModAttributesRegistry, Susu609Mod | ArrowLooseEvent |
 | `DerivedStatHandler` | class | 51 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 20 | - | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
@@ -402,6 +414,8 @@ flowchart LR
 |---|---|---|---|---|
 | `ModAttributeMap` | class | 41 | DerivedStatHandler, ModAttributesRegistry, Susu609Mod | - |
 | `ModBlockBehaviour` | class | 46 | ModBlocksRegistry, TorchBurn | - |
+| `ModMob` | class | 25 | CombatDamage | - |
+| `ModPlayer` | class | 25 | CombatDamage | - |
 
 ### network
 
@@ -429,6 +443,12 @@ flowchart LR
 |---|---|---|---|---|
 | `VoidSpawn` | class | 38 | Susu609Mod | LevelEvent, LevelEvent.CreateSpawnPosition |
 | `WorldRandom` | class | 68 | - | - |
+
+### world.combat
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `CombatDamage` | class | 50 | ModAttributesRegistry | - |
 
 ### world.entity
 
