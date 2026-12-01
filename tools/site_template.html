@@ -6,12 +6,12 @@
 <style>
 :root{
   --bg:#fbfaf7;--dot:#d9d6cf;--ink:#2b2a27;--muted:#7a776f;--line:#e7e3da;--panel:#fff;
-  --sec:#ffffffcc;--arrow:#3a3833;--accent:#d97757;--in:#3b6fd8;--plat:#cfe0fb;--t-core:#f1ae86;--t-important:#fbdcc4;--t-support:#efece5;
+  --sec:#ffffffcc;--arrow:#3a3833;--accent:#d97757;--in:#3b6fd8;--plat:#cfe0fb;--t-core:#f1ae86;--t-important:#fbdcc4;--t-support:#efece5;--path:#2f9e6b;
   --green:#dcefd9;--peach:#fbe2cf;--blue:#dbe7fa;--purple:#e9e0f7;--yellow:#fbf0c4;--pink:#f9dde4;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#1c1b19;--dot:#3a3833;--ink:#ecebe7;--muted:#a19e96;--line:#34322e;--panel:#252421;
-  --sec:#252421cc;--arrow:#d8d5ce;--accent:#e58a6a;--in:#7aa2ff;--plat:#243a5c;--t-core:#8a4d2e;--t-important:#4f3a2c;--t-support:#2e2c29;
+  --sec:#252421cc;--arrow:#d8d5ce;--accent:#e58a6a;--in:#7aa2ff;--plat:#243a5c;--t-core:#8a4d2e;--t-important:#4f3a2c;--t-support:#2e2c29;--path:#5fd19b;
   --green:#2c3d2b;--peach:#4a3426;--blue:#263750;--purple:#382f4b;--yellow:#4a4223;--pink:#4a2b33;
 }}
 *{box-sizing:border-box}
@@ -22,23 +22,50 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #stage.drag{cursor:grabbing}
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
 svg#wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.wire{fill:none;stroke:var(--arrow);stroke-width:1.6;opacity:.28;transition:opacity .15s,stroke .15s}
-.wire.out{opacity:1;stroke:var(--accent);stroke-width:2.2}
-.wire.in{opacity:1;stroke:var(--in);stroke-width:2.2}
-.wire.cold{opacity:.06}
+.wire{fill:none;stroke:var(--arrow);stroke-width:var(--w,1.6px);opacity:.28;transition:opacity .18s,stroke .18s,stroke-width .18s}
+.wire.out{opacity:1;stroke:var(--accent);stroke-width:calc(var(--w,1.6px) + 1.2px)}
+.wire.in{opacity:1;stroke:var(--in);stroke-width:calc(var(--w,1.6px) + 1.2px)}
+#world.focusing .wire:not(.out):not(.in):not(.far):not(.path){opacity:.04}
+.wire.far{opacity:.55;stroke:var(--muted)}
+.wire.path{opacity:1;stroke:var(--path);stroke-width:calc(var(--w,1.6px) + 2px)}
 .title{position:absolute;font-weight:600;font-size:48px;letter-spacing:-.02em;white-space:nowrap}
 .lead{position:absolute;font-size:28px;color:var(--muted);white-space:nowrap}
 .section{position:absolute;border:1.5px solid var(--line);border-radius:18px;background:var(--sec)}
 .section>span{position:absolute;top:-30px;left:2px;font-weight:600;font-size:16px;white-space:nowrap}
+.section .sec-h{cursor:pointer;padding:2px 6px;margin-left:-6px;border-radius:8px}
+.section .sec-h:hover{color:var(--accent);background:var(--panel)}
+.section.collapsed{border-style:dashed}
 .card{position:absolute;border-radius:14px;padding:10px 14px;cursor:pointer;
-  box-shadow:0 1px 0 rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.05);transition:transform .12s,box-shadow .12s,opacity .15s;
+  box-shadow:0 1px 0 rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.05);transition:transform .18s ease,translate .32s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease,opacity .18s ease,visibility .18s;
   display:flex;flex-direction:column;justify-content:center;user-select:none}
-.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.1)}
+.card:hover{box-shadow:0 6px 18px rgba(0,0,0,.1)}
 .card b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card small{color:var(--muted);font-size:12.5px}
 .card.entry{outline:2.5px solid var(--accent);outline-offset:2px}
 .card.on{outline:2.5px solid var(--ink);outline-offset:2px}
 .card.dim{opacity:.3}
+/* Focus: thẻ chính 1.2, thẻ liên kết 1.08, còn lại mờ 0.12; không đổi bố cục, không di chuyển camera */
+#world.focusing .card:not(.hot):not(.near):not(.far){opacity:.12}
+.card.far{opacity:.75}
+/* Xếp lại: không liên quan thì tàng hình hẳn (không bấm được), khung package cũng ẩn */
+#world.arrange .card:not(.hot):not(.near):not(.far){opacity:0;visibility:hidden;pointer-events:none}
+#world.arrange .section{opacity:0;pointer-events:none}
+.section{transition:opacity .2s}
+#world.arrange .wire:not(.out):not(.in):not(.far):not(.path){display:none}
+.card[data-depth]::after{content:attr(data-depth);position:absolute;top:-9px;right:-9px;min-width:20px;height:20px;padding:0 5px;
+  border-radius:10px;background:var(--in);color:#fff;font-size:12px;font-weight:600;line-height:20px;text-align:center}
+.card.pathnode[data-depth]::after{background:var(--path)}
+.row button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:2px 10px;font:inherit;font-size:13px;cursor:pointer}
+.row button:hover{border-color:var(--ink)}
+.card.near{transform:scale(1.08);z-index:2}
+.card.hot{transform:scale(1.2);z-index:3;box-shadow:0 10px 26px rgba(0,0,0,.16)}
+/* Package thu gọn tại chỗ: khung giữ nguyên kích thước, thẻ class ẩn, hiện một thẻ tóm tắt */
+.card.gone{opacity:0;visibility:hidden;pointer-events:none}
+.card.pkg{align-items:center;text-align:center;gap:6px;border:1.5px solid var(--line)}
+.card.pkg b{max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.card.pkg small{white-space:nowrap}
+.card.pkg.near{transform:scale(1.02)}
+.card.pkg.hot{transform:scale(1.04)}
 .t-platform{background:var(--plat)}.card.plat{border:1.5px solid var(--in)}
 .wire.plat:not(.out):not(.in){opacity:0}
 .t-core{background:var(--t-core)}.t-important{background:var(--t-important)}.t-support{background:var(--t-support)}
@@ -75,6 +102,7 @@ svg#wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 #legend i.ring{background:var(--t-support);outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
 #legend i.ln{height:0;border:0;border-top:3px solid;border-radius:0}
 #legend i.pl{border-color:var(--in)}
+#legend i.pk{background:var(--sec);border:1.5px dashed var(--muted)}
 #legend hr{border:0;border-top:1px solid var(--line);margin:8px 0}
 #tip{position:fixed;z-index:9;pointer-events:none;max-width:340px;padding:10px 12px;font-size:13px;opacity:0;transition:opacity .1s}
 #tip.on{opacity:1}
@@ -89,15 +117,15 @@ svg#wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
 </defs></svg></div></div>
 
-<div id="search" class="float"><input id="q" placeholder="Tìm class…"><button id="fit" title="Vừa khung">⤢</button></div>
+<div id="search" class="float"><input id="q" placeholder="Tìm class…"><button id="fit" title="Vừa khung">⤢</button><button id="col" title="Chế độ thu gọn package (bấm để đổi)">Gói: tự động</button><button id="arr" title="Khi focus: ẩn hẳn thẻ không liên quan và kéo thẻ liên quan lại gần">Xếp lại: bật</button></div>
 <div id="zoom" class="float"><button id="zo">−</button><span id="zl">100%</span><button id="zi">+</button></div>
-<div class="float hint">Kéo để di chuyển · cuộn để phóng to · bấm thẻ để xem mã</div>
+<div class="float hint" id="hint"></div>
 <div id="legend" class="float"></div>
 <div id="tip" class="float" role="tooltip"></div>
 <aside id="drawer" class="float"><header><h2><span id="dn"></span><button id="dx" aria-label="Đóng">×</button></h2>
 <div class="sub" id="dp"></div><div id="dm"></div></header><pre><code id="dc" class="language-java"></code></pre></aside>
 
-<script id="data" type="application/json">__DATA__</script>
+<script id="data" type="application/json">"__DATA__"</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/java.min.js"></script>
 <script>
@@ -131,9 +159,20 @@ const title = el('div', 'title', 'The8Dungeon · kiến trúc mã'); title.style
 const lead = el('div', 'lead', `${Object.keys(D.classes).length} class · ${D.total} dòng Java · ${D.edges.length} phụ thuộc — sinh tự động từ main`);
 lead.style.left = '0px'; lead.style.top = '72px'; world.append(lead);
 
+// ---------- Package: thu gọn TẠI CHỖ (khung giữ nguyên kích thước nên bố cục không đổi) ----------
+const GROUP_OF = {};                       // tên class -> package
+for (const [g, list] of Object.entries(D.groups)) for (const n of list) GROUP_OF[n] = g;
+const AUTO_K = 0.4;                        // zoom dưới mức này: package ở chế độ 'auto' tự thu gọn
+const mode = {};                           // package -> 'auto' | 'open' | 'closed'
+const pkgRect = {}, heads = {}, secEls = {};
 for (const s of sections) {
   const d = el('div', 'section'); Object.assign(d.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' });
-  d.append(el('span', null, s.g)); world.append(d);
+  if (!s.color) { d.append(el('span', null, s.g)); world.append(d); continue; }   // khung nền tảng: không thu gọn
+  mode[s.g] = 'auto';
+  const h = el('span', 'sec-h', '▾ ' + s.g); h.title = 'Bấm để thu gọn / mở package';
+  h.onclick = e => { e.stopPropagation(); setMode(s.g, isCollapsed(s.g) ? 'open' : 'closed'); };
+  d.append(h); world.append(d); heads[s.g] = h; secEls[s.g] = d;
+  pkgRect['pkg:' + s.g] = { x: s.x + 12, y: s.y + 12, w: s.w - 24, h: s.h - 24, color: s.color };
 }
 const cards = {};
 for (const [n, b] of Object.entries(boxes)) {
@@ -142,52 +181,212 @@ for (const [n, b] of Object.entries(boxes)) {
     const d = el('div', 'card plat t-platform');
     Object.assign(d.style, { left: b.x + 'px', top: b.y + 'px', width: CW + 'px', height: CH + 'px' });
     d.append(el('b', null, pl.label), el('small', null, `${pl.users.length} class dùng · ${pl.symbols.length} ký hiệu`));
-    d.onpointerenter = () => { focus(n); showPlatTip(n, d); }; d.onpointerleave = () => { focus(current); hideTip(); };
-    d.onclick = e => { e.stopPropagation(); open(n); goTo(n); };
+    d.onpointerenter = () => hoverIn(n, d); d.onpointerleave = hoverOut;
+    d.onclick = e => { e.stopPropagation(); clickCard(n); };
+    d.ondblclick = e => { e.stopPropagation(); open(n); goTo(n); };
     world.append(d); cards[n] = d; continue;
   }
   const c = D.classes[n];
   const d = el('div', `card t-${c.tier}` + (c.mod ? ' entry' : ''));
   Object.assign(d.style, { left: b.x + 'px', top: b.y + 'px', width: CW + 'px', height: CH + 'px' });
   d.append(el('b', null, n), el('small', null, `${c.kind} · ${c.lines} dòng`));
-  d.onpointerenter = () => { focus(n); showTip(n, d); }; d.onpointerleave = () => { focus(current); hideTip(); };
-  d.onclick = e => { e.stopPropagation(); open(n); goTo(n); };
+  d.onpointerenter = () => hoverIn(n, d); d.onpointerleave = hoverOut;
+  d.onclick = e => { e.stopPropagation(); clickCard(n, e.shiftKey); };
+  d.ondblclick = e => { e.stopPropagation(); open(n); goTo(n); };
   world.append(d); cards[n] = d;
 }
+// Thẻ tóm tắt cho mỗi package, phủ đúng khung package; chỉ hiện khi package thu gọn.
+for (const [key, r] of Object.entries(pkgRect)) {
+  const g = key.slice(4), list = D.groups[g], d = el('div', 'card pkg gone');
+  Object.assign(d.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', background: `var(--${r.color})` });
+  d.append(el('b', null, g), el('small', null, `${list.length} class · ${list.reduce((t, n) => t + D.classes[n].lines, 0)} dòng`));
+  d.onpointerenter = () => hoverIn(key, d); d.onpointerleave = hoverOut;
+  d.onclick = e => { e.stopPropagation(); setMode(g, 'open'); };
+  world.append(d); cards[key] = d;
+}
 
-// ---------- Mũi tên cong giữa các thẻ ----------
-const NS = 'http://www.w3.org/2000/svg', paths = [];
+// ---------- Mũi tên cong giữa các thẻ (vẽ lại mỗi khi trạng thái thu gọn đổi) ----------
+const NS = 'http://www.w3.org/2000/svg';
 const platEdges = [];
 for (const k of Object.keys(D.platform)) for (const u of D.platform[k].users) platEdges.push([u, 'plat:' + k]);
-for (const [a, b] of D.edges.concat(platEdges)) {
-  const A = boxes[a], B = boxes[b]; if (!A || !B) continue;
-  const toPlat = b.startsWith('plat:');
-  const ax = A.x + CW / 2, ay = A.y + CH / 2, bx = B.x + CW / 2, by = B.y + CH / 2;
+const ALL_EDGES = D.edges.concat(platEdges);
+let ADJ = {}, WIRE = {};                  // WIRE: "a>b" (khoá đang hiển thị) -> dây                              // nút -> { out: [path], in: [path] }, tính sẵn khi vẽ dây
+function isCollapsed(g) { const m = mode[g]; return m === 'closed' || (m === 'auto' && view.k < AUTO_K); }
+// Nút đang hiển thị thay cho một class: chính nó, hoặc thẻ tóm tắt package nếu package đang thu gọn.
+function vis(n) {
+  if (!n || n.startsWith('plat:') || n.startsWith('pkg:')) return n;
+  const g = GROUP_OF[n]; return g && isCollapsed(g) ? 'pkg:' + g : n;
+}
+function rectOf(k) { if (pkgRect[k]) return pkgRect[k]; const b = boxes[k]; return b && { x: b.x, y: b.y, w: CW, h: CH }; }
+function wirePath(A, B, toPlat) {
+  const ax = A.x + A.w / 2, ay = A.y + A.h / 2, bx = B.x + B.w / 2, by = B.y + B.h / 2;
   let p1, p2, c1, c2;
   if (!toPlat && Math.abs(bx - ax) >= Math.abs(by - ay)) {
     const s = bx > ax ? 1 : -1;
-    p1 = [ax + s * CW / 2, ay]; p2 = [bx - s * CW / 2, by];
+    p1 = [ax + s * A.w / 2, ay]; p2 = [bx - s * B.w / 2, by];
     const k = Math.max(40, Math.abs(p2[0] - p1[0]) / 2); c1 = [p1[0] + s * k, p1[1]]; c2 = [p2[0] - s * k, p2[1]];
   } else {
     const s = by > ay ? 1 : -1;
-    p1 = [ax, ay + s * CH / 2]; p2 = [bx, by - s * CH / 2];
+    p1 = [ax, ay + s * A.h / 2]; p2 = [bx, by - s * B.h / 2];
     const k = Math.max(40, Math.abs(p2[1] - p1[1]) / 2); c1 = [p1[0], p1[1] + s * k]; c2 = [p2[0], p2[1] - s * k];
   }
-  const p = document.createElementNS(NS, 'path');
-  p.setAttribute('d', `M${p1}C${c1} ${c2} ${p2}`); p.setAttribute('class', 'wire' + (toPlat ? ' plat' : '')); p.setAttribute('marker-end', 'url(#ah)');
-  p.dataset.a = a; p.dataset.b = b; wires.append(p); paths.push(p);
+  return `M${p1}C${c1} ${c2} ${p2}`;
 }
-
-// ---------- Làm nổi phụ thuộc của thẻ đang chọn ----------
-let current = null;
-function focus(n) {
-  const near = new Set(n ? [n] : []);
-  for (const p of paths) {
-    const out = !!n && p.dataset.a === n, inn = !!n && p.dataset.b === n;
-    if (out || inn) { near.add(p.dataset.a); near.add(p.dataset.b); }
-    p.classList.toggle('out', out); p.classList.toggle('in', inn); p.classList.toggle('cold', !!n && !out && !inn);
+function buildWires() {
+  for (const p of wires.querySelectorAll('path.wire')) p.remove();
+  const agg = new Map();                   // "a>b" -> số cạnh gộp lại
+  for (const [a, b] of ALL_EDGES) {
+    const ka = vis(a), kb = vis(b);
+    if (ka === kb) continue;               // hai class cùng một package đang thu gọn
+    const key = ka + '>' + kb; agg.set(key, (agg.get(key) || 0) + 1);
   }
-  for (const [k, d] of Object.entries(cards)) { d.classList.toggle('dim', !!n && !near.has(k)); d.classList.toggle('on', k === current); }
+  ADJ = {}; WIRE = {};
+  for (const [key, count] of agg) {
+    const [ka, kb] = key.split('>'), A = rectOf(ka), B = rectOf(kb); if (!A || !B) continue;
+    const toPlat = kb.startsWith('plat:'), p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', wirePath(A, B, toPlat)); p.setAttribute('class', 'wire' + (toPlat ? ' plat' : '')); p.setAttribute('marker-end', 'url(#ah)');
+    if (count > 1) p.style.setProperty('--w', (1.6 + Math.log2(count) * 1.2).toFixed(2) + 'px');   // dây gộp: càng nhiều cạnh càng dày
+    WIRE[key] = p; p.dataset.a = ka; p.dataset.b = kb; p._d0 = p.getAttribute('d'); p._plat = toPlat; wires.append(p);
+    (ADJ[ka] ||= { out: [], in: [] }).out.push(p); (ADJ[kb] ||= { out: [], in: [] }).in.push(p);
+  }
+}
+let lastSig = null;
+function syncCollapse(force) {
+  const sig = Object.keys(mode).map(g => (isCollapsed(g) ? 1 : 0)).join('');
+  if (!force && sig === lastSig) return;
+  lastSig = sig;
+  for (const g of Object.keys(mode)) {
+    const c = isCollapsed(g);
+    secEls[g].classList.toggle('collapsed', c); heads[g].textContent = (c ? '▸ ' : '▾ ') + g;
+    cards['pkg:' + g].classList.toggle('gone', !c);
+    for (const n of D.groups[g]) cards[n].classList.toggle('gone', c);
+  }
+  buildWires(); rest(); sizePkgLabels();
+}
+// Tên package: ~15px trên màn hình ở mọi mức zoom, không tràn khung. Tên dài thì ngắt 1 lần tại dấu chấm gần giữa nhất.
+function splitName(name) {
+  let best = null;
+  for (let i = name.indexOf('.'); i > 0; i = name.indexOf('.', i + 1)) {
+    const a = name.slice(0, i + 1), b = name.slice(i + 1);
+    if (!best || Math.max(a.length, b.length) < Math.max(best[0].length, best[1].length)) best = [a, b];
+  }
+  return best;
+}
+function sizePkgLabels() {
+  for (const [key, r] of Object.entries(pkgRect)) {
+    const d = cards[key]; if (d.classList.contains('gone')) continue;
+    const name = key.slice(4), want = 15 / view.k, parts = splitName(name);
+    const one = Math.min(want, (r.w - 28) / (name.length * 0.6), (r.h - 20) / 1.25);
+    const two = parts ? Math.min(want, (r.w - 28) / (Math.max(parts[0].length, parts[1].length) * 0.6), (r.h - 20) / 2.5) : 0;
+    const useTwo = two > one * 1.15, fs = Math.max(12, useTwo ? two : one), b = d.firstChild, sm = d.lastChild;
+    b.textContent = useTwo ? parts.join('\n') : name;
+    b.style.whiteSpace = useTwo ? 'pre' : 'nowrap';
+    b.style.fontSize = fs + 'px';
+    const ss = Math.max(11, fs * 0.45); sm.style.fontSize = ss + 'px';
+    sm.style.display = r.h >= (useTwo ? 2.3 : 1.15) * fs + ss * 1.4 + 20 ? '' : 'none';   // khung thấp thì bỏ dòng phụ
+  }
+}
+function setMode(g, m) { mode[g] = m; $('col').textContent = 'Gói: tuỳ chỉnh'; syncCollapse(true); }
+function reveal(n) { const g = GROUP_OF[n]; if (g && isCollapsed(g)) setMode(g, 'open'); }
+
+// ---------- Focus: làm nổi thẻ + liên kết trực tiếp; chỉ đụng vào các phần tử liên quan ----------
+let current = null, lit = [];             // current = thẻ đang ghim
+const SCALE = { hot: 1.2, near: 1.08, pkgHot: 1.04, pkgNear: 1.02 };   // khớp với CSS .card.hot / .near / .pkg.*
+function grow(r, f) { const dx = r.w * (f - 1) / 2, dy = r.h * (f - 1) / 2; return { x: r.x - dx, y: r.y - dy, w: r.w + 2 * dx, h: r.h + 2 * dy }; }
+function unlight() {
+  const prev = new Map();                  // thẻ -> độ dịch cũ (để thẻ gốc đứng yên, không nhảy dưới con trỏ)
+  for (const e of lit) {
+    e.classList.remove('hot', 'near', 'out', 'in', 'far', 'path', 'pathnode'); delete e.dataset.depth;
+    if (e._d0) e.setAttribute('d', e._d0);
+    if (e._off) { prev.set(e, e._off); e._off = null; e.style.translate = ''; }
+  }
+  lit = []; world.classList.remove('arrange');
+  return prev;
+}
+function focus(n) {
+  const prev = unlight();
+  n = vis(n);
+  world.classList.toggle('focusing', !!n);
+  if (n) {
+    const col = new Map([[n, 0]]);
+    const mark = (e, c) => { if (e) { e.classList.add(c); lit.push(e); } }, a = ADJ[n] || { out: [], in: [] };
+    for (const p of a.out) { mark(p, 'out'); mark(cards[p.dataset.b], 'near'); col.set(p.dataset.b, 1); }      // dùng tới: bên phải
+    for (const p of a.in) { mark(p, 'in'); mark(cards[p.dataset.a], 'near'); if (!col.has(p.dataset.a)) col.set(p.dataset.a, -1); }   // được dùng bởi: bên trái
+    mark(cards[n], 'hot');
+    if (lens) {                            // Kính lúp: giữ Alt để thấy thêm vòng 2 (mờ hơn, không phóng)
+      const ring1 = new Set([n, ...a.out.map(p => p.dataset.b), ...a.in.map(p => p.dataset.a)]);
+      for (const k of ring1) {
+        if (k === n || !ADJ[k]) continue;
+        for (const p of ADJ[k].out.concat(ADJ[k].in)) {
+          if (p.classList.contains('out') || p.classList.contains('in') || p.classList.contains('far')) continue;
+          mark(p, 'far');
+          for (const o of [p.dataset.a, p.dataset.b]) if (!ring1.has(o) && !cards[o].classList.contains('far')) { mark(cards[o], 'far'); col.set(o, col.get(k) * 2); }
+        }
+      }
+    }
+    arrange(n, col, prev);
+  }
+  const pin = vis(current);
+  for (const [k, d] of Object.entries(cards)) d.classList.toggle('on', k === pin);
+}
+// Xếp lại: thẻ gốc đứng yên; thẻ liên quan xếp thành cột hai bên (trái = được dùng bởi, phải = dùng tới), mỗi cột canh giữa theo thẻ gốc.
+let arrangeOn = true, shiftHeld = false;
+try { arrangeOn = localStorage.getItem('arch.arrange') !== '0'; } catch (e) {}
+const COL_GAP = 150, ROW_GAP = 14;
+function arrange(root, col, prev) {
+  const f = k => k === root ? (k.startsWith('pkg:') ? SCALE.pkgHot : SCALE.hot) : (k.startsWith('pkg:') ? SCALE.pkgNear : SCALE.near);
+  const moved = k => { const r = rectOf(k), o = cards[k]._off || [0, 0]; return { x: r.x + o[0], y: r.y + o[1], w: r.w, h: r.h }; };
+  if (arrangeOn && !shiftHeld) {        // giữ Shift: tạm hiện lại bố cục gốc để Shift+bấm thẻ ở xa
+    world.classList.add('arrange');
+    const r0 = rectOf(root), o0 = prev.get(cards[root]) || [0, 0];
+    const ax = r0.x + o0[0], cy = r0.y + o0[1] + r0.h / 2;
+    cards[root]._off = o0; cards[root].style.translate = `${o0[0]}px ${o0[1]}px`;
+    const byCol = new Map();
+    for (const [k, c] of col) if (k !== root && cards[k]) (byCol.get(c) || byCol.set(c, []).get(c)).push(k);
+    for (const [c, list] of byCol) {
+      list.sort((p, q) => (p.startsWith('plat:') - q.startsWith('plat:')) || p.localeCompare(q));   // nền tảng xuống cuối cột
+      const hs = list.map(k => rectOf(k).h), total = hs.reduce((t, h) => t + h, 0) + ROW_GAP * (list.length - 1);
+      const x = c > 0 ? ax + r0.w + COL_GAP + (c - 1) * (CW + COL_GAP) : ax + c * (CW + COL_GAP);
+      let y = cy - total / 2;
+      list.forEach((k, i) => {
+        const r = rectOf(k), o = [x + (c < 0 ? CW - r.w : 0) - r.x, y - r.y];
+        cards[k]._off = o; cards[k].style.translate = `${o[0]}px ${o[1]}px`; y += hs[i] + ROW_GAP;
+      });
+    }
+  }
+  // Vẽ lại dây liên quan tới mép thẻ ở chỗ mới, đã tính phóng to (để thẻ không che đầu mũi tên).
+  for (const p of lit) if (p._d0) p.setAttribute('d', wirePath(grow(moved(p.dataset.a), f(p.dataset.a)), grow(moved(p.dataset.b), f(p.dataset.b)), p._plat));
+}
+$('arr').textContent = 'Xếp lại: ' + (arrangeOn ? 'bật' : 'tắt');
+$('arr').onclick = () => {
+  arrangeOn = !arrangeOn; $('arr').textContent = 'Xếp lại: ' + (arrangeOn ? 'bật' : 'tắt');
+  try { localStorage.setItem('arch.arrange', arrangeOn ? '1' : '0'); } catch (e) {}
+  rest();
+};
+// Rê chuột: chờ 120 ms rồi mới focus (lướt qua nhiều thẻ không bị nháy); rời chuột: 120 ms sau trả về thẻ đang ghim.
+let hoverT = 0, leaveT = 0;
+function hoverIn(k, d) {
+  clearTimeout(leaveT); clearTimeout(hoverT);
+  hovered = k;
+  hoverT = setTimeout(() => { focus(k); if (k.startsWith('pkg:')) showPkgTip(k, d); else showTip(k, d);
+    // Đang xếp lại: thẻ liên quan nằm quanh thẻ gốc, nên đưa tooltip xuống góc dưới bên trái để khỏi che
+    if (world.classList.contains('arrange')) { tip.style.left = '14px'; tip.style.top = Math.max(8, innerHeight - tip.offsetHeight - 66) + 'px'; }
+  }, 120);
+}
+function hoverOut() { hovered = null; clearTimeout(hoverT); clearTimeout(leaveT); leaveT = setTimeout(() => { rest(); hideTip(); }, 120); }
+// Bấm = ghim / bỏ ghim (ngăn mã đang mở thì đổi sang mã của thẻ này). Bấm đúp hoặc Enter = mở mã.
+function clickCard(n, shift) {
+  if (shift && current && current !== n && D.classes[current] && D.classes[n]) { findPath(current, n); return; }
+  analysis = null;
+  if ($('drawer').classList.contains('open')) { open(n); return; }
+  current = current === n ? null : n;
+  clearTimeout(leaveT); focus(current ?? n); updateHint();
+}
+const HINT = 'Rê chuột để xem liên kết (giữ Alt: thêm vòng 2) · bấm để ghim · bấm đúp để xem mã · bấm tên package để thu gọn';
+function updateHint() {
+  const name = current && (current.startsWith('plat:') ? D.platform[current.slice(5)].label : current);
+  if (analysis) { $('hint').textContent = analysis.msg + ' · Esc để tắt'; return; }
+  $('hint').textContent = current ? `Đang ghim ${name} · Enter xem mã · I: ảnh hưởng nếu sửa · giữ Shift + bấm thẻ khác: tìm đường · Esc bỏ ghim` : HINT;
 }
 function chips(label, list) {
   const r = el('div', 'row'); r.append(el('span', null, label));
@@ -206,7 +405,7 @@ function openPlatform(n) {
   const code = $('dc'); code.className = 'language-plaintext';
   code.textContent = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([sym, v]) => `${String(v).padStart(2)} class  ${sym}`).join('\n');
   delete code.dataset.highlighted;
-  $('drawer').classList.add('open'); $('legend').classList.add('hide'); focus(n);
+  $('drawer').classList.add('open'); $('legend').classList.add('hide'); focus(n); updateHint();
 }
 const fqOf = {};
 Object.values(D.classes).forEach(c => Object.assign(fqOf, c.platform.fq));
@@ -230,11 +429,14 @@ function openApi(fq, back) {
 }
 function open(n) {
   if (n.startsWith('plat:')) return openPlatform(n);
-  current = n; const c = D.classes[n];
+  reveal(n); current = n; const c = D.classes[n];
   $('dn').textContent = n; $('dp').textContent = `${TIER[c.tier]} · ${c.kind} · ${c.lines} dòng · ${c.path}`;
   const m = $('dm'); m.textContent = '';
   m.append(chips('Dùng tới:', D.edges.filter(e => e[0] === n).map(e => e[1])));
   m.append(chips('Được dùng bởi:', D.edges.filter(e => e[1] === n).map(e => e[0])));
+  const tools = el('div', 'row'), ib = el('button', null, 'Ảnh hưởng nếu sửa (I)');
+  ib.onclick = () => impact(n); tools.append(el('span', null, 'Phân tích:'), ib, el('span', null, '· Shift+bấm thẻ khác để tìm đường'));
+  m.append(tools);
   if (c.events.length) m.append(chips('Event Forge:', c.events));
   for (const [k, lb] of [['mc', 'Dùng từ Minecraft:'], ['forge', 'Dùng từ Forge API:']]) {
     const l = c.platform[k]; if (!l.length) continue;
@@ -245,11 +447,72 @@ function open(n) {
   }
   const code = $('dc'); code.className = 'language-java'; code.textContent = c.source; delete code.dataset.highlighted;
   if (window.hljs) hljs.highlightElement(code);
-  $('drawer').classList.add('open'); $('legend').classList.add('hide'); focus(n);
+  $('drawer').classList.add('open'); $('legend').classList.add('hide'); focus(n); updateHint();
 }
-function close() { current = null; $('drawer').classList.remove('open'); $('legend').classList.remove('hide'); focus(null); }
+function close() { current = null; analysis = null; $('drawer').classList.remove('open'); $('legend').classList.remove('hide'); focus(null); updateHint(); }
 $('dx').onclick = close;
-addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+addEventListener('keyup', e => { if (e.key === 'Alt') { lens = false; hovered ? focus(hovered) : rest(); } });
+addEventListener('blur', () => { lens = false; if (shiftHeld) { shiftHeld = false; rest(); } });
+addEventListener('keydown', e => { if (e.key === 'Shift' && !shiftHeld && document.activeElement !== $('q')) { shiftHeld = true; hovered ? focus(hovered) : rest(); } });
+addEventListener('keyup', e => { if (e.key === 'Shift' && shiftHeld) { shiftHeld = false; hovered ? focus(hovered) : rest(); } });
+addEventListener('keydown', e => {
+  if (e.key === 'Alt') { e.preventDefault(); if (!lens) { lens = true; if (hovered) focus(hovered); } return; }
+  if (e.key === 'Escape') { if (analysis) { analysis = null; rest(); updateHint(); } else close(); }
+  else if ((e.key === 'i' || e.key === 'I') && current && document.activeElement !== $('q') && D.classes[current]) impact(current);
+  else if (e.key === 'Enter' && current && document.activeElement !== $('q') && !$('drawer').classList.contains('open')) open(current);
+});
+
+// ---------- P1: ảnh hưởng & tìm đường (trên đồ thị class của mod, không tính nền tảng) ----------
+let analysis = null, lens = false, hovered = null;   // analysis = { nodes: Map(class -> số), edges: [[a,b]], root, kind, msg }
+const OUT = {}, IN = {};
+for (const n of Object.keys(D.classes)) { OUT[n] = []; IN[n] = []; }
+for (const [a, b] of D.edges) { OUT[a].push(b); IN[b].push(a); }
+// Trạng thái nghỉ: rời chuột hay vẽ lại dây thì quay về phân tích đang bật, không có thì về thẻ ghim.
+function rest() { analysis ? showAnalysis() : focus(current); }
+function showAnalysis() {
+  const prev = unlight(); focus(null); world.classList.add('focusing');
+  const A = analysis, mark = (e, c) => { if (e) { e.classList.add(c); lit.push(e); } };
+  for (const [n, d] of A.nodes) {
+    const c = cards[vis(n)]; if (!c) continue;
+    mark(c, n === A.root ? 'hot' : 'near'); if (A.kind === 'path') mark(c, 'pathnode');
+    if (n !== A.root && !(c.dataset.depth && +c.dataset.depth <= d)) c.dataset.depth = d;   // package thu gọn: giữ số nhỏ nhất
+  }
+  for (const [a, b] of A.edges) mark(WIRE[vis(a) + '>' + vis(b)], A.kind === 'path' ? 'path' : 'in');
+  const col = new Map();                   // ảnh hưởng: vòng d sang trái d cột; đường đi: bước i sang phải i cột
+  for (const [n, d] of A.nodes) { const k = vis(n); if (!col.has(k) || Math.abs(col.get(k)) > d) col.set(k, A.kind === 'path' ? d : -d); }
+  arrange(vis(A.root), col, prev);
+  for (const [k, d] of Object.entries(cards)) d.classList.toggle('on', k === vis(current));
+}
+// Ảnh hưởng: đi NGƯỢC chiều phụ thuộc. Sửa n thì ai dùng n (vòng 1), ai dùng các class đó (vòng 2)... có thể phải xem lại.
+function impact(n) {
+  const depth = new Map([[n, 0]]), q = [n], edges = [];
+  while (q.length) {
+    const b = q.shift();
+    for (const a of IN[b]) { if (!depth.has(a)) { depth.set(a, depth.get(b) + 1); q.push(a); } if (depth.get(a) === depth.get(b) + 1) edges.push([a, b]); }
+  }
+  const per = []; for (const d of depth.values()) if (d) per[d] = (per[d] || 0) + 1;
+  const msg = depth.size > 1 ? `Sửa ${n} có thể ảnh hưởng ${depth.size - 1} class (` + per.map((c, d) => c && `vòng ${d}: ${c}`).filter(Boolean).join(', ') + ')' : `Không class nào dùng ${n}`;
+  analysis = { nodes: depth, edges, root: n, kind: 'impact', msg }; current = n; rest(); updateHint(); hideTip();
+}
+// Tìm đường: BFS ngắn nhất theo chiều "dùng tới"; không có thì thử chiều ngược; vẫn không có thì bỏ qua chiều.
+function bfs(s, t, next) {
+  const prev = new Map([[s, null]]), q = [s];
+  while (q.length) { const u = q.shift(); if (u === t) break; for (const v of next(u)) if (!prev.has(v)) { prev.set(v, u); q.push(v); } }
+  if (!prev.has(t)) return null;
+  const path = []; for (let u = t; u != null; u = prev.get(u)) path.unshift(u); return path;
+}
+function findPath(s, t) {
+  let path = bfs(s, t, u => OUT[u]), how = `${s} dùng tới ${t} qua`;
+  if (!path) { path = bfs(t, s, u => OUT[u]); how = `${t} dùng tới ${s} qua`; }
+  if (!path) { path = bfs(s, t, u => OUT[u].concat(IN[u])); how = `${s} và ${t} chỉ nối gián tiếp (bỏ qua chiều) qua`; }
+  if (!path) analysis = { nodes: new Map([[s, 0], [t, 0]]), edges: [], root: s, kind: 'path', msg: `${s} và ${t} không liên quan` };
+  else {
+    const nodes = new Map(path.map((n, i) => [n, i])), edges = [];
+    for (let i = 0; i + 1 < path.length; i++) { const a = path[i], b = path[i + 1]; edges.push(OUT[a].includes(b) ? [a, b] : [b, a]); }
+    analysis = { nodes, edges, root: path[0], kind: 'path', msg: `${how} ${path.length - 1} bước: ${path.join(' → ')}` };
+  }
+  rest(); updateHint(); hideTip();
+}
 
 // ---------- Chú thích ----------
 (function () {
@@ -264,8 +527,10 @@ addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   lg.append(document.createElement('hr'));
   row('t-platform pl', 'Nền tảng', 'nối khi rê chuột');
   row('ring', 'Điểm vào @Mod');
+  row('pk', 'Package thu gọn', `zoom < ${AUTO_K * 100}% hoặc bấm tên`);
   row('ln', 'Dùng tới', 'khi rê chuột', 'border-color:var(--accent)');
   row('ln', 'Được dùng bởi', 'khi rê chuột', 'border-color:var(--in)');
+  row('ln', 'Đường đi', 'Shift+bấm khi đang ghim', 'border-color:var(--path)');
 })();
 
 // ---------- Tooltip inspect khi rê chuột ----------
@@ -302,6 +567,20 @@ function showPlatTip(n, card) {
   const th = tip.offsetHeight; let ty = r.bottom + 10; if (ty + th > innerHeight - 8) ty = Math.max(8, r.top - th - 10);
   tip.style.left = Math.min(Math.max(8, r.left), innerWidth - w - 8) + 'px'; tip.style.top = ty + 'px';
 }
+function showPkgTip(k, card) {
+  const g = k.slice(4), inG = new Set(D.groups[g]);
+  const outN = new Set(D.edges.filter(([a, b]) => inG.has(a) && !inG.has(b)).map(e => e[1])).size;
+  const inN = new Set(D.edges.filter(([a, b]) => !inG.has(a) && inG.has(b)).map(e => e[0])).size;
+  tip.textContent = '';
+  const h = el('div'); h.append(el('b', null, g), el('span', 'tag', 'Package')); tip.append(h);
+  tip.append(el('div', 'k', `${inG.size} class · dùng tới ${outN} class bên ngoài · được ${inN} class bên ngoài dùng`));
+  tip.append(el('div', 'd', D.groups[g].join(', ')));
+  tip.append(el('div', 'm', 'Bấm để mở package'));
+  const r = card.getBoundingClientRect(), w = Math.min(340, innerWidth - 16);
+  tip.style.maxWidth = w + 'px'; tip.classList.add('on');
+  const th = tip.offsetHeight; let ty = r.top + 12; if (ty + th > innerHeight - 8) ty = Math.max(8, innerHeight - th - 8);
+  tip.style.left = Math.min(Math.max(8, r.right + 10), innerWidth - w - 8) + 'px'; tip.style.top = ty + 'px';
+}
 function hideTip() { tip.classList.remove('on'); }
 
 // ---------- Kéo, phóng to, vừa khung ----------
@@ -310,6 +589,8 @@ function apply() {
   world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
   const g = 22 * view.k; stage.style.backgroundSize = `${g}px ${g}px`; stage.style.backgroundPosition = `${view.x}px ${view.y}px`;
   $('zl').textContent = Math.round(view.k * 100) + '%';
+  syncCollapse();                          // vượt ngưỡng zoom thì thu gọn / mở các package đang ở chế độ tự động
+  sizePkgLabels();                         // chữ thẻ package giữ cỡ đọc được theo zoom
 }
 function zoomAt(f, cx, cy) {
   const k = Math.min(2.5, Math.max(0.2, view.k * f)); f = k / view.k;
@@ -327,19 +608,27 @@ function fit() {
 function goTo(n) { const b = boxes[n]; view.x = innerWidth / 3 - (b.x + CW / 2) * view.k; view.y = innerHeight / 2 - (b.y + CH / 2) * view.k; apply(); }
 stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
 let drag = null;
-stage.addEventListener('pointerdown', e => { hideTip(); if (e.target.closest('.card')) return; drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; stage.classList.add('drag'); stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointerdown', e => { hideTip(); if (e.target.closest('.card, .sec-h')) return; drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; stage.classList.add('drag'); stage.setPointerCapture(e.pointerId); });
 stage.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; view.x = drag.vx + dx; view.y = drag.vy + dy; apply(); });
 stage.addEventListener('pointerup', () => { if (drag && !drag.moved) close(); drag = null; stage.classList.remove('drag'); });
 $('zi').onclick = () => zoomAt(1.2, innerWidth / 2, innerHeight / 2);
 $('zo').onclick = () => zoomAt(1 / 1.2, innerWidth / 2, innerHeight / 2);
 $('fit').onclick = fit;
+const COL = ['auto', 'closed', 'open'], COL_LABEL = { auto: 'Gói: tự động', closed: 'Gói: thu hết', open: 'Gói: mở hết' };
+let colState = 'auto';
+$('col').onclick = () => {
+  colState = COL[(COL.indexOf(colState) + 1) % COL.length];
+  for (const g of Object.keys(mode)) mode[g] = colState;
+  syncCollapse(true); $('col').textContent = COL_LABEL[colState];
+};
+updateHint();
 $('q').addEventListener('input', e => {
   const q = e.target.value.trim().toLowerCase();
   for (const [k, d] of Object.entries(cards)) d.classList.toggle('dim', !!q && !k.toLowerCase().includes(q));
 });
 $('q').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
-  const n = Object.keys(cards).find(k => k.toLowerCase().includes(e.target.value.trim().toLowerCase()));
+  const n = Object.keys(cards).find(k => !k.startsWith('pkg:') && k.toLowerCase().includes(e.target.value.trim().toLowerCase()));
   if (n) { open(n); goTo(n); }
 });
 fit();
