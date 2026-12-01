@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 82 class/kiểu Java, 5653 dòng, 186 phụ thuộc nội bộ
+- 82 class/kiểu Java, 5709 dòng, 189 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -27,7 +27,7 @@ flowchart LR
   end
   subgraph pkg_client_gui["client.gui"]
     MiniMapOverlay["MiniMapOverlay<br/><small>class · 198 dòng</small>"]
-    ResourceHudOverlay["ResourceHudOverlay<br/><small>class · 196 dòng</small>"]
+    ResourceHudOverlay["ResourceHudOverlay<br/><small>class · 129 dòng</small>"]
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
@@ -52,11 +52,8 @@ flowchart LR
     PropRenderer["PropRenderer<br/><small>class · 40 dòng</small>"]
     TargetDummyRenderer["TargetDummyRenderer<br/><small>class · 102 dòng</small>"]
   end
-  subgraph pkg_combat["combat"]
-    CombatEvent["CombatEvent<br/><small>class · 17 dòng</small>"]
-  end
   subgraph pkg_dungeon["dungeon"]
-    DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 31 dòng</small>"]
+    DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 54 dòng</small>"]
     DungeonBuilder["DungeonBuilder<br/><small>class · 319 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
@@ -66,7 +63,7 @@ flowchart LR
     DungeonSavedData["DungeonSavedData<br/><small>class · 80 dòng</small>"]
     DungeonService["DungeonService<br/><small>class · 47 dòng</small>"]
     DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
-    DungeonView["DungeonView<br/><small>record · 34 dòng</small>"]
+    DungeonView["DungeonView<br/><small>record · 55 dòng</small>"]
     MobPool["MobPool<br/><small>enum · 53 dòng</small>"]
     RoomClear["RoomClear<br/><small>class · 35 dòng</small>"]
     RoomCombat["RoomCombat<br/><small>class · 83 dòng</small>"]
@@ -78,13 +75,14 @@ flowchart LR
   end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
+    CombatEvent["CombatEvent<br/><small>class · 74 dòng</small>"]
     DerivedStatHandler["DerivedStatHandler<br/><small>class · 83 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 20 dòng</small>"]
-    ResourceHandler["ResourceHandler<br/><small>class · 52 dòng</small>"]
+    ResourceHandler["ResourceHandler<br/><small>class · 61 dòng</small>"]
   end
   subgraph pkg_init["init"]
-    ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 64 dòng</small>"]
+    ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 66 dòng</small>"]
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
@@ -93,7 +91,7 @@ flowchart LR
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 42 dòng</small>"]
   end
   subgraph pkg_mixin["mixin"]
-    ModAttributeMap["ModAttributeMap<br/><small>class · 41 dòng</small>"]
+    ModAttributeMap["ModAttributeMap<br/><small>class · 52 dòng</small>"]
     ModBlockBehaviour["ModBlockBehaviour<br/><small>class · 46 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
     ModPlayer["ModPlayer<br/><small>class · 25 dòng</small>"]
@@ -150,6 +148,8 @@ flowchart LR
   ClientboundVisitedRoomsPacket --> DungeonClientState
   ClientboundVisitedRoomsPacket --> Susu609Mod
   CombatDamage --> ModAttributesRegistry
+  CombatEvent --> DungeonView
+  CombatEvent --> EntityResources
   DashGoal --> Charger
   DashGoal --> DashSettings
   DerivedStatHandler --> ModAttributesRegistry
@@ -277,6 +277,7 @@ flowchart LR
   PendingCharacter --> Susu609Mod
   PropRenderer --> PropEntity
   ResourceHandler --> ClientboundResourcesPacket
+  ResourceHandler --> DungeonView
   ResourceHandler --> EntityResources
   ResourceHandler --> ModAttributesRegistry
   ResourceHandler --> Susu609Mod
@@ -360,7 +361,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `MiniMapOverlay` | class | 198 | DungeonClientState, DungeonLayout, Susu609Mod | RenderGuiEvent, RenderGuiEvent.Post |
-| `ResourceHudOverlay` | class | 196 | ClientboundResourcesPacket, DungeonClientState, Susu609Mod | BossEvent, BossEvent.BossBarColor, ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingOut, RenderGuiEvent, RenderGuiEvent.Post, RenderGuiOverlayEvent, RenderGuiOverlayEvent.Pre |
+| `ResourceHudOverlay` | class | 129 | ClientboundResourcesPacket, DungeonClientState, Susu609Mod | BossEvent, BossEvent.BossBarColor, ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingOut, RenderGuiEvent, RenderGuiEvent.Post, RenderGuiOverlayEvent, RenderGuiOverlayEvent.Pre |
 | `ScreenUtil` | class | 16 | - | - |
 
 ### client.gui.screens
@@ -397,17 +398,11 @@ flowchart LR
 | `PropRenderer` | class | 40 | PropEntity | - |
 | `TargetDummyRenderer` | class | 102 | FloatingDamageRenderer, TargetDummyEntity, TargetDummyModel | - |
 
-### combat
-
-| Class | Loại | Dòng | Dùng tới | Event Forge |
-|---|---|---|---|---|
-| `CombatEvent` | class | 17 | - | CombatEvent, LivingKnockBackEvent |
-
 ### dungeon
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `DungeonAutoBuild` | class | 31 | DungeonSavedData, DungeonService, Susu609Mod | ServerStartedEvent |
+| `DungeonAutoBuild` | class | 54 | DungeonSavedData, DungeonService, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent, ServerStartedEvent |
 | `DungeonBuilder` | class | 319 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomPreset, RoomTag, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
 | `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
@@ -417,7 +412,7 @@ flowchart LR
 | `DungeonSavedData` | class | 80 | RoomState | - |
 | `DungeonService` | class | 47 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomState, WorldRandom | - |
 | `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
-| `DungeonView` | record | 34 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
+| `DungeonView` | record | 55 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
 | `MobPool` | enum | 53 | DungeonLayout, RoomMob | - |
 | `RoomClear` | class | 35 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
 | `RoomCombat` | class | 83 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
@@ -432,16 +427,17 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `BowHandler` | class | 42 | ModAttributesRegistry, Susu609Mod | ArrowLooseEvent |
+| `CombatEvent` | class | 74 | DungeonView, EntityResources | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingKnockBackEvent |
 | `DerivedStatHandler` | class | 83 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 20 | - | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
-| `ResourceHandler` | class | 52 | ClientboundResourcesPacket, EntityResources, ModAttributesRegistry, Susu609Mod | LivingEvent, LivingEvent.LivingTickEvent |
+| `ResourceHandler` | class | 61 | ClientboundResourcesPacket, DungeonView, EntityResources, ModAttributesRegistry, Susu609Mod | LivingEvent, LivingEvent.LivingTickEvent |
 
 ### init
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ModAttributesRegistry` | class | 64 | MonsterStats, Susu609Mod | EntityAttributeModificationEvent |
+| `ModAttributesRegistry` | class | 66 | MonsterStats, Susu609Mod | EntityAttributeModificationEvent |
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
@@ -453,7 +449,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ModAttributeMap` | class | 41 | DerivedStatHandler, ModAttributesRegistry, Susu609Mod | - |
+| `ModAttributeMap` | class | 52 | DerivedStatHandler, ModAttributesRegistry, Susu609Mod | - |
 | `ModBlockBehaviour` | class | 46 | ModBlocksRegistry, TorchBurn | - |
 | `ModMob` | class | 25 | CombatDamage | - |
 | `ModPlayer` | class | 25 | CombatDamage | - |
