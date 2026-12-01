@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 82 class/kiểu Java, 5709 dòng, 189 phụ thuộc nội bộ
+- 82 class/kiểu Java, 5782 dòng, 189 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -27,7 +27,7 @@ flowchart LR
   end
   subgraph pkg_client_gui["client.gui"]
     MiniMapOverlay["MiniMapOverlay<br/><small>class · 198 dòng</small>"]
-    ResourceHudOverlay["ResourceHudOverlay<br/><small>class · 129 dòng</small>"]
+    ResourceHudOverlay["ResourceHudOverlay<br/><small>class · 201 dòng</small>"]
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
@@ -117,13 +117,13 @@ flowchart LR
     CombatDamage["CombatDamage<br/><small>class · 50 dòng</small>"]
   end
   subgraph pkg_world_entity["world.entity"]
-    GraveKnight["GraveKnight<br/><small>class · 75 dòng</small>"]
+    GraveKnight["GraveKnight<br/><small>class · 83 dòng</small>"]
     TargetDummyEntity["TargetDummyEntity<br/><small>class · 133 dòng</small>"]
   end
   subgraph pkg_world_entity_ai["world.entity.ai"]
     Charger["Charger<br/><small>interface · 9 dòng</small>"]
-    DashGoal["DashGoal<br/><small>class · 167 dòng</small>"]
-    DashSettings["DashSettings<br/><small>record · 14 dòng</small>"]
+    DashGoal["DashGoal<br/><small>class · 162 dòng</small>"]
+    DashSettings["DashSettings<br/><small>record · 12 dòng</small>"]
   end
   subgraph pkg_world_level_block_entity["world.level.block.entity"]
     GateEntity["GateEntity<br/><small>class · 116 dòng</small>"]
@@ -361,7 +361,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `MiniMapOverlay` | class | 198 | DungeonClientState, DungeonLayout, Susu609Mod | RenderGuiEvent, RenderGuiEvent.Post |
-| `ResourceHudOverlay` | class | 129 | ClientboundResourcesPacket, DungeonClientState, Susu609Mod | BossEvent, BossEvent.BossBarColor, ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingOut, RenderGuiEvent, RenderGuiEvent.Post, RenderGuiOverlayEvent, RenderGuiOverlayEvent.Pre |
+| `ResourceHudOverlay` | class | 201 | ClientboundResourcesPacket, DungeonClientState, Susu609Mod | BossEvent, BossEvent.BossBarColor, ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingOut, RenderGuiEvent, RenderGuiEvent.Post, RenderGuiOverlayEvent, RenderGuiOverlayEvent.Pre |
 | `ScreenUtil` | class | 16 | - | - |
 
 ### client.gui.screens
@@ -493,7 +493,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `GraveKnight` | class | 75 | Charger, DashGoal, DashSettings | - |
+| `GraveKnight` | class | 83 | Charger, DashGoal, DashSettings | - |
 | `TargetDummyEntity` | class | 133 | Susu609Mod | LivingDamageEvent |
 
 ### world.entity.ai
@@ -501,8 +501,8 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `Charger` | interface | 9 | - | - |
-| `DashGoal` | class | 167 | Charger, DashSettings | - |
-| `DashSettings` | record | 14 | - | SoundEvent |
+| `DashGoal` | class | 162 | Charger, DashSettings | - |
+| `DashSettings` | record | 12 | - | SoundEvent |
 
 ### world.level.block.entity
 
