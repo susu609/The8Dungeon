@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 78 class/kiểu Java, 5095 dòng, 177 phụ thuộc nội bộ
+- 82 class/kiểu Java, 5653 dòng, 186 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -27,6 +27,7 @@ flowchart LR
   end
   subgraph pkg_client_gui["client.gui"]
     MiniMapOverlay["MiniMapOverlay<br/><small>class · 198 dòng</small>"]
+    ResourceHudOverlay["ResourceHudOverlay<br/><small>class · 196 dòng</small>"]
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
@@ -59,7 +60,7 @@ flowchart LR
     DungeonBuilder["DungeonBuilder<br/><small>class · 319 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
-    DungeonInspector["DungeonInspector<br/><small>class · 159 dòng</small>"]
+    DungeonInspector["DungeonInspector<br/><small>class · 185 dòng</small>"]
     DungeonLayout["DungeonLayout<br/><small>class · 416 dòng</small>"]
     DungeonParams["DungeonParams<br/><small>record · 60 dòng</small>"]
     DungeonSavedData["DungeonSavedData<br/><small>class · 80 dòng</small>"]
@@ -77,12 +78,13 @@ flowchart LR
   end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
-    DerivedStatHandler["DerivedStatHandler<br/><small>class · 51 dòng</small>"]
+    DerivedStatHandler["DerivedStatHandler<br/><small>class · 83 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 20 dòng</small>"]
+    ResourceHandler["ResourceHandler<br/><small>class · 52 dòng</small>"]
   end
   subgraph pkg_init["init"]
-    ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 53 dòng</small>"]
+    ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 64 dòng</small>"]
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
@@ -98,10 +100,12 @@ flowchart LR
   end
   subgraph pkg_network["network"]
     ClientboundDungeonSeedPacket["ClientboundDungeonSeedPacket<br/><small>class · 44 dòng</small>"]
+    ClientboundResourcesPacket["ClientboundResourcesPacket<br/><small>record · 79 dòng</small>"]
     ClientboundVisitedRoomsPacket["ClientboundVisitedRoomsPacket<br/><small>class · 39 dòng</small>"]
     ServerboundCharacterPacket["ServerboundCharacterPacket<br/><small>class · 44 dòng</small>"]
   end
   subgraph pkg_stat["stat"]
+    EntityResources["EntityResources<br/><small>class · 162 dòng</small>"]
     MonsterStats["MonsterStats<br/><small>enum · 57 dòng</small>"]
   end
   subgraph pkg_util["util"]
@@ -142,6 +146,7 @@ flowchart LR
   CharacterScreen --> ScreenUtil
   ClientboundDungeonSeedPacket --> DungeonClientState
   ClientboundDungeonSeedPacket --> Susu609Mod
+  ClientboundResourcesPacket --> Susu609Mod
   ClientboundVisitedRoomsPacket --> DungeonClientState
   ClientboundVisitedRoomsPacket --> Susu609Mod
   CombatDamage --> ModAttributesRegistry
@@ -204,6 +209,7 @@ flowchart LR
   DungeonView --> DungeonLayout
   DungeonView --> DungeonSavedData
   DungeonView --> DungeonService
+  EntityResources --> ModAttributesRegistry
   GateEntity --> PropEntity
   GateModel --> GateAnimation
   GateModel --> GateEntity
@@ -270,6 +276,13 @@ flowchart LR
   PendingCharacter --> ServerboundCharacterPacket
   PendingCharacter --> Susu609Mod
   PropRenderer --> PropEntity
+  ResourceHandler --> ClientboundResourcesPacket
+  ResourceHandler --> EntityResources
+  ResourceHandler --> ModAttributesRegistry
+  ResourceHandler --> Susu609Mod
+  ResourceHudOverlay --> ClientboundResourcesPacket
+  ResourceHudOverlay --> DungeonClientState
+  ResourceHudOverlay --> Susu609Mod
   RoomClear --> DungeonLayout
   RoomClear --> DungeonView
   RoomClear --> RoomCombat
@@ -347,6 +360,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `MiniMapOverlay` | class | 198 | DungeonClientState, DungeonLayout, Susu609Mod | RenderGuiEvent, RenderGuiEvent.Post |
+| `ResourceHudOverlay` | class | 196 | ClientboundResourcesPacket, DungeonClientState, Susu609Mod | BossEvent, BossEvent.BossBarColor, ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingOut, RenderGuiEvent, RenderGuiEvent.Post, RenderGuiOverlayEvent, RenderGuiOverlayEvent.Pre |
 | `ScreenUtil` | class | 16 | - | - |
 
 ### client.gui.screens
@@ -397,7 +411,7 @@ flowchart LR
 | `DungeonBuilder` | class | 319 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomPreset, RoomTag, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
 | `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
-| `DungeonInspector` | class | 159 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage |
+| `DungeonInspector` | class | 185 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
 | `DungeonLayout` | class | 416 | DungeonParams, RoomPreset, WorldRandom | - |
 | `DungeonParams` | record | 60 | DungeonLayout, RoomPreset | - |
 | `DungeonSavedData` | class | 80 | RoomState | - |
@@ -418,15 +432,16 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `BowHandler` | class | 42 | ModAttributesRegistry, Susu609Mod | ArrowLooseEvent |
-| `DerivedStatHandler` | class | 51 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
+| `DerivedStatHandler` | class | 83 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 20 | - | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
+| `ResourceHandler` | class | 52 | ClientboundResourcesPacket, EntityResources, ModAttributesRegistry, Susu609Mod | LivingEvent, LivingEvent.LivingTickEvent |
 
 ### init
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ModAttributesRegistry` | class | 53 | MonsterStats, Susu609Mod | EntityAttributeModificationEvent |
+| `ModAttributesRegistry` | class | 64 | MonsterStats, Susu609Mod | EntityAttributeModificationEvent |
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
@@ -448,6 +463,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `ClientboundDungeonSeedPacket` | class | 44 | DungeonClientState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
+| `ClientboundResourcesPacket` | record | 79 | Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ClientboundVisitedRoomsPacket` | class | 39 | DungeonClientState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ServerboundCharacterPacket` | class | 44 | CharacterApply, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 
@@ -455,6 +471,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `EntityResources` | class | 162 | ModAttributesRegistry | - |
 | `MonsterStats` | enum | 57 | ModEntitiesRegistry | - |
 
 ### util
