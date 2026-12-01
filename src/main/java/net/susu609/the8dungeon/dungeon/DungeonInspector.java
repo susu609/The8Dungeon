@@ -1,13 +1,16 @@
 package net.susu609.the8dungeon.dungeon;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -15,11 +18,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
-
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +38,8 @@ import java.util.List;
 public final class DungeonInspector {
 
     private static final int CELL = RoomPreset.CELL;
+    private static final KeyMapping TOGGLE_KEY = new KeyMapping("key.susu609.dungeon_inspector", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, "key.categories.susu609");
+    private static boolean enabled = false;
 
     private DungeonInspector() {
     }
@@ -59,25 +66,22 @@ public final class DungeonInspector {
 
         List<String> lines = new ArrayList<>();
         lines.add("Room #" + room.id() + "  [" + layout.roleOf(room) + "]");
-        lines.add("Preset: " + room.preset() + (room.rotated() ? " (rotated)" : "")
-                + "  " + room.cellsX() * CELL + "x" + room.cellsZ() * CELL);
-        lines.add("Cell: " + room.cx() + ", " + room.cz()
-                + "  Chunk: " + Math.floorDiv(x0, CELL) + ", " + Math.floorDiv(z0, CELL));
+        lines.add("Preset: " + room.preset() + (room.rotated() ? " (rotated)" : "") + "  " + room.cellsX() * CELL + "x" + room.cellsZ() * CELL);
+        lines.add("Cell: " + room.cx() + ", " + room.cz() + "  Chunk: " + Math.floorDiv(x0, CELL) + ", " + Math.floorDiv(z0, CELL));
         lines.add("Blocks: x " + x0 + ".." + x1 + "  z " + z0 + ".." + z1);
 
         StringBuilder exits = new StringBuilder();
         for (DungeonLayout.Exit e : layout.exitsOf(room)) {
             if (exits.length() > 0) exits.append(", ");
-            exits.append(e.side()).append(">#").append(e.toRoom())
-                    .append(' ').append(layout.roleOf(layout.rooms().get(e.toRoom())));
+            exits.append(e.side()).append(">#").append(e.toRoom()).append(' ').append(layout.roleOf(layout.rooms().get(e.toRoom())));
         }
         lines.add("Doors: " + layout.degree(room.id()) + "  " + exits);
-        lines.add("From start: " + layout.distanceFromStart(room) + " doors"
-                + (room.id() != 0 && layout.degree(room.id()) == 1 ? "  (dead end)" : ""));
+        lines.add("From start: " + layout.distanceFromStart(room) + " doors" + (room.id() != 0 && layout.degree(room.id()) == 1 ? "  (dead end)" : ""));
         return lines;
     }
 
     private static void renderInfo(GuiGraphics g) {
+        if (!enabled) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui) return;
         if (mc.level.dimension() != Level.OVERWORLD) return;
@@ -89,7 +93,8 @@ public final class DungeonInspector {
         List<String> lines = infoLines(layout, room);
         int lineHeight = 10;
         int y = mc.options.renderDebug
-                ? mc.getWindow().getGuiScaledHeight() - lines.size() * lineHeight - 2
+                ? mc.getWindow().getGuiScaledHeight()
+                - lines.size() * lineHeight - 2
                 : 2;
         for (int i = 0; i < lines.size(); i++) {
             String text = lines.get(i);
@@ -103,6 +108,7 @@ public final class DungeonInspector {
     // ---------- Viền vàng quanh phòng ----------
 
     private static void renderOutline(RenderLevelStageEvent event) {
+        if (!enabled) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         if (mc.level.dimension() != Level.OVERWORLD) return;
@@ -114,13 +120,7 @@ public final class DungeonInspector {
         // Khoảng rỗng bên trong phòng (bỏ lớp tường dày 1), co vào 0.02 để viền không bị z-fight với mặt tường.
         BlockPos o = DungeonBuilder.fixedOrigin(layout.params());
         double e = 0.02;
-        AABB box = new AABB(
-                o.getX() + room.cx() * CELL + 1 + e,
-                o.getY() + 1 + e,
-                o.getZ() + room.cz() * CELL + 1 + e,
-                o.getX() + (room.cx() + room.cellsX()) * CELL - 1 - e,
-                o.getY() + 1 + RoomPreset.INTERIOR_HEIGHT - e,
-                o.getZ() + (room.cz() + room.cellsZ()) * CELL - 1 - e);
+        AABB box = new AABB(o.getX() + room.cx() * CELL + 1 + e, o.getY() + 1 + e, o.getZ() + room.cz() * CELL + 1 + e, o.getX() + (room.cx() + room.cellsX()) * CELL - 1 - e, o.getY() + 1 + RoomPreset.INTERIOR_HEIGHT - e, o.getZ() + (room.cz() + room.cellsZ()) * CELL - 1 - e);
 
         // Tọa độ vẽ tính so với camera nên phải dịch ngược vị trí camera.
         Vec3 cam = event.getCamera().getPosition();
@@ -136,9 +136,35 @@ public final class DungeonInspector {
     }
 
     // ---------- Đăng ký sự kiện (chỉ chạy ở client) ----------
+    @SubscribeEvent
+    public static void onRegisterKeys(
+            RegisterKeyMappingsEvent event
+    ) {
+        event.register(TOGGLE_KEY);
+    }
+    @SubscribeEvent
+    public static void onClientTick(
+            TickEvent.ClientTickEvent event
+    ) {
+        if (event.phase != TickEvent.Phase.END) return;
 
-    @Mod.EventBusSubscriber(modid = Susu609Mod.MODID,
-            bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+        Minecraft mc = Minecraft.getInstance();
+
+        while (TOGGLE_KEY.consumeClick()) {
+            if (mc.player == null || mc.screen != null) continue;
+
+            enabled = !enabled;
+
+            mc.player.displayClientMessage(
+                    Component.literal(
+                            "Dungeon Inspector: "
+                                    + (enabled ? "ON" : "OFF")
+                    ),
+                    true
+            );
+        }
+    }
+    @Mod.EventBusSubscriber(modid = Susu609Mod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModEvents {
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {

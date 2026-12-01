@@ -1,6 +1,7 @@
 package net.susu609.the8dungeon.event;
 
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -19,7 +20,7 @@ public final class DerivedStatHandler {
         if (event.getEntity() instanceof LivingEntity entity) {
             ((EntityOwner) entity.getAttributes()).susu609$setOwner(entity);
 
-            Susu609Mod.queueServerWork(0, () -> updateMaxHealth(entity));
+            Susu609Mod.queueServerWork(0, () -> updateDerivedStats(entity));
         }
     }
 
@@ -41,6 +42,37 @@ public final class DerivedStatHandler {
 
         if (entity.getHealth() > entity.getMaxHealth()) {
             entity.setHealth(entity.getMaxHealth());
+        }
+    }
+
+    public static void updateDerivedStats(LivingEntity entity) {
+        if (entity.isRemoved()) return;
+        if (entity.level().isClientSide()) return;
+
+        updateMaxHealth(entity);
+
+        double cha = getValue(entity, ModAttributesRegistry.CHA.get());
+        double intel = getValue(entity, ModAttributesRegistry.INT.get());
+        double con = getValue(entity, ModAttributesRegistry.CON.get());
+        double spd = getValue(entity, ModAttributesRegistry.SPD.get());
+
+        setBase(entity, ModAttributesRegistry.MAX_MANA.get(), cha * 5);
+        setBase(entity, ModAttributesRegistry.MANA_REGEN.get(), intel * 0.2);
+
+        setBase(entity, ModAttributesRegistry.MAX_STAMINA.get(), con * 10);
+        setBase(entity, ModAttributesRegistry.STAMINA_REGEN.get(), 5 + spd);
+    }
+
+    private static double getValue(LivingEntity entity, Attribute attribute) {
+        AttributeInstance instance = entity.getAttribute(attribute);
+        return instance == null ? 0 : instance.getValue();
+    }
+
+    private static void setBase(LivingEntity entity, Attribute attribute, double value) {
+        AttributeInstance instance = entity.getAttribute(attribute);
+
+        if (instance != null && instance.getBaseValue() != value) {
+            instance.setBaseValue(value);
         }
     }
 
