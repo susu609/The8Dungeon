@@ -3,6 +3,7 @@ package net.susu609.the8dungeon.world.entity;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -20,6 +21,7 @@ import org.jetbrains.annotations.NotNull;
 public class GraveKnight extends Zombie implements Charger {
     public static final float SCALE = 1.1F;
     private static final EntityDataAccessor<Boolean> DATA_CHARGING = SynchedEntityData.defineId(GraveKnight.class, EntityDataSerializers.BOOLEAN);
+    private DashGoal<GraveKnight> dash;
 
     public GraveKnight(EntityType<? extends Zombie> type, Level level) {
         super(type, level);
@@ -36,9 +38,15 @@ public class GraveKnight extends Zombie implements Charger {
     }
 
     @Override
-    protected void registerGoals() {
+    public boolean hurt(@NotNull DamageSource src, float amount) {
+        if (isCharging()) { dash.provoke(); return super.hurt(src, amount); }
+        return super.hurt(src, amount);
+    }
+
+    @Override protected void registerGoals() {
         super.registerGoals();
-        this.goalSelector.addGoal(1, new DashGoal<>(this, DashSettings.KNIGHT));   // ưu tiên 1 > tấn công thường
+        dash = new DashGoal<>(this, DashSettings.KNIGHT);
+        goalSelector.addGoal(1, dash);
     }
 
     @Override

@@ -1,6 +1,8 @@
 package net.susu609.the8dungeon.client.gui;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -29,14 +31,38 @@ public final class ResourceHudOverlay {
 
     private static final int MIN_WIDTH = 80;
     private static final int MAX_WIDTH = 182;
-    private static final int BAR_HEIGHT = 8;
+
+    // Vẽ đúng 1:1 với texture (cao 5px) để không bị co dãn theo chiều dọc.
+    private static final int BAR_HEIGHT = TEXTURE_HEIGHT;
+    // Mỗi thanh cách nhau: cao thanh + viền 2px + hở 1px.
+    private static final int BAR_SPACING = BAR_HEIGHT + 3;
+    // Bề rộng mỗi đuôi (đầu trái / đầu phải) được cắt riêng, giữ nguyên hình.
+    private static final int CAP = 3;
+    // Thân giữa trong texture, dùng để lặp (kéo UV) thay vì co dãn.
+    private static final int BODY = TEXTURE_WIDTH - CAP * 2;
+
+    // (1) Nền chung đen mờ 50%, viền từng thanh màu DARK_GRAY của MC.
+    private static final int PANEL_COLOR = 0x80000000;
+    private static final int EDGE_COLOR = 0xFF000000 | ChatFormatting.DARK_GRAY.getColor();
+    private static final int PAD = 3;
+
+    // (3) Chữ số vẽ ở nửa cỡ font (≈ 4.5px) cho vừa thanh cao 5px.
+    private static final float TEXT_SCALE = 0.5F;
+    private static final int TEXT_GAP = 3;
+    private static final int TEXT_AREA = 28;
+
+    // (4) Vệt trễ: tụt về giá trị thật với tốc độ LAG_SPEED (phần thanh / giây).
+    private static final float LAG_SPEED = 0.6F;
+    private static final int LAG_COLOR = 0xC0FFFFFF;
+    private static final float[] lag = {-1F, -1F, -1F};   // -1 = chưa có, lấy ngay giá trị hiện tại
+    private static long lastNanos = 0L;
 
     private static final float BASE_RESOURCE = 20F;
 
     private ResourceHudOverlay() {
     }
 
-    // Điều kiện hiển thị HUD.
+    // Điều kiện ẨN HUD (tên giữ nguyên như cũ).
     private static boolean shouldRender() {
         Minecraft mc = Minecraft.getInstance();
 
@@ -61,42 +87,41 @@ public final class ResourceHudOverlay {
 
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = event.getGuiGraphics();
-
         var resources = ClientboundResourcesPacket.snapshot();
-
         assert mc.player != null;
-        renderResource(g, MARGIN, mc.player.getHealth(), mc.player.getMaxHealth(),
 
-                BossEvent.BossBarColor.RED);
+        float[] cur = {mc.player.getHealth(), resources.mana(), resources.stamina()};
+        float[] max = {mc.player.getMaxHealth(), resources.maxMana(), resources.maxStamina()};
+        BossEvent.BossBarColor[] colors = {BossEvent.BossBarColor.RED, BossEvent.BossBarColor.BLUE, BossEvent.BossBarColor.GREEN};
 
-        renderResource(g, MARGIN + 12, resources.mana(), resources.maxMana(),
+        // Thời gian giữa 2 frame (giây), để vệt trễ tụt đều ở mọi FPS.
+        long now = System.nanoTime();
+        float dt = lastNanos == 0L ? 0F : Math.min(0.1F, (now - lastNanos) / 1e9F);
+        lastNanos = now;
 
-                BossEvent.BossBarColor.BLUE);
+        // (1) Nền chung: rộng theo thanh dài nhất + chỗ cho chữ số.
+        int maxW = 0;
+        for (float m : max) maxW = Math.max(maxW, calculateWidth(m));
+        g.fill(MARGIN - PAD, MARGIN - PAD,
+                MARGIN + maxW + TEXT_GAP + TEXT_AREA + PAD, MARGIN + BAR_SPACING * 3 - 3 + PAD, PANEL_COLOR);
 
-        renderResource(g, MARGIN + 24, resources.stamina(), resources.maxStamina(),
-
-                BossEvent.BossBarColor.GREEN);
+        for (int i = 0; i < 3; i++) {
+            int y = MARGIN + BAR_SPACING * i;
+            int width = calculateWidth(max[i]);
+            renderBar(g, i, MARGIN, y, width, cur[i], max[i], colors[i], dt);
+            renderNumber(g, mc.font, MARGIN + width + TEXT_GAP, y, cur[i], max[i]);
+        }
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientboundResourcesPacket.clear();
-    }
-
-    private static void renderResource(GuiGraphics g, int y, float current, float maximum,
-
-                                       BossEvent.BossBarColor color) {
-        int width = calculateWidth(maximum);
-
-        width = Math.min(width, g.guiWidth() / 3);
-
-        renderBar(g, MARGIN, y, width, BAR_HEIGHT, current, maximum, color);
+        lag[0] = lag[1] = lag[2] = -1F;
+        lastNanos = 0L;
     }
 
     // Tính chiều dài dựa trên tài nguyên tối đa.
-    private static int calculateWidth(float maximum
-
-    ) {
+    private static int calculateWidth(float maximum) {
         double ratio = Math.max(1.0, maximum / BASE_RESOURCE);
         double growth = Math.log(ratio) / Math.log(2);
 
@@ -104,26 +129,72 @@ public final class ResourceHudOverlay {
     }
 
     // Renderer chung cho HP, Mana và Stamina.
-    private static void renderBar(GuiGraphics g, int x, int y, int width, int height, float current, float maximum, BossEvent.BossBarColor color) {
+    private static void renderBar(GuiGraphics g, int index, int x, int y, int width, float current, float maximum,
+                                  BossEvent.BossBarColor color, float dt) {
         if (maximum <= 0 || width <= 0) return;
 
         float progress = Mth.clamp(current / maximum, 0F, 1F);
 
+        // (4) Hồi lên: vệt nhảy theo ngay. Mất đi: vệt tụt từ từ.
+        if (lag[index] < progress) lag[index] = progress;
+        else lag[index] = Math.max(progress, lag[index] - LAG_SPEED * dt);
+
         int fillWidth = Math.round(width * progress);
+        int lagWidth = Math.round(width * lag[index]);
         int v = color.ordinal() * 10;
 
         g.setColor(1F, 1F, 1F, 1F);
 
+        // (1) Viền 1px quanh thanh.
+        g.renderOutline(x - 1, y - 1, width + 2, BAR_HEIGHT + 2, EDGE_COLOR);
+
         // Background.
-        g.blit(BARS, x, y, width, height, 0, v, TEXTURE_WIDTH, TEXTURE_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+        drawSliced(g, x, y, width, v);
 
-        // Fill.
+        // (4) Vệt trễ: phần [fill..lag] tô trắng mờ, nằm dưới phần đầy.
+        if (lagWidth > fillWidth) {
+            g.fill(x + fillWidth, y + 1, x + lagWidth, y + BAR_HEIGHT - 1, LAG_COLOR);
+        }
+
+        // Fill: vẽ cả thanh đầy rồi cắt (scissor) theo phần trăm, nên đuôi phải chỉ hiện khi đầy.
         if (fillWidth > 0) {
-            g.enableScissor(x, y, x + fillWidth, y + height);
-
-            g.blit(BARS, x, y, width, height, 0, v + 5, TEXTURE_WIDTH, TEXTURE_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
-
+            g.enableScissor(x, y, x + fillWidth, y + BAR_HEIGHT);
+            drawSliced(g, x, y, width, v + 5);
             g.disableScissor();
         }
+    }
+
+    // (3) "12/20" ở nửa cỡ, có viền tối giống dòng toạ độ minimap.
+    private static void renderNumber(GuiGraphics g, Font font, int x, int y, float current, float maximum) {
+        String text = Mth.ceil(current) + "/" + Mth.ceil(maximum);
+        int dark = ChatFormatting.BLACK.getColor();
+
+        g.pose().pushPose();
+        // Canh giữa theo chiều cao thanh: font cao 9 * 0.5 = 4.5px.
+        g.pose().translate(x, y + (BAR_HEIGHT - font.lineHeight * TEXT_SCALE) / 2F + 0.5F, 0);
+        g.pose().scale(TEXT_SCALE, TEXT_SCALE, 1F);
+        for (int[] o : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
+            g.drawString(font, text, o[0], o[1], dark, false);
+        }
+        g.drawString(font, text, 0, 0, 0xFFFFFF, false);
+        g.pose().popPose();
+    }
+
+    // Vẽ thanh theo 3 mảnh: đuôi trái | thân lặp | đuôi phải. Mọi mảnh đều 1:1, không co dãn.
+    private static void drawSliced(GuiGraphics g, int x, int y, int width, int v) {
+        if (width < CAP * 2) width = CAP * 2;
+
+        // Đuôi trái: cột u 0..CAP của texture.
+        g.blit(BARS, x, y, 0, v, CAP, TEXTURE_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+
+        // Thân: lặp đoạn u CAP..CAP+BODY cho tới khi đủ bề rộng (đoạn cuối cắt ngắn).
+        int bodyEnd = x + width - CAP;
+        for (int dx = x + CAP; dx < bodyEnd; dx += BODY) {
+            int w = Math.min(BODY, bodyEnd - dx);
+            g.blit(BARS, dx, y, CAP, v, w, TEXTURE_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+        }
+
+        // Đuôi phải: cột u (182-CAP)..182 của texture.
+        g.blit(BARS, bodyEnd, y, TEXTURE_WIDTH - CAP, v, CAP, TEXTURE_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
     }
 }
