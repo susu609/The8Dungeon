@@ -16,16 +16,10 @@ import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonClientState;
 import net.susu609.the8dungeon.network.ClientboundResourcesPacket;
 
-@Mod.EventBusSubscriber(
-        modid = Susu609Mod.MODID,
-        value = Dist.CLIENT
-)
+@Mod.EventBusSubscriber(modid = Susu609Mod.MODID, value = Dist.CLIENT)
 public final class ResourceHudOverlay {
 
-    private static final ResourceLocation BARS =
-            ResourceLocation.fromNamespaceAndPath(
-                    "minecraft", "textures/gui/bars.png"
-            );
+    private static final ResourceLocation BARS = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/gui/bars.png");
 
     private static final int MARGIN = 8;
 
@@ -37,6 +31,8 @@ public final class ResourceHudOverlay {
     private static final int MAX_WIDTH = 182;
     private static final int BAR_HEIGHT = 8;
 
+    private static final float BASE_RESOURCE = 20F;
+
     private ResourceHudOverlay() {
     }
 
@@ -44,119 +40,74 @@ public final class ResourceHudOverlay {
     private static boolean shouldRender() {
         Minecraft mc = Minecraft.getInstance();
 
-        return mc.player != null
-                && mc.level != null
-                && !mc.options.hideGui
-                && !mc.player.isSpectator()
-                && !mc.player.isCreative()
-                && DungeonClientState.layout() != null;
+        return mc.player == null || mc.level == null || mc.options.hideGui || mc.player.isSpectator() || mc.player.isCreative() || DungeonClientState.layout() == null;
     }
 
     // Ẩn máu và đói Vanilla.
     @SubscribeEvent
-    public static void onRenderOverlay(
-            RenderGuiOverlayEvent.Pre event
-    ) {
-        if (!shouldRender()) return;
+    public static void onRenderOverlay(RenderGuiOverlayEvent.Pre event) {
+        if (shouldRender()) return;
 
         var overlay = event.getOverlay();
 
-        if (overlay == VanillaGuiOverlay.PLAYER_HEALTH.type()
-                || overlay == VanillaGuiOverlay.FOOD_LEVEL.type()) {
+        if (overlay == VanillaGuiOverlay.PLAYER_HEALTH.type() || overlay == VanillaGuiOverlay.FOOD_LEVEL.type()) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
-        if (!shouldRender()) return;
+        if (shouldRender()) return;
 
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = event.getGuiGraphics();
 
         var resources = ClientboundResourcesPacket.snapshot();
 
-        renderResource(
-                g, MARGIN,
-                mc.player.getHealth(),
-                mc.player.getMaxHealth(),
-                20F,
-                BossEvent.BossBarColor.RED
-        );
+        assert mc.player != null;
+        renderResource(g, MARGIN, mc.player.getHealth(), mc.player.getMaxHealth(),
 
-        renderResource(
-                g, MARGIN + 12,
-                resources.mana(),
-                resources.maxMana(),
-                25F,
-                BossEvent.BossBarColor.BLUE
-        );
+                BossEvent.BossBarColor.RED);
 
-        renderResource(
-                g, MARGIN + 24,
-                resources.stamina(),
-                resources.maxStamina(),
-                50F,
-                BossEvent.BossBarColor.GREEN
-        );
+        renderResource(g, MARGIN + 12, resources.mana(), resources.maxMana(),
+
+                BossEvent.BossBarColor.BLUE);
+
+        renderResource(g, MARGIN + 24, resources.stamina(), resources.maxStamina(),
+
+                BossEvent.BossBarColor.GREEN);
     }
+
     @SubscribeEvent
-    public static void onLogout(
-            ClientPlayerNetworkEvent.LoggingOut event
-    ) {
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientboundResourcesPacket.clear();
     }
-    private static void renderResource(
-            GuiGraphics g,
-            int y,
-            float current,
-            float maximum,
-            float base,
-            BossEvent.BossBarColor color
-    ) {
-        int width = calculateWidth(maximum, base);
+
+    private static void renderResource(GuiGraphics g, int y, float current, float maximum,
+
+                                       BossEvent.BossBarColor color) {
+        int width = calculateWidth(maximum);
 
         width = Math.min(width, g.guiWidth() / 3);
 
-        renderBar(
-                g,
-                MARGIN, y,
-                width, BAR_HEIGHT,
-                current, maximum,
-                color
-        );
+        renderBar(g, MARGIN, y, width, BAR_HEIGHT, current, maximum, color);
     }
+
     // Tính chiều dài dựa trên tài nguyên tối đa.
-    private static int calculateWidth(
-            float maximum,
-            float base
+    private static int calculateWidth(float maximum
+
     ) {
-        double ratio = Math.max(1.0, maximum / base);
+        double ratio = Math.max(1.0, maximum / BASE_RESOURCE);
         double growth = Math.log(ratio) / Math.log(2);
 
-        return Mth.clamp(
-                (int) Math.round(MIN_WIDTH + growth * 32),
-                MIN_WIDTH,
-                MAX_WIDTH
-        );
+        return Mth.clamp((int) Math.round(MIN_WIDTH + growth * 32), MIN_WIDTH, MAX_WIDTH);
     }
 
     // Renderer chung cho HP, Mana và Stamina.
-    private static void renderBar(
-            GuiGraphics g,
-            int x,
-            int y,
-            int width,
-            int height,
-            float current,
-            float maximum,
-            BossEvent.BossBarColor color
-    ) {
+    private static void renderBar(GuiGraphics g, int x, int y, int width, int height, float current, float maximum, BossEvent.BossBarColor color) {
         if (maximum <= 0 || width <= 0) return;
 
-        float progress = Mth.clamp(
-                current / maximum, 0F, 1F
-        );
+        float progress = Mth.clamp(current / maximum, 0F, 1F);
 
         int fillWidth = Math.round(width * progress);
         int v = color.ordinal() * 10;
@@ -164,31 +115,13 @@ public final class ResourceHudOverlay {
         g.setColor(1F, 1F, 1F, 1F);
 
         // Background.
-        g.blit(
-                BARS,
-                x, y,
-                width, height,
-                0, v,
-                TEXTURE_WIDTH, TEXTURE_HEIGHT,
-                TEXTURE_SIZE, TEXTURE_SIZE
-        );
+        g.blit(BARS, x, y, width, height, 0, v, TEXTURE_WIDTH, TEXTURE_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
 
         // Fill.
         if (fillWidth > 0) {
-            g.enableScissor(
-                    x, y,
-                    x + fillWidth,
-                    y + height
-            );
+            g.enableScissor(x, y, x + fillWidth, y + height);
 
-            g.blit(
-                    BARS,
-                    x, y,
-                    width, height,
-                    0, v + 5,
-                    TEXTURE_WIDTH, TEXTURE_HEIGHT,
-                    TEXTURE_SIZE, TEXTURE_SIZE
-            );
+            g.blit(BARS, x, y, width, height, 0, v + 5, TEXTURE_WIDTH, TEXTURE_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
 
             g.disableScissor();
         }

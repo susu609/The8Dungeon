@@ -56,11 +56,11 @@ public final class DerivedStatHandler {
         double con = getValue(entity, ModAttributesRegistry.CON.get());
         double spd = getValue(entity, ModAttributesRegistry.SPD.get());
 
-        setBase(entity, ModAttributesRegistry.MAX_MANA.get(), cha * 5);
+        setBase(entity, ModAttributesRegistry.MAX_MANA.get(), cha * 4);
         setBase(entity, ModAttributesRegistry.MANA_REGEN.get(), intel * 0.2);
 
-        setBase(entity, ModAttributesRegistry.MAX_STAMINA.get(), con * 10);
-        setBase(entity, ModAttributesRegistry.STAMINA_REGEN.get(), 5 + spd);
+        setBase(entity, ModAttributesRegistry.MAX_STAMINA.get(), con * 4);
+        setBase(entity, ModAttributesRegistry.STAMINA_REGEN.get(), spd * 0.8);
     }
 
     private static double getValue(LivingEntity entity, Attribute attribute) {

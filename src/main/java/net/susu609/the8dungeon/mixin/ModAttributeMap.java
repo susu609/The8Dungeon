@@ -24,17 +24,28 @@ public abstract class ModAttributeMap implements DerivedStatHandler.EntityOwner 
     }
 
     @Inject(method = "onAttributeModified", at = @At("TAIL"))
-    private void susu609$onStatChanged(AttributeInstance instance, CallbackInfo ci) {
+    private void susu609$onStatChanged(
+            AttributeInstance instance,
+            CallbackInfo ci
+    ) {
         if (!ModAttributesRegistry.CON.isPresent()) return;
 
-        if (instance.getAttribute() != ModAttributesRegistry.CON.get()) return;
+        var attribute = instance.getAttribute();
+
+        if (attribute != ModAttributesRegistry.CON.get()
+                && attribute != ModAttributesRegistry.CHA.get()
+                && attribute != ModAttributesRegistry.INT.get()
+                && attribute != ModAttributesRegistry.SPD.get()) {
+            return;
+        }
 
         LivingEntity entity = this.susu609$owner;
 
         if (entity == null) return;
         if (entity.level().isClientSide()) return;
 
-        Susu609Mod.queueServerWork(0, () -> DerivedStatHandler.updateMaxHealth(entity));
+        Susu609Mod.queueServerWork(0,
+                () -> DerivedStatHandler.updateDerivedStats(entity));
     }
 }
 

@@ -2,6 +2,7 @@ package net.susu609.the8dungeon.dungeon;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,5 +30,25 @@ public record DungeonView(DungeonSavedData data, DungeonLayout layout, BlockPos 
     /** Phòng chứa chunk (cx, cz); mỗi ô dungeon trùng đúng 1 chunk. */
     public @Nullable DungeonLayout.Room roomAtChunk(int chunkX, int chunkZ) {
         return layout.roomAt(chunkX - (origin.getX() >> 4), chunkZ - (origin.getZ() >> 4));
+    }
+
+    public static boolean isPlaying(ServerPlayer player) {
+        if (player.isCreative() || player.isSpectator()) {
+            return false;
+        }
+
+        DungeonView view = of(player.serverLevel());
+
+        if (view == null) return false;
+
+        DungeonLayout.Room room = view.roomAtChunk(
+                player.chunkPosition().x,
+                player.chunkPosition().z
+        );
+
+        if (room == null) return false;
+
+        return DungeonBuilder.roomBox(view.origin(), room)
+                .contains(player.position());
     }
 }

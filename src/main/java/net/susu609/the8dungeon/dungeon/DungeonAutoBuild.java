@@ -5,7 +5,11 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
-
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 /**
  * Dựng dungeon một lần khi server khởi động xong (world mới).
  * Lúc này vùng spawn đã nạp sẵn, chưa có người chơi, nên ánh sáng kịp tính trước khi ai đó vào.
@@ -18,13 +22,32 @@ public final class DungeonAutoBuild {
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
-        ServerLevel level = event.getServer().overworld();
+        MinecraftServer server = event.getServer();
+
+        setupGameRules(server);
+
+        ServerLevel level = server.overworld();
         DungeonSavedData data = DungeonSavedData.get(level);
-        if (data.present()) return;                       // world cũ: đã có dungeon
+
+        if (data.present()) return;
+
         try {
-            DungeonService.build(level, level.getSeed());     // cùng seed world → cùng dungeon; build đã đặt điểm hồi sinh
+            DungeonService.build(level, level.getSeed());
         } catch (IllegalStateException | IllegalArgumentException e) {
             Susu609Mod.LOGGER.error("Không dựng được dungeon", e);
         }
+    }
+    @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+        player.setGameMode(GameType.SURVIVAL);
+    }
+    private static void setupGameRules(MinecraftServer server) {
+        server.getGameRules()
+                .getRule(GameRules.RULE_NATURAL_REGENERATION)
+                .set(false, server);
+
+        server.setDefaultGameType(GameType.SURVIVAL);
     }
 }
