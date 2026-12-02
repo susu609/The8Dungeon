@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 82 class/kiểu Java, 5801 dòng, 189 phụ thuộc nội bộ
+- 84 class/kiểu Java, 6081 dòng, 191 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -15,7 +15,9 @@ flowchart LR
   subgraph pkg_character["character"]
     CharacterApply["CharacterApply<br/><small>class · 41 dòng</small>"]
     CharacterClass["CharacterClass<br/><small>enum · 24 dòng</small>"]
-    CharacterCreation["CharacterCreation<br/><small>class · 25 dòng</small>"]
+    CharacterCreation["CharacterCreation<br/><small>class · 197 dòng</small>"]
+    CharacterTrait["CharacterTrait<br/><small>enum · 45 dòng</small>"]
+    StarterItem["StarterItem<br/><small>enum · 38 dòng</small>"]
   end
   subgraph pkg_client["client"]
     DoorAutoWalk["DoorAutoWalk<br/><small>class · 107 dòng</small>"]
@@ -31,7 +33,7 @@ flowchart LR
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
-    CharacterScreen["CharacterScreen<br/><small>class · 61 dòng</small>"]
+    CharacterScreen["CharacterScreen<br/><small>class · 86 dòng</small>"]
     ModTitleScreen["ModTitleScreen<br/><small>class · 473 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
@@ -139,6 +141,8 @@ flowchart LR
   BowHandler --> Susu609Mod
   CharacterApply --> CharacterClass
   CharacterCreation --> CharacterClass
+  CharacterCreation --> CharacterTrait
+  CharacterCreation --> StarterItem
   CharacterScreen --> CharacterClass
   CharacterScreen --> CharacterCreation
   CharacterScreen --> ScreenUtil
@@ -340,7 +344,9 @@ flowchart LR
 |---|---|---|---|---|
 | `CharacterApply` | class | 41 | CharacterClass | - |
 | `CharacterClass` | enum | 24 | - | - |
-| `CharacterCreation` | class | 25 | CharacterClass | - |
+| `CharacterCreation` | class | 197 | CharacterClass, CharacterTrait, StarterItem | - |
+| `CharacterTrait` | enum | 45 | - | - |
+| `StarterItem` | enum | 38 | - | - |
 
 ### client
 
@@ -368,7 +374,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterScreen` | class | 61 | CharacterClass, CharacterCreation, ScreenUtil | - |
+| `CharacterScreen` | class | 86 | CharacterClass, CharacterCreation, ScreenUtil | - |
 | `ModTitleScreen` | class | 473 | CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
