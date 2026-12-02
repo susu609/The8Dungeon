@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 84 class/kiểu Java, 6081 dòng, 191 phụ thuộc nội bộ
+- 84 class/kiểu Java, 6314 dòng, 201 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -13,15 +13,15 @@ flowchart LR
     Susu609Mod(["Susu609Mod<br/><small>class · 113 dòng</small>"])
   end
   subgraph pkg_character["character"]
-    CharacterApply["CharacterApply<br/><small>class · 41 dòng</small>"]
+    CharacterApply["CharacterApply<br/><small>class · 135 dòng</small>"]
     CharacterClass["CharacterClass<br/><small>enum · 24 dòng</small>"]
-    CharacterCreation["CharacterCreation<br/><small>class · 197 dòng</small>"]
+    CharacterCreation["CharacterCreation<br/><small>class · 212 dòng</small>"]
     CharacterTrait["CharacterTrait<br/><small>enum · 45 dòng</small>"]
     StarterItem["StarterItem<br/><small>enum · 38 dòng</small>"]
   end
   subgraph pkg_client["client"]
     DoorAutoWalk["DoorAutoWalk<br/><small>class · 107 dòng</small>"]
-    PendingCharacter["PendingCharacter<br/><small>class · 30 dòng</small>"]
+    PendingCharacter["PendingCharacter<br/><small>class · 43 dòng</small>"]
   end
   subgraph pkg_client_animation_definitions["client.animation.definitions"]
     GateAnimation["GateAnimation<br/><small>class · 15 dòng</small>"]
@@ -33,8 +33,8 @@ flowchart LR
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
-    CharacterScreen["CharacterScreen<br/><small>class · 86 dòng</small>"]
-    ModTitleScreen["ModTitleScreen<br/><small>class · 473 dòng</small>"]
+    CharacterScreen["CharacterScreen<br/><small>class · 82 dòng</small>"]
+    ModTitleScreen["ModTitleScreen<br/><small>class · 491 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
   end
@@ -102,7 +102,7 @@ flowchart LR
     ClientboundDungeonSeedPacket["ClientboundDungeonSeedPacket<br/><small>class · 44 dòng</small>"]
     ClientboundResourcesPacket["ClientboundResourcesPacket<br/><small>record · 79 dòng</small>"]
     ClientboundVisitedRoomsPacket["ClientboundVisitedRoomsPacket<br/><small>class · 39 dòng</small>"]
-    ServerboundCharacterPacket["ServerboundCharacterPacket<br/><small>class · 44 dòng</small>"]
+    ServerboundCharacterPacket["ServerboundCharacterPacket<br/><small>class · 141 dòng</small>"]
   end
   subgraph pkg_stat["stat"]
     EntityResources["EntityResources<br/><small>class · 162 dòng</small>"]
@@ -139,7 +139,12 @@ flowchart LR
   end
   BowHandler --> ModAttributesRegistry
   BowHandler --> Susu609Mod
-  CharacterApply --> CharacterClass
+  CharacterApply --> CharacterCreation
+  CharacterApply --> CharacterTrait
+  CharacterApply --> DerivedStatHandler
+  CharacterApply --> ModAttributesRegistry
+  CharacterApply --> StarterItem
+  CharacterApply --> Susu609Mod
   CharacterCreation --> CharacterClass
   CharacterCreation --> CharacterTrait
   CharacterCreation --> StarterItem
@@ -260,6 +265,7 @@ flowchart LR
   ModItemsRegistry --> Susu609Mod
   ModMob --> CombatDamage
   ModPlayer --> CombatDamage
+  ModTitleScreen --> CharacterCreation
   ModTitleScreen --> CharacterScreen
   ModTitleScreen --> PendingCharacter
   ModTitleScreen --> ScreenUtil
@@ -276,7 +282,7 @@ flowchart LR
   PedestalModel --> Susu609Mod
   PedestalRenderer --> PedestalEntity
   PedestalRenderer --> PedestalModel
-  PendingCharacter --> CharacterClass
+  PendingCharacter --> CharacterCreation
   PendingCharacter --> ServerboundCharacterPacket
   PendingCharacter --> Susu609Mod
   PropRenderer --> PropEntity
@@ -310,6 +316,10 @@ flowchart LR
   RoomMob --> ModEntitiesRegistry
   RoomTag --> DungeonLayout
   ServerboundCharacterPacket --> CharacterApply
+  ServerboundCharacterPacket --> CharacterClass
+  ServerboundCharacterPacket --> CharacterCreation
+  ServerboundCharacterPacket --> CharacterTrait
+  ServerboundCharacterPacket --> StarterItem
   ServerboundCharacterPacket --> Susu609Mod
   Susu609Mod --> ModAttributesRegistry
   Susu609Mod --> ModBlockEntitiesRegistry
@@ -342,9 +352,9 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterApply` | class | 41 | CharacterClass | - |
+| `CharacterApply` | class | 135 | CharacterCreation, CharacterTrait, DerivedStatHandler, ModAttributesRegistry, StarterItem, Susu609Mod | - |
 | `CharacterClass` | enum | 24 | - | - |
-| `CharacterCreation` | class | 197 | CharacterClass, CharacterTrait, StarterItem | - |
+| `CharacterCreation` | class | 212 | CharacterClass, CharacterTrait, StarterItem | - |
 | `CharacterTrait` | enum | 45 | - | - |
 | `StarterItem` | enum | 38 | - | - |
 
@@ -353,7 +363,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `DoorAutoWalk` | class | 107 | DungeonBuilder, DungeonClientState, DungeonLayout, Susu609Mod | MovementInputUpdateEvent, TickEvent, TickEvent.Phase, TickEvent.RenderTickEvent |
-| `PendingCharacter` | class | 30 | CharacterClass, ServerboundCharacterPacket, Susu609Mod | ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingIn |
+| `PendingCharacter` | class | 43 | CharacterCreation, ServerboundCharacterPacket, Susu609Mod | ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingIn |
 
 ### client.animation.definitions
 
@@ -374,8 +384,8 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterScreen` | class | 86 | CharacterClass, CharacterCreation, ScreenUtil | - |
-| `ModTitleScreen` | class | 473 | CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
+| `CharacterScreen` | class | 82 | CharacterClass, CharacterCreation, ScreenUtil | - |
+| `ModTitleScreen` | class | 491 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
 
@@ -467,7 +477,7 @@ flowchart LR
 | `ClientboundDungeonSeedPacket` | class | 44 | DungeonClientState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ClientboundResourcesPacket` | record | 79 | Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ClientboundVisitedRoomsPacket` | class | 39 | DungeonClientState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
-| `ServerboundCharacterPacket` | class | 44 | CharacterApply, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
+| `ServerboundCharacterPacket` | class | 141 | CharacterApply, CharacterClass, CharacterCreation, CharacterTrait, StarterItem, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 
 ### stat
 
