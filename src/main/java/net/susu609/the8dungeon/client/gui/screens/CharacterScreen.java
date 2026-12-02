@@ -14,12 +14,12 @@ import java.util.function.Consumer;
 
 public class CharacterScreen extends Screen {
     private final Screen parent;
-    private final Consumer<CharacterClass> onStart;
+    private final Consumer<CharacterCreation> onStart;
     private final CharacterCreation creation =
             new CharacterCreation();
     private Button startButton;
 
-    public CharacterScreen(Screen parent, Consumer<CharacterClass> onStart) {
+    public CharacterScreen(Screen parent, Consumer<CharacterCreation> onStart) {
         super(Component.translatable("screen.susu609.character"));
         this.parent = parent;
         this.onStart = onStart;
@@ -37,10 +37,8 @@ public class CharacterScreen extends Screen {
                 Button.builder(
                         Component.translatable("screen.susu609.start"),
                         b -> {
-                            if (creation.isValid()
-                                    && creation.getSelectedItems().isEmpty()
-                                    && creation.getSelectedTraits().isEmpty()) {
-                                onStart.accept(creation.getSelectedClass());
+                            if (creation.isValid()) {
+                                onStart.accept(creation);
                             }
                         }
                 ).bounds(
@@ -73,9 +71,7 @@ public class CharacterScreen extends Screen {
                 color
         );
         g.drawString(font, Component.translatable("class.susu609." + creation.getSelectedClass().id + ".desc"), 140, height / 4, 0xCCCCCC);
-        startButton.active = creation.isValid()
-                && creation.getSelectedItems().isEmpty()
-                && creation.getSelectedTraits().isEmpty();
+        startButton.active = creation.isValid();
         super.render(g, mouseX, mouseY, partialTick);           // vẽ nút sau cùng
     }
 

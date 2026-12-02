@@ -31,6 +31,7 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraftforge.client.gui.ModListScreen;
 import net.minecraftforge.client.gui.TitleScreenModUpdateIndicator;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.character.CharacterCreation;
 import net.susu609.the8dungeon.client.PendingCharacter;
 import net.susu609.the8dungeon.client.gui.ScreenUtil;
 import org.jetbrains.annotations.NotNull;
@@ -199,11 +200,13 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
         layout = calculateLayout();
 
         // Bước 3: cột nút chính (hàng 0..MAIN_BUTTON_COUNT-1)
-        addMainButton(0, Component.literal("New Game"),
-                b -> ScreenUtil.open(new CharacterScreen(this, cls -> {
-                    PendingCharacter.set(cls);     // nhớ tạm ở client
-                    onNewGame();                   // tạo world như cũ
-                })));
+        addMainButton(
+                0,
+                Component.literal("New Game"),
+                b -> ScreenUtil.open(
+                        new CharacterScreen(this, this::onNewGame)
+                )
+        );
         // Continue chỉ bấm được khi world đã tồn tại. init() chạy lại mỗi lần quay về
         // màn hình tiêu đề nên trạng thái này luôn mới.
         Button continueButton = addMainButton(1, Component.literal("Continue"), b -> onContinue());
@@ -281,31 +284,46 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
     /**
      * Xử lý khi nhấn New Game. Nếu chưa có world The8Dungeons thì tạo ngay. Nếu đã có, mở hộp thoại xác nhận; chọn Đồng ý sẽ xóa world cũ rồi tạo lại, chọn Hủy sẽ quay về menu. Xóa world làm mất dữ liệu cũ.
      */
-    private void onNewGame() {
+    private void onNewGame(CharacterCreation creation) {
+
+        PendingCharacter.clear();
+
         if (!mc.getLevelSource().levelExists(WORLD_NAME)) {
+            PendingCharacter.set(creation);
             createWorld();
             return;
         }
-        // Xóa là mất toàn bộ tiến trình, nên hỏi trước. Lambda nhận true (có) hoặc false (không).
+
         mc.setScreen(new ConfirmScreen(confirmed -> {
+
             if (confirmed) {
                 try {
                     deleteOldWorld();
+
+                    PendingCharacter.set(creation);
                     createWorld();
+
                 } catch (IOException e) {
+                    PendingCharacter.clear();
                     LOGGER.error("Không xóa được world cũ", e);
                     mc.setScreen(this);
                 }
             } else {
+                PendingCharacter.clear();
                 mc.setScreen(this);
             }
-        }, Component.literal("Bắt đầu lại?"), Component.literal("World \"" + WORLD_NAME + "\" hiện tại sẽ bị xóa vĩnh viễn.")));
+
+        }, Component.literal("Bắt đầu lại?"),
+                Component.literal(
+                        "World hiện tại sẽ bị xóa vĩnh viễn."
+                )));
     }
 
     /**
      * Xử lý khi nhấn Continue. Kiểm tra world The8Dungeons có tồn tại không; nếu có thì mở world đó. Nếu không có thì không làm gì.
      */
     private void onContinue() {
+        PendingCharacter.clear();
         if (mc.getLevelSource().levelExists(WORLD_NAME)) {
             // Tham số đầu: màn hình quay về nếu mở thất bại; tham số sau: tên thư mục world.
             mc.createWorldOpenFlows().loadLevel(this, WORLD_NAME);

@@ -1,6 +1,7 @@
 package net.susu609.the8dungeon.character;
 
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 
 public final class CharacterCreation {
@@ -18,8 +19,18 @@ public final class CharacterCreation {
         return selectedClass;
     }
 
-    public void setSelectedClass(CharacterClass selectedClass) {
-        this.selectedClass = selectedClass;
+    public static CharacterCreation fromSelections(
+            CharacterClass characterClass,
+            Set<StarterItem> items,
+            Set<CharacterTrait> traits
+    ) {
+        CharacterCreation creation = new CharacterCreation();
+
+        creation.setSelectedClass(characterClass);
+        creation.selectedItems.addAll(items);
+        creation.selectedTraits.addAll(traits);
+
+        return creation;
     }
 
     public boolean isValid() {
@@ -193,5 +204,9 @@ public final class CharacterCreation {
         selectedClass = CharacterClass.CLASSLESS;
         selectedItems.clear();
         selectedTraits.clear();
+    }
+
+    public void setSelectedClass(CharacterClass selectedClass) {
+        this.selectedClass = Objects.requireNonNull(selectedClass);
     }
 }
