@@ -18,5 +18,7 @@
   "subtitles.susu609.entity.clawd.step": "Clawd steps",
   "subtitles.susu609.entity.clawd.think": "Clawd thinks",
   "subtitles.susu609.entity.clawd.work": "Clawd works",
-  "itemGroup.susu609": "The8Dungeons"
+  "itemGroup.susu609": "The8Dungeons",
+  "screen.susu609.character": "Create Character",
+  "screen.susu609.start": "Start"
 }

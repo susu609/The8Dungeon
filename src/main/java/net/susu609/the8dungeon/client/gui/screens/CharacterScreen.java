@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.susu609.the8dungeon.character.CharacterClass;
 import net.susu609.the8dungeon.character.CharacterCreation;
 import net.susu609.the8dungeon.client.gui.ScreenUtil;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
 
@@ -16,6 +17,8 @@ public class CharacterScreen extends Screen {
     private final Consumer<CharacterClass> onStart;
     private final CharacterCreation creation =
             new CharacterCreation();
+    private Button startButton;
+
     public CharacterScreen(Screen parent, Consumer<CharacterClass> onStart) {
         super(Component.translatable("screen.susu609.character"));
         this.parent = parent;
@@ -30,27 +33,49 @@ public class CharacterScreen extends Screen {
             y += 24;
         }
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, b -> onClose()).bounds(this.width / 2 - 104, this.height - 30, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.susu609.start"), b -> {
-            if (creation.isValid()) {
-                onStart.accept(creation.getSelectedClass());
-            }
-        }).bounds(this.width / 2 + 4, this.height - 30, 100, 20).build());
+        startButton = addRenderableWidget(
+                Button.builder(
+                        Component.translatable("screen.susu609.start"),
+                        b -> {
+                            if (creation.isValid()
+                                    && creation.getSelectedItems().isEmpty()
+                                    && creation.getSelectedTraits().isEmpty()) {
+                                onStart.accept(creation.getSelectedClass());
+                            }
+                        }
+                ).bounds(
+                        width / 2 + 4,
+                        height - 30,
+                        100,
+                        20
+                ).build()
+        );
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
         g.drawCenteredString(font, title, width / 2, 15, 0xFFFFFF);
+        int remaining = creation.getRemainingPoints();
+        int total = creation.getTotalPoints();
+
+        int color = remaining >= 0
+                ? 0xFFAA00
+                : 0xFF5555;
+
         g.drawCenteredString(
                 font,
                 Component.literal(
-                        "Creation Points: " + creation.getRemainingPoints()
+                        "Creation Points: " + remaining + " / " + total
                 ),
                 width / 2,
                 30,
-                0xFFAA00
+                color
         );
         g.drawString(font, Component.translatable("class.susu609." + creation.getSelectedClass().id + ".desc"), 140, height / 4, 0xCCCCCC);
+        startButton.active = creation.isValid()
+                && creation.getSelectedItems().isEmpty()
+                && creation.getSelectedTraits().isEmpty();
         super.render(g, mouseX, mouseY, partialTick);           // vẽ nút sau cùng
     }
 
