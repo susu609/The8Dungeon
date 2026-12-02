@@ -54,10 +54,8 @@ public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
             cooldown--;
             return false;
         }
-        LivingEntity target = mob.getTarget();          // LivingEntity: người chơi không phải Monster
-        if (target == null || !mob.hasLineOfSight(target)) return false;
-        double d = mob.distanceTo(target);
-        return d > s.minDist() && d < s.maxDist();      // quá gần thì chém thường, quá xa thì đi bộ lại
+        LivingEntity target = mob.getTarget();
+        return target != null && mob.hasLineOfSight(target);   // thấy người chơi là được
     }
 
     // ───────────── Bắt đầu / kết thúc ─────────────
@@ -111,6 +109,11 @@ public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
             mob.setYHeadRot(yawOf(dir));
             smoke();
         } else if (t <= restAt) {                                // LAO: không bẻ lái
+            if (mob.horizontalCollision) {
+                t = restAt;
+                stand();
+                return;
+            }   // đâm tường: sang pha NGHỈ ngay
             mob.setCharging(false);                              // hạ tay khi bắt đầu chạy
             mob.setDeltaMovement(dir.x * s.speed(), mob.getDeltaMovement().y, dir.z * s.speed());
             hitAround();

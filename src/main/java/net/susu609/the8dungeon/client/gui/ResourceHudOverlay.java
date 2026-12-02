@@ -46,10 +46,10 @@ public final class ResourceHudOverlay {
     private static final int EDGE_COLOR = 0xFF000000 | ChatFormatting.DARK_GRAY.getColor();
     private static final int PAD = 3;
 
-    // (3) Chữ số vẽ ở nửa cỡ font (≈ 4.5px) cho vừa thanh cao 5px.
+    // (3) Chữ số: cỡ mong muốn ≈ nửa font. Cỡ thật được làm tròn theo pixel màn hình (xem textScale).
     private static final float TEXT_SCALE = 0.5F;
-    private static final int TEXT_GAP = 3;
-    private static final int TEXT_AREA = 28;
+    // Chiều cao nét chữ thật của font MC (không tính dòng trống dưới): 7px.
+    private static final int GLYPH_HEIGHT = 7;
 
     // (4) Vệt trễ: tụt về giá trị thật với tốc độ LAG_SPEED (phần thanh / giây).
     private static final float LAG_SPEED = 0.6F;
@@ -103,13 +103,13 @@ public final class ResourceHudOverlay {
         int maxW = 0;
         for (float m : max) maxW = Math.max(maxW, calculateWidth(m));
         g.fill(MARGIN - PAD, MARGIN - PAD,
-                MARGIN + maxW + TEXT_GAP + TEXT_AREA + PAD, MARGIN + BAR_SPACING * 3 - 3 + PAD, PANEL_COLOR);
+                MARGIN + maxW + PAD, MARGIN + BAR_SPACING * 3 - 3 + PAD, PANEL_COLOR);
 
         for (int i = 0; i < 3; i++) {
             int y = MARGIN + BAR_SPACING * i;
             int width = calculateWidth(max[i]);
             renderBar(g, i, MARGIN, y, width, cur[i], max[i], colors[i], dt);
-            renderNumber(g, mc.font, MARGIN + width + TEXT_GAP, y, cur[i], max[i]);
+            renderNumber(g, mc.font, MARGIN, y, width, cur[i], max[i]);
         }
     }
 
@@ -164,20 +164,36 @@ public final class ResourceHudOverlay {
         }
     }
 
-    // (3) "12/20" ở nửa cỡ, có viền tối giống dòng toạ độ minimap.
-    private static void renderNumber(GuiGraphics g, Font font, int x, int y, float current, float maximum) {
+    // (3) "12/20" nằm giữa thanh, có viền tối.
+    private static void renderNumber(GuiGraphics g, Font font, int x, int y, int width, float current, float maximum) {
         String text = Mth.ceil(current) + "/" + Mth.ceil(maximum);
         int dark = ChatFormatting.BLACK.getColor();
+        double gs = Minecraft.getInstance().getWindow().getGuiScale();
+        float scale = textScale(gs);
+
+        // Canh giữa thanh, rồi làm tròn về đúng pixel màn hình: toạ độ lẻ nửa pixel làm chữ bị mất hàng.
+        float tx = snap(x + (width - font.width(text) * scale) / 2F, gs);
+        float ty = snap(y + (BAR_HEIGHT - GLYPH_HEIGHT * scale) / 2F, gs);
 
         g.pose().pushPose();
-        // Canh giữa theo chiều cao thanh: font cao 9 * 0.5 = 4.5px.
-        g.pose().translate(x, y + (BAR_HEIGHT - font.lineHeight * TEXT_SCALE) / 2F + 0.5F, 0);
-        g.pose().scale(TEXT_SCALE, TEXT_SCALE, 1F);
+        g.pose().translate(tx, ty, 0);
+        g.pose().scale(scale, scale, 1F);
         for (int[] o : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
             g.drawString(font, text, o[0], o[1], dark, false);
         }
         g.drawString(font, text, 0, 0, 0xFFFFFF, false);
         g.pose().popPose();
+    }
+
+    // Mỗi pixel font phải bằng ĐÚNG một số nguyên pixel màn hình, nếu không có hàng/cột bị nuốt (chữ bị cắt xén).
+    // GUI scale 2 → 1 px; scale 3 → 2 px (≈0.67); scale 4 → 2 px (0.5).
+    private static float textScale(double guiScale) {
+        long px = Math.max(1, Math.round(guiScale * TEXT_SCALE));
+        return (float) (px / guiScale);
+    }
+
+    private static float snap(float v, double guiScale) {
+        return (float) (Math.round(v * guiScale) / guiScale);
     }
 
     // Vẽ thanh theo 3 mảnh: đuôi trái | thân lặp | đuôi phải. Mọi mảnh đều 1:1, không co dãn.
