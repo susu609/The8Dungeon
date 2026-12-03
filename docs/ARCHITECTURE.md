@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 84 class/kiểu Java, 6630 dòng, 203 phụ thuộc nội bộ
+- 87 class/kiểu Java, 6850 dòng, 207 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -15,7 +15,7 @@ flowchart LR
   subgraph pkg_character["character"]
     CharacterApply["CharacterApply<br/><small>class · 135 dòng</small>"]
     CharacterClass["CharacterClass<br/><small>enum · 24 dòng</small>"]
-    CharacterCreation["CharacterCreation<br/><small>class · 164 dòng</small>"]
+    CharacterCreation["CharacterCreation<br/><small>class · 163 dòng</small>"]
     CharacterTrait["CharacterTrait<br/><small>enum · 45 dòng</small>"]
     StarterItem["StarterItem<br/><small>enum · 38 dòng</small>"]
   end
@@ -33,10 +33,15 @@ flowchart LR
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
-    CharacterScreen["CharacterScreen<br/><small>class · 444 dòng</small>"]
+    CharacterScreen["CharacterScreen<br/><small>class · 514 dòng</small>"]
     ModTitleScreen["ModTitleScreen<br/><small>class · 491 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
+  end
+  subgraph pkg_client_gui_widget_character["client.gui.widget.character"]
+    CharacterChoiceWidget["CharacterChoiceWidget<br/><small>class · 77 dòng</small>"]
+    ItemSlotWidget["ItemSlotWidget<br/><small>class · 34 dòng</small>"]
+    TraitWidget["TraitWidget<br/><small>class · 40 dòng</small>"]
   end
   subgraph pkg_client_model["client.model"]
     GateModel["GateModel<br/><small>class · 70 dòng</small>"]
@@ -151,8 +156,10 @@ flowchart LR
   CharacterScreen --> CharacterClass
   CharacterScreen --> CharacterCreation
   CharacterScreen --> CharacterTrait
+  CharacterScreen --> ItemSlotWidget
   CharacterScreen --> ScreenUtil
   CharacterScreen --> StarterItem
+  CharacterScreen --> TraitWidget
   ClientboundDungeonSeedPacket --> DungeonClientState
   ClientboundDungeonSeedPacket --> Susu609Mod
   ClientboundResourcesPacket --> Susu609Mod
@@ -232,6 +239,7 @@ flowchart LR
   GraveKnightModel --> GraveKnight
   GraveKnightRenderer --> GraveKnight
   GraveKnightRenderer --> GraveKnightModel
+  ItemSlotWidget --> CharacterChoiceWidget
   MiniMapOverlay --> DungeonClientState
   MiniMapOverlay --> DungeonLayout
   MiniMapOverlay --> Susu609Mod
@@ -339,6 +347,7 @@ flowchart LR
   TargetDummyRenderer --> TargetDummyModel
   TitleScreenHook --> ModTitleScreen
   TitleScreenHook --> Susu609Mod
+  TraitWidget --> CharacterChoiceWidget
   VoidSpawn --> Susu609Mod
 ```
 
@@ -356,7 +365,7 @@ flowchart LR
 |---|---|---|---|---|
 | `CharacterApply` | class | 135 | CharacterCreation, CharacterTrait, DerivedStatHandler, ModAttributesRegistry, StarterItem, Susu609Mod | - |
 | `CharacterClass` | enum | 24 | - | - |
-| `CharacterCreation` | class | 164 | CharacterClass, CharacterTrait, StarterItem | - |
+| `CharacterCreation` | class | 163 | CharacterClass, CharacterTrait, StarterItem | - |
 | `CharacterTrait` | enum | 45 | - | - |
 | `StarterItem` | enum | 38 | - | - |
 
@@ -386,10 +395,18 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterScreen` | class | 444 | CharacterClass, CharacterCreation, CharacterTrait, ScreenUtil, StarterItem | - |
+| `CharacterScreen` | class | 514 | CharacterClass, CharacterCreation, CharacterTrait, ItemSlotWidget, ScreenUtil, StarterItem, TraitWidget | - |
 | `ModTitleScreen` | class | 491 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
+
+### client.gui.widget.character
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `CharacterChoiceWidget` | class | 77 | - | - |
+| `ItemSlotWidget` | class | 34 | CharacterChoiceWidget | - |
+| `TraitWidget` | class | 40 | CharacterChoiceWidget | - |
 
 ### client.model
 
