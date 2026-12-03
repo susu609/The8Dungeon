@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 84 class/kiểu Java, 6314 dòng, 201 phụ thuộc nội bộ
+- 84 class/kiểu Java, 6538 dòng, 203 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -33,7 +33,7 @@ flowchart LR
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
-    CharacterScreen["CharacterScreen<br/><small>class · 82 dòng</small>"]
+    CharacterScreen["CharacterScreen<br/><small>class · 306 dòng</small>"]
     ModTitleScreen["ModTitleScreen<br/><small>class · 491 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
@@ -150,7 +150,9 @@ flowchart LR
   CharacterCreation --> StarterItem
   CharacterScreen --> CharacterClass
   CharacterScreen --> CharacterCreation
+  CharacterScreen --> CharacterTrait
   CharacterScreen --> ScreenUtil
+  CharacterScreen --> StarterItem
   ClientboundDungeonSeedPacket --> DungeonClientState
   ClientboundDungeonSeedPacket --> Susu609Mod
   ClientboundResourcesPacket --> Susu609Mod
@@ -384,7 +386,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterScreen` | class | 82 | CharacterClass, CharacterCreation, ScreenUtil | - |
+| `CharacterScreen` | class | 306 | CharacterClass, CharacterCreation, CharacterTrait, ScreenUtil, StarterItem | - |
 | `ModTitleScreen` | class | 491 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
