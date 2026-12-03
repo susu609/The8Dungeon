@@ -27,6 +27,13 @@ public final class CharacterCreation {
         return selectedClass;
     }
 
+    public SelectionBlock getItemSelectionBlock(StarterItem item) {
+        if (item == null) return SelectionBlock.INVALID;
+        if (hasItem(item)) return SelectionBlock.ALREADY_SELECTED;
+        if (getRemainingPoints() < item.cost) return SelectionBlock.NOT_ENOUGH_POINTS;
+        return SelectionBlock.NONE;
+    }
+
     public boolean isValid() {
         if (getRemainingPoints() < 0 || getPositiveTraitCount() > MAX_POSITIVE_TRAITS
                 || getNegativeTraitCount() > MAX_NEGATIVE_TRAITS
@@ -63,13 +70,6 @@ public final class CharacterCreation {
         return getEquipmentCost() + getPositiveTraitCost();
     }
 
-    public SelectionBlock getItemSelectionBlock(StarterItem item) {
-        if (item == null) return SelectionBlock.INVALID;
-        if (hasItem(item)) return SelectionBlock.ALREADY_SELECTED;
-        if (getRemainingPoints() < item.cost) return SelectionBlock.NOT_ENOUGH_POINTS;
-        return SelectionBlock.NONE;
-    }
-
     public int getRemainingPoints() {
         return getTotalPoints() - getSpentPoints();
     }
@@ -80,6 +80,12 @@ public final class CharacterCreation {
 
     public boolean hasItem(StarterItem item) {
         return selectedItems.contains(item);
+    }
+
+    public boolean toggleTrait(CharacterTrait trait) {
+        if (trait == null) return false;
+        if (selectedTraits.remove(trait)) return true;
+        return canSelectTrait(trait) && selectedTraits.add(trait);
     }
 
     public boolean canSelectItem(StarterItem item) {
@@ -97,7 +103,6 @@ public final class CharacterCreation {
         for (CharacterTrait trait : selectedTraits) if (trait.isPositive()) count++;
         return count;
     }
-
     public int getNegativeTraitCount() {
         int count = 0;
         for (CharacterTrait trait : selectedTraits) if (trait.isNegative()) count++;
@@ -133,12 +138,6 @@ public final class CharacterCreation {
 
     public boolean canSelectTrait(CharacterTrait trait) {
         return getTraitSelectionBlock(trait) == SelectionBlock.NONE;
-    }
-
-    public boolean toggleTrait(CharacterTrait trait) {
-        if (trait == null) return false;
-        if (selectedTraits.remove(trait)) return true;
-        return canSelectTrait(trait) && selectedTraits.add(trait);
     }
 
     public Set<CharacterTrait> getSelectedTraits() {
