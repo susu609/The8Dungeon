@@ -25,7 +25,7 @@ public final class ItemSlotWidget extends CharacterChoiceWidget {
         g.fill(center - 10, y + 3, center + 10, y + 23, 0xFF1B1916);
         g.renderItem(stack, center - 8, y + 5);
         g.renderItemDecorations(font, stack, center - 8, y + 5);
-        g.drawString(font, selected ? "x" : active ? "+" : "!", x + 4, y + 4,
+        g.drawString(font, selected ? "x" : active ? "+" : "!", x + 4, y+4,
                 selected ? GREEN : active ? MUTED : RED);
         g.drawCenteredString(font, fit(label, w - 6), center, y + 25, textColor());
         g.drawCenteredString(font, fit(price, w - 6), center, y + 36, priceColor());

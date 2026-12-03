@@ -28,7 +28,7 @@ public final class TraitWidget extends CharacterChoiceWidget {
         drawFrame(g, accent);
         int x = getX(), y = getY(), w = getWidth();
         int right = x + w - 5, left = x + 6;
-        String prefix = mark() + " ";
+        String prefix = mark() +" ";
         int priceWidth = font.width(price);
         g.drawString(font, fit(prefix + label, w - 15 - priceWidth), left, y + 4, textColor());
         g.drawString(font, price, right - priceWidth, y + 4, priceColor());

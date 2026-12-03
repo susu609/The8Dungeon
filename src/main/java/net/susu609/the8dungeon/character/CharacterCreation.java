@@ -147,6 +147,7 @@ public final class CharacterCreation {
     public boolean hasTrait(CharacterTrait trait) {
         return selectedTraits.contains(trait);
     }
+
     public enum SelectionBlock {
         NONE, INVALID, ALREADY_SELECTED, NOT_ENOUGH_POINTS,
         CONFLICT, POSITIVE_LIMIT, NEGATIVE_LIMIT, REFUND_LIMIT

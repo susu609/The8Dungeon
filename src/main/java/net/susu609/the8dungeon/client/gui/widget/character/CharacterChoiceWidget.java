@@ -17,6 +17,8 @@ public abstract class CharacterChoiceWidget extends AbstractButton {
     protected boolean selected;
     protected String price = "";
     protected String label = "";
+    private float hoverBlend;
+    private long lastFrame;
 
     protected CharacterChoiceWidget(Font font, int x, int y, int width, int height,
                                     Runnable action) {
@@ -47,9 +49,14 @@ public abstract class CharacterChoiceWidget extends AbstractButton {
     protected void drawFrame(GuiGraphics g, int accent) {
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
         int border = selected ? GREEN : !active ? 0xFF55514A : 0xFF706656;
-        if (isFocused() || (active && isHovered())) border = GOLD;
+        long now = System.nanoTime();
+        float elapsed = lastFrame == 0 ? 0 : Math.min(0.1f, (now - lastFrame) / 1_000_000_000f);
+        lastFrame = now;
+        float target = active && isHoveredOrFocused() ? 1 : 0;
+        hoverBlend += (target - hoverBlend) * Math.min(1f, elapsed * 15f);
+        border = isFocused() ? GOLD : CharacterTheme.mix(border, GOLD, hoverBlend);
         int bg = selected ? 0xFF303E2D :
-                !active ? 0xFF292724 : isHoveredOrFocused() ? 0xFF423B31 : 0xFF302C26;
+                !active ? 0xFF292724 : CharacterTheme.mix(0xFF302C26, 0xFF423B31, hoverBlend);
         g.fill(x, y, x + w, y + h, border);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
         g.fill(x + 1, y + 1, x + 3, y + h - 1, selected ? GREEN : !active ? 0xFF6B6258 : accent);
@@ -71,6 +78,5 @@ public abstract class CharacterChoiceWidget extends AbstractButton {
     }
 
     protected String mark() {
-        return selected ? "[x]" : active ? "[ ]" : "[!]";
-    }
+        return selected ? "[x]" : active ? "[ ]" : "[!]"; }
 }
