@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 87 class/kiểu Java, 6850 dòng, 207 phụ thuộc nội bộ
+- 89 class/kiểu Java, 6983 dòng, 210 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -15,7 +15,7 @@ flowchart LR
   subgraph pkg_character["character"]
     CharacterApply["CharacterApply<br/><small>class · 135 dòng</small>"]
     CharacterClass["CharacterClass<br/><small>enum · 24 dòng</small>"]
-    CharacterCreation["CharacterCreation<br/><small>class · 163 dòng</small>"]
+    CharacterCreation["CharacterCreation<br/><small>class · 164 dòng</small>"]
     CharacterTrait["CharacterTrait<br/><small>enum · 45 dòng</small>"]
     StarterItem["StarterItem<br/><small>enum · 38 dòng</small>"]
   end
@@ -33,13 +33,15 @@ flowchart LR
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
-    CharacterScreen["CharacterScreen<br/><small>class · 514 dòng</small>"]
+    CharacterScreen["CharacterScreen<br/><small>class · 544 dòng</small>"]
     ModTitleScreen["ModTitleScreen<br/><small>class · 491 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
   end
   subgraph pkg_client_gui_widget_character["client.gui.widget.character"]
-    CharacterChoiceWidget["CharacterChoiceWidget<br/><small>class · 77 dòng</small>"]
+    CharacterChoiceWidget["CharacterChoiceWidget<br/><small>class · 83 dòng</small>"]
+    CharacterPreview["CharacterPreview<br/><small>class · 64 dòng</small>"]
+    CharacterTheme["CharacterTheme<br/><small>class · 32 dòng</small>"]
     ItemSlotWidget["ItemSlotWidget<br/><small>class · 34 dòng</small>"]
     TraitWidget["TraitWidget<br/><small>class · 40 dòng</small>"]
   end
@@ -150,11 +152,14 @@ flowchart LR
   CharacterApply --> ModAttributesRegistry
   CharacterApply --> StarterItem
   CharacterApply --> Susu609Mod
+  CharacterChoiceWidget --> CharacterTheme
   CharacterCreation --> CharacterClass
   CharacterCreation --> CharacterTrait
   CharacterCreation --> StarterItem
   CharacterScreen --> CharacterClass
   CharacterScreen --> CharacterCreation
+  CharacterScreen --> CharacterPreview
+  CharacterScreen --> CharacterTheme
   CharacterScreen --> CharacterTrait
   CharacterScreen --> ItemSlotWidget
   CharacterScreen --> ScreenUtil
@@ -365,7 +370,7 @@ flowchart LR
 |---|---|---|---|---|
 | `CharacterApply` | class | 135 | CharacterCreation, CharacterTrait, DerivedStatHandler, ModAttributesRegistry, StarterItem, Susu609Mod | - |
 | `CharacterClass` | enum | 24 | - | - |
-| `CharacterCreation` | class | 163 | CharacterClass, CharacterTrait, StarterItem | - |
+| `CharacterCreation` | class | 164 | CharacterClass, CharacterTrait, StarterItem | - |
 | `CharacterTrait` | enum | 45 | - | - |
 | `StarterItem` | enum | 38 | - | - |
 
@@ -395,7 +400,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterScreen` | class | 514 | CharacterClass, CharacterCreation, CharacterTrait, ItemSlotWidget, ScreenUtil, StarterItem, TraitWidget | - |
+| `CharacterScreen` | class | 544 | CharacterClass, CharacterCreation, CharacterPreview, CharacterTheme, CharacterTrait, ItemSlotWidget, ScreenUtil, StarterItem, TraitWidget | - |
 | `ModTitleScreen` | class | 491 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
@@ -404,7 +409,9 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterChoiceWidget` | class | 77 | - | - |
+| `CharacterChoiceWidget` | class | 83 | CharacterTheme | - |
+| `CharacterPreview` | class | 64 | - | - |
+| `CharacterTheme` | class | 32 | - | - |
 | `ItemSlotWidget` | class | 34 | CharacterChoiceWidget | - |
 | `TraitWidget` | class | 40 | CharacterChoiceWidget | - |
 
@@ -569,6 +576,7 @@ flowchart LR
 - `assets/susu609/sounds.json`
 - `assets/susu609/textures/block/torch_off.png`
 - `assets/susu609/textures/entity/clawd_agent.png`
+- `assets/susu609/textures/gui/character/panel.png`
 - `assets/susu609/textures/gui/title/mod_title.png`
 - `assets/susu609/textures/map/minimap_icons.png`
 - `data/susu609/loot_tables/blocks/torch_dim.json`
