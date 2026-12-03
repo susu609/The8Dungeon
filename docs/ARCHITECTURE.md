@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 89 class/kiểu Java, 6983 dòng, 210 phụ thuộc nội bộ
+- 89 class/kiểu Java, 7011 dòng, 210 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -126,12 +126,12 @@ flowchart LR
     CombatDamage["CombatDamage<br/><small>class · 50 dòng</small>"]
   end
   subgraph pkg_world_entity["world.entity"]
-    GraveKnight["GraveKnight<br/><small>class · 85 dòng</small>"]
+    GraveKnight["GraveKnight<br/><small>class · 104 dòng</small>"]
     TargetDummyEntity["TargetDummyEntity<br/><small>class · 133 dòng</small>"]
   end
   subgraph pkg_world_entity_ai["world.entity.ai"]
-    Charger["Charger<br/><small>interface · 9 dòng</small>"]
-    DashGoal["DashGoal<br/><small>class · 165 dòng</small>"]
+    Charger["Charger<br/><small>interface · 15 dòng</small>"]
+    DashGoal["DashGoal<br/><small>class · 168 dòng</small>"]
     DashSettings["DashSettings<br/><small>record · 12 dòng</small>"]
   end
   subgraph pkg_world_level_block_entity["world.level.block.entity"]
@@ -535,15 +535,15 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `GraveKnight` | class | 85 | Charger, DashGoal, DashSettings | - |
+| `GraveKnight` | class | 104 | Charger, DashGoal, DashSettings | - |
 | `TargetDummyEntity` | class | 133 | Susu609Mod | LivingDamageEvent |
 
 ### world.entity.ai
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `Charger` | interface | 9 | - | - |
-| `DashGoal` | class | 165 | Charger, DashSettings | - |
+| `Charger` | interface | 15 | - | - |
+| `DashGoal` | class | 168 | Charger, DashSettings | - |
 | `DashSettings` | record | 12 | - | SoundEvent |
 
 ### world.level.block.entity
