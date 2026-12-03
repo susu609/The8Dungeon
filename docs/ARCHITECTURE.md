@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 84 class/kiểu Java, 6538 dòng, 203 phụ thuộc nội bộ
+- 84 class/kiểu Java, 6630 dòng, 203 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -15,7 +15,7 @@ flowchart LR
   subgraph pkg_character["character"]
     CharacterApply["CharacterApply<br/><small>class · 135 dòng</small>"]
     CharacterClass["CharacterClass<br/><small>enum · 24 dòng</small>"]
-    CharacterCreation["CharacterCreation<br/><small>class · 212 dòng</small>"]
+    CharacterCreation["CharacterCreation<br/><small>class · 164 dòng</small>"]
     CharacterTrait["CharacterTrait<br/><small>enum · 45 dòng</small>"]
     StarterItem["StarterItem<br/><small>enum · 38 dòng</small>"]
   end
@@ -33,7 +33,7 @@ flowchart LR
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
-    CharacterScreen["CharacterScreen<br/><small>class · 306 dòng</small>"]
+    CharacterScreen["CharacterScreen<br/><small>class · 444 dòng</small>"]
     ModTitleScreen["ModTitleScreen<br/><small>class · 491 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
@@ -119,7 +119,7 @@ flowchart LR
     CombatDamage["CombatDamage<br/><small>class · 50 dòng</small>"]
   end
   subgraph pkg_world_entity["world.entity"]
-    GraveKnight["GraveKnight<br/><small>class · 83 dòng</small>"]
+    GraveKnight["GraveKnight<br/><small>class · 85 dòng</small>"]
     TargetDummyEntity["TargetDummyEntity<br/><small>class · 133 dòng</small>"]
   end
   subgraph pkg_world_entity_ai["world.entity.ai"]
@@ -356,7 +356,7 @@ flowchart LR
 |---|---|---|---|---|
 | `CharacterApply` | class | 135 | CharacterCreation, CharacterTrait, DerivedStatHandler, ModAttributesRegistry, StarterItem, Susu609Mod | - |
 | `CharacterClass` | enum | 24 | - | - |
-| `CharacterCreation` | class | 212 | CharacterClass, CharacterTrait, StarterItem | - |
+| `CharacterCreation` | class | 164 | CharacterClass, CharacterTrait, StarterItem | - |
 | `CharacterTrait` | enum | 45 | - | - |
 | `StarterItem` | enum | 38 | - | - |
 
@@ -386,7 +386,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterScreen` | class | 306 | CharacterClass, CharacterCreation, CharacterTrait, ScreenUtil, StarterItem | - |
+| `CharacterScreen` | class | 444 | CharacterClass, CharacterCreation, CharacterTrait, ScreenUtil, StarterItem | - |
 | `ModTitleScreen` | class | 491 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
@@ -511,7 +511,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `GraveKnight` | class | 83 | Charger, DashGoal, DashSettings | - |
+| `GraveKnight` | class | 85 | Charger, DashGoal, DashSettings | - |
 | `TargetDummyEntity` | class | 133 | Susu609Mod | LivingDamageEvent |
 
 ### world.entity.ai
