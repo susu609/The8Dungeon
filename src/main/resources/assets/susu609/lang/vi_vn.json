@@ -44,5 +44,21 @@
   "trait.susu609.unlucky": "Xui xẻo",
   "trait.susu609.unlucky.desc": "LCK -1",
   "trait.susu609.slow": "Chậm chạp",
-  "trait.susu609.slow.desc": "SPD -1"
+  "trait.susu609.slow.desc": "SPD -1",
+  "screen.susu609.character.summary": "Nhân vật",
+  "screen.susu609.character.items_summary": "Trang bị: %s",
+  "screen.susu609.character.traits_summary": "Đặc điểm: +%s / -%s",
+  "screen.susu609.character.none": "Không có",
+  "screen.susu609.character.selected": "Đã chọn",
+  "screen.susu609.character.remove_hint": "Nhấn để bỏ chọn.",
+  "screen.susu609.character.select_hint": "Nhấn để chọn.",
+  "screen.susu609.character.blocked.points": "Không đủ điểm. Cần thêm %s CP.",
+  "screen.susu609.character.blocked.conflict": "Xung đột với %s.",
+  "screen.susu609.character.blocked.positive": "Tối đa %s đặc điểm tích cực.",
+  "screen.susu609.character.blocked.negative": "Tối đa %s đặc điểm tiêu cực.",
+  "screen.susu609.character.blocked.refund": "Tối đa %s CP hoàn lại.",
+  "screen.susu609.character.blocked.invalid": "Lựa chọn không hợp lệ.",
+  "screen.susu609.character.reset_confirm": "Xác nhận đặt lại",
+  "screen.susu609.character.reset_warning": "Nhấn Đặt lại lần nữa để xóa mọi lựa chọn.",
+  "screen.susu609.character.ready": "Sẵn sàng bắt đầu"
 }

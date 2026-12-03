@@ -46,5 +46,21 @@
   "trait.susu609.unlucky": "Unlucky",
   "trait.susu609.unlucky.desc": "LCK -1",
   "trait.susu609.slow": "Slow",
-  "trait.susu609.slow.desc": "SPD -1"
+  "trait.susu609.slow.desc": "SPD -1",
+  "screen.susu609.character.summary": "Character",
+  "screen.susu609.character.items_summary": "Items: %s",
+  "screen.susu609.character.traits_summary": "Traits: +%s / -%s",
+  "screen.susu609.character.none": "None",
+  "screen.susu609.character.selected": "Selected",
+  "screen.susu609.character.remove_hint": "Click to remove.",
+  "screen.susu609.character.select_hint": "Click to select.",
+  "screen.susu609.character.blocked.points": "Not enough points. Need %s more CP.",
+  "screen.susu609.character.blocked.conflict": "Conflicts with %s.",
+  "screen.susu609.character.blocked.positive": "Maximum %s positive traits.",
+  "screen.susu609.character.blocked.negative": "Maximum %s negative traits.",
+  "screen.susu609.character.blocked.refund": "Maximum %s refunded CP.",
+  "screen.susu609.character.blocked.invalid": "Invalid selection.",
+  "screen.susu609.character.reset_confirm": "Confirm reset",
+  "screen.susu609.character.reset_warning": "Click Reset again to clear all choices.",
+  "screen.susu609.character.ready": "Ready to start"
 }

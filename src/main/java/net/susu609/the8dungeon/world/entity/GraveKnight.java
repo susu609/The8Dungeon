@@ -39,7 +39,9 @@ public class GraveKnight extends Zombie implements Charger {
 
     @Override
     public boolean hurt(@NotNull DamageSource src, float amount) {
-        if (isCharging()) { dash.provoke(); return super.hurt(src, amount); }
+        if (level().isClientSide)
+            return super.hurt(src, amount);   // client không có goal nên dash == null
+        if (isCharging() && dash != null) dash.provoke();           // đang gồng thì lao sớm
         return super.hurt(src, amount);
     }
 

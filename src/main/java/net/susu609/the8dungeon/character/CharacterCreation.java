@@ -5,9 +5,17 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class CharacterCreation {
+    public static CharacterCreation fromSelections(CharacterClass characterClass,
+                                                   Set<StarterItem> items,
+                                                   Set<CharacterTrait> traits) {
+        CharacterCreation creation = new CharacterCreation();
+        creation.setSelectedClass(characterClass);
+        creation.selectedItems.addAll(items);
+        creation.selectedTraits.addAll(traits);
+        return creation;
+    }
 
     public static final int BASE_POINTS = 10;
-
     public static final int MAX_POSITIVE_TRAITS = 2;
     public static final int MAX_NEGATIVE_TRAITS = 2;
     public static final int MAX_TRAIT_REFUND = 6;
@@ -19,89 +27,47 @@ public final class CharacterCreation {
         return selectedClass;
     }
 
-    public static CharacterCreation fromSelections(
-            CharacterClass characterClass,
-            Set<StarterItem> items,
-            Set<CharacterTrait> traits
-    ) {
-        CharacterCreation creation = new CharacterCreation();
-
-        creation.setSelectedClass(characterClass);
-        creation.selectedItems.addAll(items);
-        creation.selectedTraits.addAll(traits);
-
-        return creation;
-    }
-
     public boolean isValid() {
-        if (getRemainingPoints() < 0) return false;
-
-        if (getPositiveTraitCount() > MAX_POSITIVE_TRAITS) {
-            return false;
+        if (getRemainingPoints() < 0 || getPositiveTraitCount() > MAX_POSITIVE_TRAITS
+                || getNegativeTraitCount() > MAX_NEGATIVE_TRAITS
+                || getNegativeTraitRefund() > MAX_TRAIT_REFUND) return false;
+        for (CharacterTrait trait : selectedTraits) {
+            if (findConflictingTrait(trait) != null) return false;
         }
-
-        if (getNegativeTraitCount() > MAX_NEGATIVE_TRAITS) {
-            return false;
-        }
-
-        if (getNegativeTraitRefund() > MAX_TRAIT_REFUND) {
-            return false;
-        }
-
-        for (CharacterTrait first : selectedTraits) {
-            for (CharacterTrait second : selectedTraits) {
-                if (first.conflictsWith(second)) {
-                    return false;
-                }
-            }
-        }
-
         return true;
     }
 
     public int getEquipmentCost() {
         int total = 0;
-
-        for (StarterItem item : selectedItems) {
-            total += item.cost;
-        }
-
+        for (StarterItem item : selectedItems) total += item.cost;
         return total;
     }
 
     public int getPositiveTraitCost() {
         int total = 0;
-
-        for (CharacterTrait trait : selectedTraits) {
-            if (trait.isPositive()) {
-                total += trait.cost;
-            }
-        }
-
+        for (CharacterTrait trait : selectedTraits) if (trait.isPositive()) total += trait.cost;
         return total;
     }
 
     public int getNegativeTraitRefund() {
         int total = 0;
-
-        for (CharacterTrait trait : selectedTraits) {
-            if (trait.isNegative()) {
-                total -= trait.cost;
-            }
-        }
-
+        for (CharacterTrait trait : selectedTraits) if (trait.isNegative()) total -= trait.cost;
         return total;
     }
 
     public int getTotalPoints() {
-        return BASE_POINTS
-                + selectedClass.creationBonus
-                + getNegativeTraitRefund();
+        return BASE_POINTS + selectedClass.creationBonus + getNegativeTraitRefund();
     }
 
     public int getSpentPoints() {
-        return getEquipmentCost()
-                + getPositiveTraitCost();
+        return getEquipmentCost() + getPositiveTraitCost();
+    }
+
+    public SelectionBlock getItemSelectionBlock(StarterItem item) {
+        if (item == null) return SelectionBlock.INVALID;
+        if (hasItem(item)) return SelectionBlock.ALREADY_SELECTED;
+        if (getRemainingPoints() < item.cost) return SelectionBlock.NOT_ENOUGH_POINTS;
+        return SelectionBlock.NONE;
     }
 
     public int getRemainingPoints() {
@@ -117,67 +83,62 @@ public final class CharacterCreation {
     }
 
     public boolean canSelectItem(StarterItem item) {
-        return item != null
-                && !hasItem(item)
-                && getRemainingPoints() >= item.cost;
+        return getItemSelectionBlock(item) == SelectionBlock.NONE;
     }
 
     public boolean toggleItem(StarterItem item) {
         if (item == null) return false;
-
-        if (selectedItems.remove(item)) {
-            return true;
-        }
-
-        if (!canSelectItem(item)) return false;
-
-        return selectedItems.add(item);
+        if (selectedItems.remove(item)) return true;
+        return canSelectItem(item) && selectedItems.add(item);
     }
 
     public int getPositiveTraitCount() {
         int count = 0;
-
-        for (CharacterTrait trait : selectedTraits) {
-            if (trait.isPositive()) count++;
-        }
-
+        for (CharacterTrait trait : selectedTraits) if (trait.isPositive()) count++;
         return count;
     }
 
     public int getNegativeTraitCount() {
         int count = 0;
-
-        for (CharacterTrait trait : selectedTraits) {
-            if (trait.isNegative()) count++;
-        }
-
+        for (CharacterTrait trait : selectedTraits) if (trait.isNegative()) count++;
         return count;
     }
 
-    public boolean canSelectTrait(CharacterTrait trait) {
-
-        if (trait == null || selectedTraits.contains(trait)) {
-            return false;
-        }
-
+    public CharacterTrait findConflictingTrait(CharacterTrait trait) {
+        if (trait == null) return null;
         for (CharacterTrait selected : selectedTraits) {
-            if (trait.conflictsWith(selected)) {
-                return false;
-            }
+            if (trait.conflictsWith(selected)) return selected;
         }
+        return null;
+    }
 
+    public SelectionBlock getTraitSelectionBlock(CharacterTrait trait) {
+        if (trait == null) return SelectionBlock.INVALID;
+        if (hasTrait(trait)) return SelectionBlock.ALREADY_SELECTED;
+        if (findConflictingTrait(trait) != null) return SelectionBlock.CONFLICT;
         if (trait.isPositive()) {
-            return getPositiveTraitCount() < MAX_POSITIVE_TRAITS
-                    && getRemainingPoints() >= trait.cost;
+            if (getPositiveTraitCount() >= MAX_POSITIVE_TRAITS)
+                return SelectionBlock.POSITIVE_LIMIT;
+            if (getRemainingPoints() < trait.cost) return SelectionBlock.NOT_ENOUGH_POINTS;
+        } else if (trait.isNegative()) {
+            if (getNegativeTraitCount() >= MAX_NEGATIVE_TRAITS)
+                return SelectionBlock.NEGATIVE_LIMIT;
+            if (getNegativeTraitRefund() - trait.cost > MAX_TRAIT_REFUND)
+                return SelectionBlock.REFUND_LIMIT;
+        } else {
+            return SelectionBlock.INVALID;
         }
+        return SelectionBlock.NONE;
+    }
 
-        if (trait.isNegative()) {
-            return getNegativeTraitCount() < MAX_NEGATIVE_TRAITS
-                    && getNegativeTraitRefund() - trait.cost
-                    <= MAX_TRAIT_REFUND;
-        }
+    public boolean canSelectTrait(CharacterTrait trait) {
+        return getTraitSelectionBlock(trait) == SelectionBlock.NONE;
+    }
 
-        return false;
+    public boolean toggleTrait(CharacterTrait trait) {
+        if (trait == null) return false;
+        if (selectedTraits.remove(trait)) return true;
+        return canSelectTrait(trait) && selectedTraits.add(trait);
     }
 
     public Set<CharacterTrait> getSelectedTraits() {
@@ -187,25 +148,15 @@ public final class CharacterCreation {
     public boolean hasTrait(CharacterTrait trait) {
         return selectedTraits.contains(trait);
     }
-
-    public boolean toggleTrait(CharacterTrait trait) {
-        if (trait == null) return false;
-
-        if (selectedTraits.remove(trait)) {
-            return true;
-        }
-
-        if (!canSelectTrait(trait)) return false;
-
-        return selectedTraits.add(trait);
+    public enum SelectionBlock {
+        NONE, INVALID, ALREADY_SELECTED, NOT_ENOUGH_POINTS,
+        CONFLICT, POSITIVE_LIMIT, NEGATIVE_LIMIT, REFUND_LIMIT
     }
-
     public void reset() {
         selectedClass = CharacterClass.CLASSLESS;
         selectedItems.clear();
         selectedTraits.clear();
     }
-
     public void setSelectedClass(CharacterClass selectedClass) {
         this.selectedClass = Objects.requireNonNull(selectedClass);
     }
