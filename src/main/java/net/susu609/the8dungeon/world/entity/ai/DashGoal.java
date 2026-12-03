@@ -9,7 +9,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
-import java.util.List;
 
 /**
  * Chiêu lao (dash) dùng chung cho mọi quái biết "gồng" (Charger).
@@ -136,11 +135,15 @@ public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
      * Gây sát thương cho ai bị quái đâm trúng trong lúc LAO.
      */
     private void hitAround() {
-        AABB box = mob.getBoundingBox().inflate(0.3);                       // hộp quanh boss, rộng thêm 0.3
-        List<LivingEntity> hits = mob.level().getEntitiesOfClass(LivingEntity.class, box, other -> other != mob);             // ai nằm trong hộp, trừ chính boss
-        for (LivingEntity hit : hits) {
-            boolean landed = hit.hurt(mob.damageSources().mobAttack(mob), s.damage());
-            if (landed) hit.knockback(1.2, -dir.x, -dir.z);
+        AABB box = mob.getBoundingBox().inflate(0.3);
+        for (LivingEntity hit : mob.level()
+                .getEntitiesOfClass(LivingEntity.class, box, other -> other != mob)) {
+            if (hit.hurt(mob.damageSources().mobAttack(mob), s.damage())) {
+                hit.knockback(1.2, -dir.x, -dir.z);
+                mob.onDashHit();
+                t = s.aim() + s.lock() + s.dash();
+                return;   // thoát vòng lặp, tránh gọi lại khi trúng nhiều mục tiêu
+            }
         }
     }
 
