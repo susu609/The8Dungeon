@@ -2,13 +2,15 @@ package net.susu609.the8dungeon.client.gui.widget.character;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.susu609.the8dungeon.Susu609Mod;
 
 /**
  * Pixel-art panel texture with fixed one-pixel bevels at every GUI scale.
  */
 public final class CharacterTheme {
     private static final ResourceLocation PANEL =
-            new ResourceLocation("susu609", "textures/gui/character/panel.png");
+            ResourceLocation.fromNamespaceAndPath(Susu609Mod.MODID,
+                    "textures/gui/character/panel.png");
 
     private CharacterTheme() {
     }

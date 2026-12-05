@@ -22,7 +22,8 @@ public final class CharacterPreview {
 
     public CharacterPreview(Minecraft minecraft) {
         // Use the default skin and matching regular player geometry; no network or level.
-        skin = new ResourceLocation("minecraft", "textures/entity/player/wide/steve.png");
+        skin = ResourceLocation.fromNamespaceAndPath("minecraft",
+                "textures/entity/player/wide/steve.png");
         model = new PlayerModel<>(minecraft.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
         model.young = false;
     }
