@@ -8,7 +8,8 @@
     "ModAttributeMap",
     "ModBlockBehaviour",
     "ModMob",
-    "ModPlayer"
+    "ModPlayer",
+    "ModEnderMan"
   ],
   "client": [],
   "injectors": {
