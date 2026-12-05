@@ -1,0 +1,79 @@
+{
+  "id": "harvest",
+  "generator": "rune-forge-0.7.3 (java port)",
+  "semanticOrigin": {
+    "effect": "heal",
+    "mode": "kill",
+    "id": "harvest"
+  },
+  "params": {
+    "amount": 2.0
+  },
+  "roundDown": false,
+  "size": 64,
+  "corePixelScale": 4,
+  "haloPixelScale": 1,
+  "segments": 6,
+  "radius": 25,
+  "thickness": 4,
+  "sharpness": 50,
+  "curvature": 20,
+  "fragmentation": 20,
+  "coreClearance": 1,
+  "rotation": 0,
+  "opacity": 0.5,
+  "detail": true,
+  "haloColor": "#9993a5",
+  "coreColor": "#f2ce78",
+  "fragment": 40,
+  "gap": -1,
+  "refine": "balanced",
+  "category": "recovery",
+  "archetype": "cross",
+  "layout": "horizontal",
+  "trigger": "kill",
+  "condition": "none",
+  "target": "none",
+  "behavior": "none",
+  "coreStyle": "HT",
+  "seed": "the8dungeon-harvest",
+  "variant": 1,
+  "transforms": [
+    {
+      "r": 2,
+      "m": false,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "r": 3,
+      "m": false,
+      "x": 0,
+      "y": -1
+    },
+    {
+      "r": 3,
+      "m": false,
+      "x": 0,
+      "y": 1
+    }
+  ],
+  "appliedMarks": [
+    "kill"
+  ],
+  "skippedMarks": [],
+  "quality": {
+    "score": 96,
+    "density": 39,
+    "blocks": 0,
+    "retained": 100,
+    "distinct": 5,
+    "components": 3,
+    "w": 7,
+    "h": 8
+  },
+  "clippedPixels": 0,
+  "halo": "susu609:item/rune/halo/recovery",
+  "core": "susu609:item/rune/harvest_core",
+  "model": "susu609:item/rune/harvest"
+}

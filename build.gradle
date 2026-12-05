@@ -26,6 +26,13 @@ legacyForge {
             server()
         }
 
+        data {
+            data()
+            programArguments.addAll('--mod', 'susu609', '--all',
+                    '--output', file('src/generated/resources').absolutePath,
+                    '--existing', file('src/main/resources').absolutePath)
+        }
+
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.DEBUG
@@ -38,6 +45,9 @@ legacyForge {
         }
     }
 }
+
+// Resource do runData sinh ra được đóng vào jar cùng resource thường.
+sourceSets.main.resources.srcDir 'src/generated/resources'
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation

@@ -1,0 +1,68 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "susu609:item/rune/halo/offense"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "susu609:rune": 1
+      },
+      "model": "susu609:item/rune/might"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 2
+      },
+      "model": "susu609:item/rune/finesse"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 3
+      },
+      "model": "susu609:item/rune/vitality"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 4
+      },
+      "model": "susu609:item/rune/wisdom"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 5
+      },
+      "model": "susu609:item/rune/celerity"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 6
+      },
+      "model": "susu609:item/rune/soul"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 7
+      },
+      "model": "susu609:item/rune/fortune"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 8
+      },
+      "model": "susu609:item/rune/last_stand"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 9
+      },
+      "model": "susu609:item/rune/harvest"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 10
+      },
+      "model": "susu609:item/rune/momentum"
+    }
+  ]
+}

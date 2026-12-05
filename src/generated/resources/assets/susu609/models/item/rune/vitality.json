@@ -1,0 +1,7 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "susu609:item/rune/halo/defense",
+    "layer1": "susu609:item/rune/vitality_core"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "id": "wisdom",
+  "generator": "rune-forge-0.7.3 (java port)",
+  "semanticOrigin": {
+    "effect": "int",
+    "mode": "boost",
+    "id": "wisdom"
+  },
+  "params": {
+    "flat": 1.0,
+    "percent": 0.2
+  },
+  "roundDown": true,
+  "size": 64,
+  "corePixelScale": 4,
+  "haloPixelScale": 1,
+  "segments": 6,
+  "radius": 25,
+  "thickness": 4,
+  "sharpness": 50,
+  "curvature": 20,
+  "fragmentation": 20,
+  "coreClearance": 1,
+  "rotation": 0,
+  "opacity": 0.5,
+  "detail": true,
+  "haloColor": "#9993a5",
+  "coreColor": "#f2ce78",
+  "fragment": 40,
+  "gap": -1,
+  "refine": "balanced",
+  "category": "utility",
+  "archetype": "crest",
+  "layout": "vertical",
+  "trigger": "none",
+  "condition": "none",
+  "target": "none",
+  "behavior": "none",
+  "coreStyle": "WI",
+  "seed": "the8dungeon-wisdom",
+  "variant": 5,
+  "transforms": [
+    {
+      "r": 2,
+      "m": false,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "r": 3,
+      "m": true,
+      "x": 0,
+      "y": -1
+    },
+    {
+      "r": 0,
+      "m": true,
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "appliedMarks": [],
+  "skippedMarks": [],
+  "quality": {
+    "score": 98,
+    "density": 37,
+    "blocks": 0,
+    "retained": 100,
+    "distinct": 4,
+    "components": 3,
+    "w": 7,
+    "h": 10
+  },
+  "clippedPixels": 0,
+  "halo": "susu609:item/rune/halo/utility",
+  "core": "susu609:item/rune/wisdom_core",
+  "model": "susu609:item/rune/wisdom"
+}

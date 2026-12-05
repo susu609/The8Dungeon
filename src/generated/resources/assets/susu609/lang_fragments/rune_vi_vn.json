@@ -1,0 +1,22 @@
+{
+  "rune.susu609.might": "Might",
+  "rune.susu609.might.tooltip": "+1 STR, +20% STR",
+  "rune.susu609.finesse": "Finesse",
+  "rune.susu609.finesse.tooltip": "+1 DEX, +20% DEX",
+  "rune.susu609.vitality": "Vitality",
+  "rune.susu609.vitality.tooltip": "+1 CON, +20% CON",
+  "rune.susu609.wisdom": "Wisdom",
+  "rune.susu609.wisdom.tooltip": "+1 INT, +20% INT",
+  "rune.susu609.celerity": "Celerity",
+  "rune.susu609.celerity.tooltip": "+1 SPD, +20% SPD",
+  "rune.susu609.soul": "Soul",
+  "rune.susu609.soul.tooltip": "+1 CHA, +20% CHA",
+  "rune.susu609.fortune": "Fortune",
+  "rune.susu609.fortune.tooltip": "+1 LCK, +20% LCK",
+  "rune.susu609.last_stand": "Last Stand",
+  "rune.susu609.last_stand.tooltip": "-15% sát thương nhận vào khi máu dưới 25%",
+  "rune.susu609.harvest": "Harvest",
+  "rune.susu609.harvest.tooltip": "hồi 2 máu khi hạ quái",
+  "rune.susu609.momentum": "Momentum",
+  "rune.susu609.momentum.tooltip": "+5% sát thương khi đánh trúng, cộng dồn tối đa 5"
+}

@@ -22,6 +22,13 @@ public final class ModItemsRegistry {
             () -> new StandingAndWallBlockItem(ModBlocksRegistry.TORCH_OFF.get(),
                     ModBlocksRegistry.WALL_TORCH_OFF.get(), new Item.Properties(), Direction.DOWN));
 
+    // Một item cho mọi Rune; Rune cụ thể nằm
+    // trong NBT (xem RuneItem).
+    public static final RegistryObject<Item>
+            RUNE = ITEMS.register("rune",
+            () -> new net.susu609.the8dungeon.world.item.RuneItem(
+                    new Item.Properties()));
+
     private ModItemsRegistry() {}
 
     /** Gọi một lần trong constructor của mod, với mod event bus. */

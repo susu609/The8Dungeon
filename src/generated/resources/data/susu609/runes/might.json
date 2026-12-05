@@ -1,0 +1,78 @@
+{
+  "id": "might",
+  "generator": "rune-forge-0.7.3 (java port)",
+  "semanticOrigin": {
+    "effect": "str",
+    "mode": "boost",
+    "id": "might"
+  },
+  "params": {
+    "flat": 1.0,
+    "percent": 0.2
+  },
+  "roundDown": true,
+  "size": 64,
+  "corePixelScale": 4,
+  "haloPixelScale": 1,
+  "segments": 6,
+  "radius": 25,
+  "thickness": 4,
+  "sharpness": 50,
+  "curvature": 20,
+  "fragmentation": 20,
+  "coreClearance": 1,
+  "rotation": 0,
+  "opacity": 0.5,
+  "detail": true,
+  "haloColor": "#9993a5",
+  "coreColor": "#f2ce78",
+  "fragment": 40,
+  "gap": -1,
+  "refine": "balanced",
+  "category": "offense",
+  "archetype": "crest",
+  "layout": "vertical",
+  "trigger": "none",
+  "condition": "none",
+  "target": "none",
+  "behavior": "none",
+  "coreStyle": "ST",
+  "seed": "the8dungeon-might",
+  "variant": 1,
+  "transforms": [
+    {
+      "r": 2,
+      "m": false,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "r": 0,
+      "m": false,
+      "x": 0,
+      "y": 1
+    },
+    {
+      "r": 0,
+      "m": true,
+      "x": 0,
+      "y": -1
+    }
+  ],
+  "appliedMarks": [],
+  "skippedMarks": [],
+  "quality": {
+    "score": 98,
+    "density": 39,
+    "blocks": 0,
+    "retained": 100,
+    "distinct": 4,
+    "components": 3,
+    "w": 6,
+    "h": 9
+  },
+  "clippedPixels": 0,
+  "halo": "susu609:item/rune/halo/offense",
+  "core": "susu609:item/rune/might_core",
+  "model": "susu609:item/rune/might"
+}

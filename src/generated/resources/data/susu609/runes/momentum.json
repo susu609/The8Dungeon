@@ -1,0 +1,81 @@
+{
+  "id": "momentum",
+  "generator": "rune-forge-0.7.3 (java port)",
+  "semanticOrigin": {
+    "effect": "damage",
+    "mode": "stacking",
+    "id": "momentum"
+  },
+  "params": {
+    "max": 5.0,
+    "percent": 0.05
+  },
+  "roundDown": false,
+  "size": 64,
+  "corePixelScale": 4,
+  "haloPixelScale": 1,
+  "segments": 6,
+  "radius": 25,
+  "thickness": 4,
+  "sharpness": 50,
+  "curvature": 20,
+  "fragmentation": 20,
+  "coreClearance": 1,
+  "rotation": 0,
+  "opacity": 0.5,
+  "detail": true,
+  "haloColor": "#9993a5",
+  "coreColor": "#f2ce78",
+  "fragment": 40,
+  "gap": -1,
+  "refine": "balanced",
+  "category": "offense",
+  "archetype": "totem",
+  "layout": "vertical",
+  "trigger": "hit",
+  "condition": "none",
+  "target": "none",
+  "behavior": "stacking",
+  "coreStyle": "MR",
+  "seed": "the8dungeon-momentum",
+  "variant": 4,
+  "transforms": [
+    {
+      "r": 2,
+      "m": false,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "r": 3,
+      "m": false,
+      "x": 0,
+      "y": 1
+    },
+    {
+      "r": 3,
+      "m": true,
+      "x": 0,
+      "y": -1
+    }
+  ],
+  "appliedMarks": [
+    "hit",
+    "stacking"
+  ],
+  "skippedMarks": [],
+  "quality": {
+    "score": 96,
+    "density": 43,
+    "blocks": 0,
+    "retained": 100,
+    "distinct": 7,
+    "components": 2,
+    "w": 7,
+    "h": 10
+  },
+  "clippedPixels": 0,
+  "halo": "susu609:item/rune/halo/offense",
+  "core": "susu609:item/rune/momentum_core",
+  "model": "susu609:item/rune/momentum"
+}
