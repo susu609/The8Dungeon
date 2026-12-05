@@ -5,12 +5,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.level.Level;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.susu609.the8dungeon.rune.PlayerRunes;
@@ -22,14 +20,15 @@ import java.util.UUID;
 /**
  * Bệ đỡ giữ id Rune (nguồn thật).
  * ItemDisplay phía trên chỉ để nhìn.
- * Chuột phải vào bệ -> Rune vào danh sách
- * Rune của người chơi, Display biến mất.
+ * Chuột TRÁI vào Rune (hitbox là một
+ * Interaction entity vô hình) -> Rune vào
+ * danh sách của người chơi.
  */
 public class PedestalEntity extends PropEntity {
     public static final String DISPLAY_TAG =
             "susu609_rune_display";
     private String runeId = "";
-    private UUID displayId;
+    private UUID displayId, hitboxId;
 
     public PedestalEntity(EntityType<? extends PropEntity> type, Level level) {
         super(type, level);
@@ -44,8 +43,7 @@ public class PedestalEntity extends PropEntity {
                           String id) {
         this.runeId = id;
         Display.ItemDisplay d =
-                EntityType.ITEM_DISPLAY.create(
-                        level);
+                EntityType.ITEM_DISPLAY.create(level);
         if (d == null) return;
         // Setter của Display là private
         // trong 1.20.1 -> nạp qua NBT, đúng
@@ -57,60 +55,88 @@ public class PedestalEntity extends PropEntity {
                 .save(new CompoundTag()));
         tag.putString("billboard", "vertical");
         tag.putString("item_display", "fixed");
+        CompoundTag light =
+                new CompoundTag();
+        // sáng trong đêm: bỏ qua ánh sáng
+        // môi trường
+        light.putInt("sky", 15);
+        light.putInt("block", 15);
+        tag.put("brightness", light);
         d.load(tag);
         d.setPos(getX(),
-                getY() + getBbHeight() + 0.55,
-                getZ());
+                getY() + getBbHeight() + 0.55
+                , getZ());
         d.addTag(DISPLAY_TAG);
         level.addFreshEntity(d);
         this.displayId = d.getUUID();
+
+        // Display không có hitbox -> thêm
+        // Interaction vô hình cùng chỗ để
+        // bắt chuột trái.
+        Interaction hit =
+                EntityType.INTERACTION.create(
+                        level);
+        if (hit == null) return;
+        CompoundTag h = hit.saveWithoutId(
+                new CompoundTag());
+        h.putFloat("width", 0.7F);
+        h.putFloat("height", 0.8F);
+        hit.load(h);
+        hit.setPos(getX(),
+                getY() + getBbHeight() + 0.15,
+                getZ());
+        hit.addTag(DISPLAY_TAG);
+        level.addFreshEntity(hit);
+        this.hitboxId = hit.getUUID();
     }
 
-    @Override
-    public InteractionResult interact(
-            Player player,
-            InteractionHand hand) {
-        if (runeId.isEmpty() || hand !=
-                InteractionHand.MAIN_HAND)
-            return InteractionResult.PASS;
-        if (player instanceof ServerPlayer sp &&
-                level() instanceof ServerLevel sl) {
-            if (RuneRegistry.get(runeId) !=
-                    null)
-                PlayerRunes.add(sp, runeId);
-            if (displayId != null) {
-                Entity d =
-                        sl.getEntity(displayId);
-                if (d != null) d.discard();
-            }
-            runeId = "";
-            displayId = null;
-            sl.playSound(null, blockPosition(),
-                    SoundEvents.AMETHYST_BLOCK_CHIME,
-                    SoundSource.PLAYERS, 1F,
-                    1.2F);
+    /**
+     * Gọi khi người chơi đánh (chuột trái)
+     * vào Interaction của bệ này.
+     */
+    public void takeRune(ServerPlayer player) {
+        if (runeId.isEmpty() ||
+                !(level() instanceof ServerLevel sl))
+            return;
+        if (RuneRegistry.get(runeId) != null)
+            PlayerRunes.add(player, runeId);
+        for (UUID id : new UUID[]{displayId,
+                hitboxId}) {
+            Entity e = id == null ? null :
+                    sl.getEntity(id);
+            if (e != null) e.discard();
         }
-        return InteractionResult.sidedSuccess(
-                level().isClientSide);
+        runeId = "";
+        displayId = hitboxId = null;
+        sl.playSound(null, blockPosition(),
+                SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.PLAYERS, 1F, 1.2F);
+    }
+
+    public boolean ownsHitbox(UUID id) {
+        return id.equals(hitboxId);
     }
 
     @Override
-    protected void addAdditionalSaveData(
-            CompoundTag tag) {
+    protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Rune", runeId);
         if (displayId != null)
             tag.putUUID("RuneDisplay",
                     displayId);
+        if (hitboxId != null)
+            tag.putUUID("RuneHitbox", hitboxId);
     }
 
     @Override
-    protected void readAdditionalSaveData(
-            CompoundTag tag) {
+    protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         runeId = tag.getString("Rune");
         displayId = tag.hasUUID("RuneDisplay") ?
                 tag.getUUID("RuneDisplay") :
+                null;
+        hitboxId = tag.hasUUID("RuneHitbox") ?
+                tag.getUUID("RuneHitbox") :
                 null;
     }
 }

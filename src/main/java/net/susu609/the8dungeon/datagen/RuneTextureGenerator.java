@@ -211,6 +211,32 @@ public final class RuneTextureGenerator {
                             {.15, -.58}}}
     );
 
+    // ===== Tiện ích lưới 16x16 =====
+    private static int key(int x, int y) {
+        return y * N + x;
+    }
+
+    private static int kx(int k) {
+        return k % N;
+    }
+
+    private static int ky(int k) {
+        return k / N;
+    }
+
+    private static boolean valid(int x, int y) {
+        return x >= 0 && y >= 0 && x < N &&
+                y < N;
+    }
+
+    /**
+     * Math.round của JS: làm tròn nửa lên
+     * phía +vô cùng.
+     */
+    private static long jsRound(double v) {
+        return (long) Math.floor(v + 0.5);
+    }
+
     private static Bounds bounds(
             Collection<Integer> s) {
         if (s.isEmpty())
@@ -223,57 +249,9 @@ public final class RuneTextureGenerator {
             l = Math.min(l, kx(k));
             r = Math.max(r, kx(k));
             t = Math.min(t, ky(k));
-            b = Math.max(b, ky(k)); }
+            b = Math.max(b, ky(k));
+        }
         return new Bounds(l, r, t, b);
-    }
-
-    private static List<Integer> neighbors(int k) {
-        int x = kx(k), y = ky(k);
-        List<Integer> out = new ArrayList<>(4);
-        if (valid(x - 1, y))
-            out.add(key(x - 1, y));
-        if (valid(x + 1, y))
-            out.add(key(x + 1, y));
-        if (valid(x, y - 1))
-            out.add(key(x, y - 1));
-        if (valid(x, y + 1)) out.add(key(x,
-                y + 1));
-        return out;
-    }
-
-    private static List<Integer> components(
-            Set<Integer> s) {
-        LinkedHashSet<Integer> left =
-                new LinkedHashSet<>(s);
-        List<Integer> sizes = new ArrayList<>();
-        while (!left.isEmpty()) {
-            int k = left.iterator().next();
-            left.remove(k);
-            List<Integer> q = new ArrayList<>();
-            q.add(k);
-            for (int i = 0; i < q.size(); i++)
-                for (int n : neighbors(
-                        q.get(i)))
-                    if (left.remove(n)) q.add(n);
-            sizes.add(q.size());
-        }
-        return sizes;
-    }
-
-    private static List<int[]> squares(Set<Integer> s) {
-        List<int[]> a = new ArrayList<>();
-        for (int y = 0; y < 15; y++)
-            for (int x = 0; x < 15; x++) {
-                int[] q = {key(x, y),
-                        key(x + 1, y),
-                        key(x, y + 1),
-                        key(x + 1, y + 1)};
-                if (s.contains(q[0]) &&
-                        s.contains(q[1]) &&
-                        s.contains(q[2]) &&
-                        s.contains(q[3])) a.add(q);
-        }
-        return a;
     }
 
     // ===== rng(): FNV-style + xorshift
@@ -284,10 +262,33 @@ public final class RuneTextureGenerator {
                 (h[0] ^ Character.toString(cp).charAt(0)) * 16777619);
         return () -> {
             h[0] ^= h[0] << 13;
-            h[0] ^= h[0] >>> 17;
-            h[0] ^= h[0] << 5;
+            h[0] ^= h[0] >>> 17; h[0] ^= h[0] << 5;
             return (h[0] & 0xFFFFFFFFL) / 4294967296.0;
         };
+    }
+
+    // ===== glyph(): lật ngang trước, rồi
+    // xoay 90° r lần =====
+    private static int[][] glyph(char c,
+                                 Transform t) {
+        String[] rows = GLYPHS.get(c);
+        int[][] a =
+                new int[rows.length][rows[0].length()];
+        for (int y = 0; y < a.length; y++)
+            for (int x = 0; x < a[0].length;
+                 x++)
+                a[y][x] = rows[y].charAt(t.m() ?
+                        a[0].length - 1 - x :
+                        x) - '0';
+        for (int n = 0; n < t.r(); n++) {
+            int h = a.length, w = a[0].length;
+            int[][] b = new int[w][h];
+            for (int j = 0; j < w; j++)
+                for (int i = 0; i < h; i++)
+                    b[j][i] = a[h - 1 - i][j];
+            a = b;
+        }
+        return a;
     }
 
     // ===== compose() =====
@@ -360,9 +361,8 @@ public final class RuneTextureGenerator {
                     y = cy - h / 2;
                 }
                 default -> {
-                    x = cx - w / 2 + side;
-                    y = b.t - h - GAP;
-                }
+                    x = cx - w / 2 + side; y
+                            = b.t - h - GAP; }
             }
             x += ts.get(i).x(); y += ts.get(i).y();
             List<int[]> pts = new ArrayList<>();
@@ -433,6 +433,354 @@ public final class RuneTextureGenerator {
                 clipped[0]);
     }
 
+    private static void add(Set<Integer> s,
+                            Map<Integer,
+                                    Integer> origin,
+                            int[] clipped,
+                            int x, int y,
+                            int bit) {
+        if (!valid(x, y)) {
+            clipped[0]++;
+            return;
+        }
+        int k = key(x, y);
+        s.add(k);
+        origin.merge(k, bit, (p, q) -> p | q);
+    }
+
+    private static double rank(int[] p,
+                               List<int[]> chosen,
+                               Set<Integer> first,
+                               Set<Integer> s) {
+        return minDist(p, chosen) * 3 +
+                dist(p, first) * .65 +
+                (s.contains(key(p[0], p[1])) ?
+                        2 : 0);
+    }
+
+    // ===== carve(): gọt khối 2x2 (balanced)
+    // =====
+    private static LinkedHashSet<Integer> carve(
+            Composed v, Marked m) {
+        LinkedHashSet<Integer> s =
+                new LinkedHashSet<>(m.s());
+        double ratio = switch (REFINE) {
+            case "none" -> 0;
+            case "strong" -> .18; default -> .10; };
+        if (ratio == 0) return s;
+        int limit = (int) Math.max(1,
+                Math.floor(s.size() * ratio));
+        for (int i = 0; i < limit; i++) {
+            List<int[]> sq = squares(s);
+            int old = sq.size();
+            if (old == 0) break;
+            int cc = components(s).size();
+            Integer best = null;
+            int score = 0;
+            LinkedHashSet<Integer> cand =
+                    new LinkedHashSet<>();
+            for (int[] q : sq) for (int k :
+                    q) cand.add(k);
+            for (int k : cand) {
+                if (m.protectedMarks()
+                        .contains(k) ||
+                        v.origin()
+                                .getOrDefault(k,
+                                        0) == 1)
+                    continue;
+                LinkedHashSet<Integer> trial =
+                        new LinkedHashSet<>(s);
+                trial.remove(k);
+                if (components(trial).size() >
+                        cc) continue;
+                int gain =
+                        old - squares(trial).size();
+                if (gain > score) { best = k; score = gain; }
+            }
+            if (best == null) break;
+            s.remove(best);
+        }
+        return s;
+    }
+
+    // ===== evaluate(): công thức chấm điểm
+    // của HTML =====
+    private static Quality evaluate(
+            LinkedHashSet<Integer> s,
+            Composed v, Marked m) {
+        Bounds b = bounds(s);
+        int w = b.r - b.l + 1, h =
+                b.b - b.t + 1;
+        double d =
+                s.size() / (double) (w * h),
+                ax = 0,
+                ay = 0;
+        int n = s.size();
+        for (int k : s) {
+            ax = ax + kx(k) / (double) n; ay
+                    = ay + ky(k) / (double) n; }
+        List<Integer> cc = components(s);
+        long isolated =
+                cc.stream().filter(q -> q == 1)
+                        .count();
+        int primary = 0, primaryKept = 0,
+                distinct = 0;
+        for (Map.Entry<Integer, Integer> e :
+                v.origin().entrySet()) {
+            int bits = e.getValue();
+            if ((bits & 1) != 0) {
+                primary++;
+                if (s.contains(e.getKey()))
+                    primaryKept++;
+            }
+            if ((bits & 6) != 0 &&
+                    s.contains(e.getKey()) &&
+                    (bits & 1) == 0) distinct++;
+        }
+        double retained = primaryKept /
+                (double) Math.max(1, primary);
+        double balance = Math.max(0, 1 -
+                (Math.abs(ax - 7.5) +
+                        Math.abs(ay - 7.5)) /
+                        6);
+        double shape = Math.max(0, 1 -
+                (Math.max(0, w - 10) +
+                        Math.max(0, h - 11)) /
+                        7.0);
+        double space = Math.max(0,
+                1 - Math.abs(d - .37) * 2.5);
+        double marks = m.applied().size() /
+                (double) Math.max(1,
+                        m.applied().size() + m.skipped().size());
+        if (m.applied().isEmpty() && m.skipped().isEmpty()) marks = 1;
+        int blocks = squares(s).size();
+        double score =
+                30 * shape + 20 * balance +
+                        20 * space +
+                        15 * retained +
+                        10 * marks + 5 *
+                        Math.min(1,
+                                distinct / 4.0)
+                        - Math.min(18,
+                        blocks * 2 +
+                                isolated * 1.3 +
+                                Math.max(0,
+                                        cc.size() -
+                                                4) *
+                                        2);
+        return new Quality((int) jsRound(
+                Math.max(0,
+                        Math.min(100, score))),
+                (int) jsRound(d * 100), blocks,
+                (int) jsRound(retained * 100),
+                distinct, cc.size(), w, h);
+    }
+
+    private static boolean inside(double x,
+                                  double y,
+                                  double[][] p) {
+        boolean b = false;
+        for (int i = 0, j = p.length - 1;
+             i < p.length; j = i++)
+            if ((p[i][1] > y) !=
+                    (p[j][1] > y) && x <
+                    (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) b = !b;
+        return b;
+    }
+
+    private static List<Integer> neighbors(int k) {
+        int x = kx(k), y = ky(k);
+        List<Integer> out = new ArrayList<>(4);
+        if (valid(x - 1, y))
+            out.add(key(x - 1, y));
+        if (valid(x + 1, y))
+            out.add(key(x + 1, y));
+        if (valid(x, y - 1))
+            out.add(key(x, y - 1));
+        if (valid(x, y + 1)) out.add(key(x,
+                y + 1));
+        return out;
+    }
+
+    private static List<Integer> components(
+            Set<Integer> s) {
+        LinkedHashSet<Integer> left =
+                new LinkedHashSet<>(s);
+        List<Integer> sizes = new ArrayList<>();
+        while (!left.isEmpty()) {
+            int k = left.iterator().next();
+            left.remove(k);
+            List<Integer> q = new ArrayList<>();
+            q.add(k);
+            for (int i = 0; i < q.size(); i++)
+                for (int n : neighbors(
+                        q.get(i)))
+                    if (left.remove(n)) q.add(n);
+            sizes.add(q.size());
+        }
+        return sizes;
+    }
+
+    private static List<int[]> squares(Set<Integer> s) {
+        List<int[]> a = new ArrayList<>();
+        for (int y = 0; y < 15; y++)
+            for (int x = 0; x < 15; x++) {
+                int[] q = {key(x, y),
+                        key(x + 1, y),
+                        key(x, y + 1),
+                        key(x + 1, y + 1)};
+                if (s.contains(q[0]) &&
+                        s.contains(q[1]) &&
+                        s.contains(q[2]) &&
+                        s.contains(q[3])) a.add(q);
+        }
+        return a;
+    }
+
+    private static Set<Integer> aura(Halo mode, Set<Integer> core) {
+        Set<Integer> s = new LinkedHashSet<>();
+        double step = 2 * Math.PI / SEGMENTS;
+        boolean[] blocked =
+                new boolean[SIZE * SIZE];
+        List<double[][]> shape =
+                new ArrayList<>();
+        for (double[][] p :
+                POLYS.get(mode)) shape.add(sharpenPolygon(p));
+        for (int k : core) {
+            int x = kx(k), y = ky(k);
+            for (int j = y * 4 - CLEARANCE;
+                 j < y * 4 + 4 + CLEARANCE; j++)
+                for (int i = x * 4 - CLEARANCE;
+                     i < x * 4 + 4 + CLEARANCE;
+                     i++)
+                    if (i >= 0 && j >= 0 &&
+                            i < SIZE && j <
+                            SIZE)
+                        blocked[j * SIZE + i] =
+                                true;
+        }
+        for (int y = 0; y < SIZE; y++)
+            for (int x = 0; x < SIZE; x++) {
+                if (blocked[y * SIZE + x])
+                    continue;
+                double dx = x + .5 - 32, dy =
+                        y + .5 - 32, a =
+                        Math.atan2(dx, -dy) -
+                                ROTATION *
+                                        Math.PI /
+                                        180;
+                long index = jsRound(a / step);
+                int sector =
+                        Math.floorMod(
+                                index,
+                                SEGMENTS);
+                double z = a - index * step, d =
+                        Math.hypot(dx, dy);
+                // Chỉ Curse có lệch cố định.
+                double offset =
+                        mode == Halo.CURSE ?
+                                new double[]{0,
+                                        .12,
+                                        -.16,
+                                        .08,
+                                        -.1}[
+                                        sector %
+                                                5] :
+                                0;
+                double radial =
+                        mode == Halo.CURSE ?
+                                new double[]{0,
+                                        .65,
+                                        -.75,
+                                        .36,
+                                        -.45}[
+                                        sector %
+                                                5] :
+                                0;
+                double u = z / (step * .49 *
+                        (1 - FRAGMENTATION /
+                                100.0)) +
+                        offset;
+                double v =
+                        (d - RADIUS - radial +
+                                CURVATURE *
+                                        .035 *
+                                        u * u) /
+                                THICKNESS;
+                if (Math.abs(u) > 1.1) continue;
+                boolean hit = DETAIL &&
+                        Math.abs(u) < .11 &&
+                        v > 1.12 && v < 1.43;
+                for (double[][] p : shape)
+                    if (hit ||
+                            inside(u, v, p)) {
+                        hit = true;
+                        break;
+                    }
+                if (hit) s.add(y * SIZE + x);
+            }
+        return s;
+    }
+
+    // ===== draw(): Halo 1x1 alpha 0.5
+    // trước, Core 4x4 đè lên, không khử răng
+    // cưa =====
+    public static Layers draw(Result r) {
+        BufferedImage core =
+                new BufferedImage(SIZE, SIZE,
+                        BufferedImage.TYPE_INT_ARGB);
+        BufferedImage aura =
+                new BufferedImage(SIZE, SIZE,
+                        BufferedImage.TYPE_INT_ARGB);
+        BufferedImage all =
+                new BufferedImage(SIZE, SIZE,
+                        BufferedImage.TYPE_INT_ARGB);
+        int haloArgb =
+                (int) jsRound(OPACITY * 255) <<
+                        24 | HALO_COLOR;
+        for (int k : r.aura()) {
+            aura.setRGB(k % SIZE, k / SIZE,
+                    haloArgb); all.setRGB(k % SIZE, k / SIZE,
+                    haloArgb);
+        }
+        for (int k : r.core())
+            for (int j = 0; j < SCALE; j++)
+                for (int i = 0; i < SCALE;
+                     i++) {
+                    int x = kx(k) * SCALE + i,
+                            y = ky(k) * SCALE +
+                                    j;
+                    core.setRGB(x, y,
+                            0xFF000000 |
+                                    CORE_COLOR); all.setRGB(x, y, 0xFF000000 | CORE_COLOR);
+            }
+        return new Layers(core, aura, all);
+    }
+
+    /**
+     * Lớp nền Halo dùng chung cho cả nhóm:
+     * tính với Core rỗng (mất khe
+     * coreClearance 1px, người dùng đã chấp
+     * nhận).
+     */
+    public static BufferedImage drawSharedHalo(
+            Halo halo) {
+        BufferedImage img =
+                new BufferedImage(SIZE, SIZE,
+                        BufferedImage.TYPE_INT_ARGB);
+        int argb =
+                (int) jsRound(OPACITY * 255) <<
+                        24 | HALO_COLOR;
+        for (int k :
+                aura(halo, Set.of())) img.setRGB(k % SIZE, k / SIZE, argb);
+        return img;
+    }
+
+    // ===== Kiểu dữ liệu =====
+    public record Transform(int r, boolean m,
+                            int x, int y) {
+    }
+
     private static int dist(int[] p,
                             Set<Integer> first) {
         int min = Integer.MAX_VALUE;
@@ -452,30 +800,13 @@ public final class RuneTextureGenerator {
         return min;
     }
 
-    // ===== Tiện ích lưới 16x16 =====
-    private static int key(int x, int y) {
-        return y * N + x;
-    }
-
-    private static int kx(int k) {
-        return k % N;
-    }
-
-    private static int ky(int k) {
-        return k / N;
-    }
-
-    private static boolean valid(int x, int y) {
-        return x >= 0 && y >= 0 && x < N &&
-                y < N;
-    }
-
-    /**
-     * Math.round của JS: làm tròn nửa lên
-     * phía +vô cùng.
-     */
-    private static long jsRound(double v) {
-        return (long) Math.floor(v + 0.5);
+    public record Quality(int score,
+                          int density,
+                          int blocks,
+                          int retained,
+                          int distinct,
+                          int components, int w,
+                          int h) {
     }
 
     // ===== transformMarks(): trigger ->
@@ -647,124 +978,31 @@ public final class RuneTextureGenerator {
                 removed, applied, skipped);
     }
 
-    // ===== carve(): gọt khối 2x2 (balanced)
-    // =====
-    private static LinkedHashSet<Integer> carve(
-            Composed v, Marked m) {
-        LinkedHashSet<Integer> s =
-                new LinkedHashSet<>(m.s());
-        double ratio = switch (REFINE) {
-            case "none" -> 0;
-            case "strong" -> .18; default -> .10; };
-        if (ratio == 0) return s;
-        int limit = (int) Math.max(1,
-                Math.floor(s.size() * ratio));
-        for (int i = 0; i < limit; i++) {
-            List<int[]> sq = squares(s);
-            int old = sq.size();
-            if (old == 0) break;
-            int cc = components(s).size();
-            Integer best = null;
-            int score = 0;
-            LinkedHashSet<Integer> cand =
-                    new LinkedHashSet<>();
-            for (int[] q : sq) for (int k :
-                    q) cand.add(k);
-            for (int k : cand) {
-                if (m.protectedMarks()
-                        .contains(k) ||
-                        v.origin()
-                                .getOrDefault(k,
-                                        0) == 1)
-                    continue;
-                LinkedHashSet<Integer> trial =
-                        new LinkedHashSet<>(s);
-                trial.remove(k);
-                if (components(trial).size() >
-                        cc) continue;
-                int gain = old -
-                        squares(trial).size();
-                if (gain > score) { best = k; score = gain; }
-            }
-            if (best == null) break;
-            s.remove(best);
-        }
-        return s;
+    /**
+     * Kết quả cuối: Core (key y*16+x), Halo
+     * (key y*64+x) và thông tin cho manifest.
+     */
+    public record Result(RuneVisualSpec spec,
+                         Set<Integer> core,
+                         Set<Integer> aura,
+                         int variant,
+                         List<Transform> transforms,
+                         List<String> appliedMarks,
+                         List<String> skippedMarks,
+                         Quality quality,
+                         int clipped,
+                         int candidates) {
     }
 
-    // ===== evaluate(): công thức chấm điểm
-    // của HTML =====
-    private static Quality evaluate(
+    public record Layers(BufferedImage core,
+                         BufferedImage aura,
+                         BufferedImage combined) {
+    }
+
+    private record Composed(
             LinkedHashSet<Integer> s,
-            Composed v, Marked m) {
-        Bounds b = bounds(s);
-        int w = b.r - b.l + 1, h =
-                b.b - b.t + 1;
-        double d =
-                s.size() / (double) (w * h),
-                ax = 0,
-                ay = 0;
-        int n = s.size();
-        for (int k : s) {
-            ax = ax + kx(k) / (double) n; ay
-                    = ay + ky(k) / (double) n; }
-        List<Integer> cc = components(s);
-        long isolated =
-                cc.stream().filter(q -> q == 1)
-                        .count();
-        int primary = 0, primaryKept = 0,
-                distinct = 0;
-        for (Map.Entry<Integer, Integer> e :
-                v.origin().entrySet()) {
-            int bits = e.getValue();
-            if ((bits & 1) != 0) {
-                primary++;
-                if (s.contains(e.getKey()))
-                    primaryKept++;
-            }
-            if ((bits & 6) != 0 &&
-                    s.contains(e.getKey()) &&
-                    (bits & 1) == 0) distinct++;
-        }
-        double retained = primaryKept /
-                (double) Math.max(1, primary);
-        double balance = Math.max(0, 1 -
-                (Math.abs(ax - 7.5) +
-                        Math.abs(ay - 7.5)) /
-                        6);
-        double shape = Math.max(0, 1 -
-                (Math.max(0, w - 10) +
-                        Math.max(0, h - 11)) /
-                        7.0);
-        double space = Math.max(0,
-                1 - Math.abs(d - .37) * 2.5);
-        double marks = m.applied().size() /
-                (double) Math.max(1,
-                        m.applied().size() +
-                                m.skipped()
-                                        .size());
-        if (m.applied().isEmpty() && m.skipped().isEmpty()) marks = 1;
-        int blocks = squares(s).size();
-        double score =
-                30 * shape + 20 * balance +
-                        20 * space +
-                        15 * retained +
-                        10 * marks + 5 *
-                        Math.min(1,
-                                distinct / 4.0)
-                        - Math.min(18,
-                        blocks * 2 +
-                                isolated * 1.3 +
-                                Math.max(0,
-                                        cc.size() -
-                                                4) *
-                                        2);
-        return new Quality((int) jsRound(
-                Math.max(0,
-                        Math.min(100, score))),
-                (int) jsRound(d * 100), blocks,
-                (int) jsRound(retained * 100),
-                distinct, cc.size(), w, h);
+            Map<Integer, Integer> origin,
+            int clipped) {
     }
 
     private static Sculpt sculpt(
@@ -869,30 +1107,6 @@ public final class RuneTextureGenerator {
                 seen.size());
     }
 
-    // ===== glyph(): lật ngang trước, rồi
-    // xoay 90° r lần =====
-    private static int[][] glyph(char c,
-                                 Transform t) {
-        String[] rows = GLYPHS.get(c);
-        int[][] a =
-                new int[rows.length][rows[0].length()];
-        for (int y = 0; y < a.length; y++)
-            for (int x = 0; x < a[0].length;
-                 x++)
-                a[y][x] = rows[y].charAt(t.m() ?
-                        a[0].length - 1 - x :
-                        x) - '0';
-        for (int n = 0; n < t.r(); n++) {
-            int h = a.length, w = a[0].length;
-            int[][] b = new int[w][h];
-            for (int j = 0; j < w; j++)
-                for (int i = 0; i < h; i++)
-                    b[j][i] = a[h - 1 - i][j];
-            a = b;
-        }
-        return a;
-    }
-
     // ===== Halo: sharpenPolygon() + aura()
     // =====
     private static double[][] sharpenPolygon(
@@ -923,256 +1137,6 @@ public final class RuneTextureGenerator {
             }
         }
         return out;
-    }
-
-    private static void add(Set<Integer> s,
-                            Map<Integer,
-                                    Integer> origin,
-                            int[] clipped,
-                            int x, int y,
-                            int bit) {
-        if (!valid(x, y)) {
-            clipped[0]++;
-            return;
-        }
-        int k = key(x, y);
-        s.add(k);
-        origin.merge(k, bit, (p, q) -> p | q);
-    }
-
-    private static boolean inside(double x,
-                                  double y,
-                                  double[][] p) {
-        boolean b = false;
-        for (int i = 0, j = p.length - 1;
-             i < p.length; j = i++)
-            if ((p[i][1] > y) !=
-                    (p[j][1] > y) && x <
-                    (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) +
-                            p[i][0]) b = !b;
-        return b;
-    }
-
-    private static Set<Integer> aura(Halo mode, Set<Integer> core) {
-        Set<Integer> s = new LinkedHashSet<>();
-        double step = 2 * Math.PI / SEGMENTS;
-        boolean[] blocked =
-                new boolean[SIZE * SIZE];
-        List<double[][]> shape =
-                new ArrayList<>();
-        for (double[][] p :
-                POLYS.get(mode)) shape.add(sharpenPolygon(p));
-        for (int k : core) {
-            int x = kx(k), y = ky(k);
-            for (int j = y * 4 - CLEARANCE;
-                 j < y * 4 + 4 + CLEARANCE; j++)
-                for (int i = x * 4 - CLEARANCE;
-                     i < x * 4 + 4 + CLEARANCE;
-                     i++)
-                    if (i >= 0 && j >= 0 &&
-                            i < SIZE && j <
-                            SIZE)
-                        blocked[j * SIZE + i] =
-                                true;
-        }
-        for (int y = 0; y < SIZE; y++)
-            for (int x = 0; x < SIZE; x++) {
-                if (blocked[y * SIZE + x])
-                    continue;
-                double dx = x + .5 - 32, dy =
-                        y + .5 - 32, a =
-                        Math.atan2(dx, -dy) -
-                                ROTATION *
-                                        Math.PI /
-                                        180;
-                long index = jsRound(a / step);
-                int sector =
-                        Math.floorMod(
-                                index,
-                                SEGMENTS);
-                double z = a - index * step, d =
-                        Math.hypot(dx, dy);
-                // Chỉ Curse có lệch cố định.
-                double offset =
-                        mode == Halo.CURSE ?
-                                new double[]{0,
-                                        .12,
-                                        -.16,
-                                        .08,
-                                        -.1}[
-                                        sector %
-                                                5] :
-                                0;
-                double radial =
-                        mode == Halo.CURSE ?
-                                new double[]{0,
-                                        .65,
-                                        -.75,
-                                        .36,
-                                        -.45}[
-                                        sector %
-                                                5] :
-                                0;
-                double u = z / (step * .49 *
-                        (1 - FRAGMENTATION /
-                                100.0)) +
-                        offset;
-                double v =
-                        (d - RADIUS - radial +
-                                CURVATURE *
-                                        .035 *
-                                        u * u) /
-                                THICKNESS;
-                if (Math.abs(u) > 1.1) continue;
-                boolean hit = DETAIL &&
-                        Math.abs(u) < .11 &&
-                        v > 1.12 && v < 1.43;
-                for (double[][] p : shape)
-                    if (hit ||
-                            inside(u, v, p)) {
-                        hit = true;
-                        break;
-                    }
-                if (hit) s.add(y * SIZE + x);
-            }
-        return s;
-    }
-
-    private static double rank(int[] p,
-                               List<int[]> chosen,
-                               Set<Integer> first,
-                               Set<Integer> s) {
-        return minDist(p, chosen) * 3 +
-                dist(p, first) * .65 +
-                (s.contains(key(p[0], p[1])) ?
-                        2 : 0);
-    }
-
-    // ===== draw(): Halo 1x1 alpha 0.5
-    // trước, Core 4x4 đè lên, không khử răng
-    // cưa =====
-    public static Layers draw(Result r) {
-        BufferedImage core =
-                new BufferedImage(SIZE, SIZE,
-                        BufferedImage.TYPE_INT_ARGB);
-        BufferedImage aura =
-                new BufferedImage(SIZE, SIZE,
-                        BufferedImage.TYPE_INT_ARGB);
-        BufferedImage all =
-                new BufferedImage(SIZE, SIZE,
-                        BufferedImage.TYPE_INT_ARGB);
-        int haloArgb =
-                (int) jsRound(OPACITY * 255) <<
-                        24 | HALO_COLOR;
-        for (int k : r.aura()) {
-            aura.setRGB(k % SIZE, k / SIZE,
-                    haloArgb); all.setRGB(k % SIZE, k / SIZE,
-                    haloArgb);
-        }
-        for (int k : r.core())
-            for (int j = 0; j < SCALE; j++)
-                for (int i = 0; i < SCALE;
-                     i++) {
-                    int x = kx(k) * SCALE + i,
-                            y = ky(k) * SCALE +
-                                    j;
-                    core.setRGB(x, y,
-                            0xFF000000 |
-                                    CORE_COLOR);
-                    all.setRGB(x, y,
-                            0xFF000000 | CORE_COLOR);
-            }
-        return new Layers(core, aura, all);
-    }
-
-    /**
-     * Lớp nền Halo dùng chung cho cả nhóm:
-     * tính với Core rỗng (mất khe
-     * coreClearance 1px, người dùng đã chấp
-     * nhận).
-     */
-    public static BufferedImage drawSharedHalo(
-            Halo halo) {
-        BufferedImage img =
-                new BufferedImage(SIZE, SIZE,
-                        BufferedImage.TYPE_INT_ARGB);
-        int argb =
-                (int) jsRound(OPACITY * 255) <<
-                        24 | HALO_COLOR;
-        for (int k : aura(halo,
-                Set.of())) img.setRGB(k % SIZE,
-                k / SIZE, argb);
-        return img;
-    }
-
-    /** Các giá trị preset dùng cho manifest. */
-    static Map<String, Object> presetInfo() {
-        Map<String, Object> m =
-                new LinkedHashMap<>();
-        m.put("size", SIZE);
-        m.put("corePixelScale", SCALE);
-        m.put("haloPixelScale", 1);
-        m.put("segments", SEGMENTS);
-        m.put("radius", RADIUS);
-        m.put("thickness", THICKNESS);
-        m.put("sharpness", SHARPNESS);
-        m.put("curvature", CURVATURE);
-        m.put("fragmentation", FRAGMENTATION);
-        m.put("coreClearance", CLEARANCE);
-        m.put("rotation", ROTATION);
-        m.put("opacity", OPACITY);
-        m.put("detail", DETAIL);
-        m.put("haloColor",
-                String.format("#%06x",
-                        HALO_COLOR));
-        m.put("coreColor",
-                String.format("#%06x",
-                        CORE_COLOR));
-        m.put("fragment", FRAGMENT); m.put(
-                "gap", GAP); m.put("refine",
-                REFINE);
-        return m;
-    }
-
-    // ===== Kiểu dữ liệu =====
-    public record Transform(int r, boolean m,
-                            int x, int y) {
-    }
-
-    public record Quality(int score,
-                          int density,
-                          int blocks,
-                          int retained,
-                          int distinct,
-                          int components, int w,
-                          int h) {
-    }
-
-    /**
-     * Kết quả cuối: Core (key y*16+x), Halo
-     * (key y*64+x) và thông tin cho manifest.
-     */
-    public record Result(RuneVisualSpec spec,
-                         Set<Integer> core,
-                         Set<Integer> aura,
-                         int variant,
-                         List<Transform> transforms,
-                         List<String> appliedMarks,
-                         List<String> skippedMarks,
-                         Quality quality,
-                         int clipped,
-                         int candidates) {
-    }
-
-    public record Layers(BufferedImage core,
-                         BufferedImage aura,
-                         BufferedImage combined) {
-    }
-
-    private record Composed(
-            LinkedHashSet<Integer> s,
-            Map<Integer, Integer> origin,
-            int clipped) {
     }
 
     private record Marked(
@@ -1246,5 +1210,34 @@ public final class RuneTextureGenerator {
             });
             return q.get(0);
         }
+    }
+
+    /** Các giá trị preset dùng cho manifest. */
+    static Map<String, Object> presetInfo() {
+        Map<String, Object> m =
+                new LinkedHashMap<>();
+        m.put("size", SIZE);
+        m.put("corePixelScale", SCALE);
+        m.put("haloPixelScale", 1);
+        m.put("segments", SEGMENTS);
+        m.put("radius", RADIUS);
+        m.put("thickness", THICKNESS);
+        m.put("sharpness", SHARPNESS);
+        m.put("curvature", CURVATURE);
+        m.put("fragmentation", FRAGMENTATION);
+        m.put("coreClearance", CLEARANCE);
+        m.put("rotation", ROTATION);
+        m.put("opacity", OPACITY);
+        m.put("detail", DETAIL);
+        m.put("haloColor",
+                String.format("#%06x",
+                        HALO_COLOR));
+        m.put("coreColor",
+                String.format("#%06x",
+                        CORE_COLOR));
+        m.put("fragment", FRAGMENT); m.put(
+                "gap", GAP); m.put("refine",
+                REFINE);
+        return m;
     }
 }

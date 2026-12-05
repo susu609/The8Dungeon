@@ -46,6 +46,7 @@ public final class PlayerRunes {
                 .getList(KEY, Tag.TAG_STRING);
         list.add(StringTag.valueOf(runeId));
         p.getPersistentData().put(KEY, list);
+        RuneEffects.refresh(p);
         sync(p);
     }
 
@@ -81,14 +82,12 @@ public final class PlayerRunes {
         if (e.getEntity() instanceof ServerPlayer p)
             sync(p);
     }
-
     @SubscribeEvent
     public static void onRespawn(
             PlayerEvent.PlayerRespawnEvent e) {
         if (e.getEntity() instanceof ServerPlayer p)
             sync(p);
     }
-
     @SubscribeEvent
     public static void onDimension(
             PlayerEvent.PlayerChangedDimensionEvent e) {

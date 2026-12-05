@@ -3,7 +3,6 @@ package net.susu609.the8dungeon.dungeon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
@@ -220,8 +219,8 @@ public final class DungeonBuilder {
         AABB area = new AABB(origin.getX(), origin.getY(), origin.getZ(), origin.getX() + layout.params().gridW() * CELL, origin.getY() + totalHeight(), origin.getZ() + layout.params().gridD() * CELL);
         level.getEntitiesOfClass(PropEntity.class, area).forEach(Entity::discard);
         level.getEntitiesOfClass(Mob.class, area, RoomTag::isRoomMob).forEach(Entity::discard);
-        level.getEntitiesOfClass(
-                        Display.ItemDisplay.class, area,
+        level.getEntitiesOfClass(Entity.class,
+                        area,
                         e -> e.getTags().contains(
                                 PedestalEntity.DISPLAY_TAG))
                 .forEach(Entity::discard);
