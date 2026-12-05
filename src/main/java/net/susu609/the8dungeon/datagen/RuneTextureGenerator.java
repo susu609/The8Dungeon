@@ -211,6 +211,381 @@ public final class RuneTextureGenerator {
                             {.15, -.58}}}
     );
 
+    private static Bounds bounds(
+            Collection<Integer> s) {
+        if (s.isEmpty())
+            return new Bounds(7, 8, 7, 8);
+        int l = Integer.MAX_VALUE, r =
+                Integer.MIN_VALUE, t =
+                Integer.MAX_VALUE, b =
+                Integer.MIN_VALUE;
+        for (int k : s) {
+            l = Math.min(l, kx(k));
+            r = Math.max(r, kx(k));
+            t = Math.min(t, ky(k));
+            b = Math.max(b, ky(k)); }
+        return new Bounds(l, r, t, b);
+    }
+
+    private static List<Integer> neighbors(
+            int k) {
+        int x = kx(k), y = ky(k);
+        List<Integer> out = new ArrayList<>(4);
+        if (valid(x - 1, y))
+            out.add(key(x - 1, y));
+        if (valid(x + 1, y))
+            out.add(key(x + 1, y));
+        if (valid(x, y - 1))
+            out.add(key(x, y - 1));
+        if (valid(x, y + 1))
+            out.add(key(x, y + 1));
+        return out;
+    }
+
+    private static List<Integer> components(
+            Set<Integer> s) {
+        LinkedHashSet<Integer> left =
+                new LinkedHashSet<>(s);
+        List<Integer> sizes = new ArrayList<>();
+        while (!left.isEmpty()) {
+            int k = left.iterator().next();
+            left.remove(k);
+            List<Integer> q = new ArrayList<>();
+            q.add(k);
+            for (int i = 0; i < q.size(); i++)
+                for (int n : neighbors(
+                        q.get(i)))
+                    if (left.remove(n))
+                        q.add(n);
+            sizes.add(q.size());
+        }
+        return sizes;
+    }
+
+    private static List<int[]> squares(
+            Set<Integer> s) {
+        List<int[]> a = new ArrayList<>();
+        for (int y = 0; y < 15; y++)
+            for (int x = 0; x < 15; x++) {
+                int[] q = {key(x, y),
+                        key(x + 1, y),
+                        key(x, y + 1),
+                        key(x + 1, y + 1)};
+                if (s.contains(q[0]) &&
+                        s.contains(q[1]) &&
+                        s.contains(q[2]) &&
+                        s.contains(q[3]))
+                    a.add(q);
+            }
+        return a;
+    }
+
+    private static double rank(int[] p,
+                               List<int[]> chosen,
+                               Set<Integer> first,
+                               Set<Integer> s) {
+        return minDist(p, chosen) * 3 +
+                dist(p, first) * .65 +
+                (s.contains(key(p[0], p[1])) ?
+                        2 : 0);
+    }
+
+    // ===== transformMarks(): trigger ->
+    // condition -> target -> behavior, tối
+    // đa 2 dấu =====
+    private static Marked transformMarks(
+            Composed v, String[] marks) {
+        LinkedHashSet<Integer> s =
+                new LinkedHashSet<>(v.s());
+        Set<Integer> protectedMarks =
+                new HashSet<>(), removed =
+                new HashSet<>();
+        List<String> applied =
+                new ArrayList<>(), skipped =
+                new ArrayList<>();
+        for (String mode : marks) {
+            if (mode.equals("none")) continue;
+            if (applied.size() >= 2) {
+                skipped.add(mode); continue; }
+            Bounds b = bounds(s);
+            int cx = (int) jsRound(
+                    (b.l + b.r) / 2.0), cy =
+                    (int) jsRound(
+                            (b.t + b.b) / 2.0);
+            LinkedHashSet<Integer> before =
+                    new LinkedHashSet<>(s);
+            List<Integer> added =
+                    new ArrayList<>(), cut =
+                    new ArrayList<>();
+            final LinkedHashSet<Integer> cur =
+                    s;
+            MarkOps ops = new MarkOps(cur,
+                    protectedMarks, removed,
+                    added, cut, cx, cy);
+            switch (mode) {
+                case "critical", "high" -> {
+                    List<Integer> top =
+                            ops.row(b.t);
+                    int x = kx(top.get(0)), y =
+                            ky(top.get(0));
+                    if (mode.equals("critical"))
+                        ops.put(x, y - 1);
+                    else if (ops.row(b.t)
+                            .size() > 1)
+                        ops.remove(ops.row(b.t).get(
+                                0));
+                }
+                case "room_clear",
+                     "full_charge" -> {
+                    boolean topSide =
+                            mode.equals(
+                                    "full_charge");
+                    List<Integer> q =
+                            ops.row(topSide ?
+                                    b.t : b.b);
+                    int x = kx(q.get(0)), y =
+                            ky(q.get(0)), d =
+                            topSide ? -1 : 1;
+                    ops.put(x, y + d);
+                    ops.put(x - 1, y + d); ops.put(x + 1, y + d);
+                }
+                case "kill", "duration" -> {
+                    List<Integer> q =
+                            ops.row(b.b);
+                    int x = kx(q.get(0)), y =
+                            ky(q.get(0));
+                    ops.put(x, y + 1);
+                    if (mode.equals("duration"
+                    )) ops.put(x, y + 2);
+                }
+                case "low" -> {
+                    List<Integer> q =
+                            ops.row(b.b);
+                    if (q.size() > 1)
+                        ops.remove(q.get(0));
+                    else if (cur.size() > 8 &&
+                            neighbors(
+                                    q.get(0)).stream()
+                                    .filter(cur::contains)
+                                    .count() <=
+                                    1) ops.remove(q.get(0));
+                }
+                case "area", "hit" -> {
+                    for (int side : new int[]{
+                            -1, 1}) {
+                        int e = ops.end(side);
+                        ops.put(kx(e) + side,
+                                ky(e));
+                    }
+                }
+                case "enemy" -> {
+                    int e = ops.end(1);
+                    ops.put(kx(e) + 1, ky(e)); }
+                case "self" -> {
+                    List<Integer> opts =
+                            new ArrayList<>();
+                    for (int k : cur)
+                        for (int n : neighbors(
+                                k))
+                            if (!cur.contains(
+                                    n) &&
+                                    !removed.contains(
+                                            n))
+                                opts.add(n);
+                    final int fcx = cx, fcy =
+                            cy;
+                    opts.sort(
+                            Comparator.comparingInt(
+                                    k -> Math.abs(
+                                            kx(k) -
+                                                    fcx) +
+                                            Math.abs(
+                                                    ky(k) -
+                                                            fcy)));
+                    if (!opts.isEmpty())
+                        ops.put(kx(opts.get(0)), ky(opts.get(0)));
+                }
+                case "stacking", "periodic" -> {
+                    List<List<Integer>> rows =
+                            new ArrayList<>();
+                    for (int y = 0; y < 16; y++)
+                        rows.add(ops.row(y));
+                    rows.sort(
+                            (p, q) -> q.size() -
+                                    p.size());
+                    List<Integer> q =
+                            rows.get(0);
+                    if (q.size() >= 2) {
+                        int y = ky(q.get(0)),
+                                sign = y < cy ?
+                                        -1 : 1;
+                        for (int k : q.subList(
+                                0, Math.min(3,
+                                        q.size())))
+                            ops.put(kx(k),
+                                    y + sign * 2);
+                    }
+                }
+                case "chance", "cooldown" -> {
+                    List<Integer> q =
+                            new ArrayList<>();
+                    for (int k : cur)
+                        if (!protectedMarks.contains(
+                                k) && neighbors(
+                                k).stream()
+                                .filter(cur::contains).count() == 2) q.add(k);
+                    final int fcy = cy;
+                    q.sort(Comparator.comparingInt(
+                            k -> Math.abs(
+                                    ky(k) -
+                                            fcy)));
+                    if (!q.isEmpty()) ops.remove(q.get(
+                            0));
+                }
+                default -> {
+                }
+            }
+            if (!added.isEmpty() ||
+                    !cut.isEmpty()) {
+                protectedMarks.addAll(added);
+                removed.addAll(cut);
+                applied.add(mode);
+            } else {
+                s = before;
+                skipped.add(mode);
+            }
+        }
+        return new Marked(s, protectedMarks,
+                removed, applied, skipped);
+    }
+
+    // ===== carve(): gọt khối 2x2 (balanced)
+    // =====
+    private static LinkedHashSet<Integer> carve(
+            Composed v, Marked m) {
+        LinkedHashSet<Integer> s =
+                new LinkedHashSet<>(m.s());
+        double ratio = switch (REFINE) {
+            case "none" -> 0;
+            case "strong" -> .18;
+            default -> .10;
+        };
+        if (ratio == 0) return s;
+        int limit = (int) Math.max(1,
+                Math.floor(s.size() * ratio));
+        for (int i = 0; i < limit; i++) {
+            List<int[]> sq = squares(s);
+            int old = sq.size();
+            if (old == 0) break;
+            int cc = components(s).size();
+            Integer best = null;
+            int score = 0;
+            LinkedHashSet<Integer> cand =
+                    new LinkedHashSet<>();
+            for (int[] q : sq)
+                for (int k : q) cand.add(k);
+            for (int k : cand) {
+                if (m.protectedMarks()
+                        .contains(k) ||
+                        v.origin()
+                                .getOrDefault(k,
+                                        0) == 1)
+                    continue;
+                LinkedHashSet<Integer> trial =
+                        new LinkedHashSet<>(s);
+                trial.remove(k);
+                if (components(trial).size() >
+                        cc) continue;
+                int gain = old -
+                        squares(trial).size();
+                if (gain > score) {
+                    best = k;
+                    score = gain;
+                }
+            }
+            if (best == null) break;
+            s.remove(best);
+        }
+        return s;
+    }
+
+    // ===== evaluate(): công thức chấm điểm
+    // của HTML =====
+    private static Quality evaluate(
+            LinkedHashSet<Integer> s,
+            Composed v, Marked m) {
+        Bounds b = bounds(s);
+        int w = b.r - b.l + 1, h =
+                b.b - b.t + 1;
+        double d = s.size() / (double) (w * h),
+                ax = 0, ay = 0;
+        int n = s.size();
+        for (int k : s) {
+            ax = ax + kx(k) / (double) n;
+            ay = ay + ky(k) / (double) n;
+        }
+        List<Integer> cc = components(s);
+        long isolated =
+                cc.stream().filter(q -> q == 1)
+                        .count();
+        int primary = 0, primaryKept = 0,
+                distinct = 0;
+        for (Map.Entry<Integer, Integer> e :
+                v.origin()
+                .entrySet()) {
+            int bits = e.getValue();
+            if ((bits & 1) != 0) {
+                primary++;
+                if (s.contains(e.getKey()))
+                    primaryKept++;
+            }
+            if ((bits & 6) != 0 &&
+                    s.contains(e.getKey()) &&
+                    (bits & 1) == 0) distinct++;
+        }
+        double retained = primaryKept /
+                (double) Math.max(1, primary);
+        double balance = Math.max(0, 1 -
+                (Math.abs(ax - 7.5) +
+                        Math.abs(ay - 7.5)) /
+                        6);
+        double shape = Math.max(0, 1 -
+                (Math.max(0, w - 10) +
+                        Math.max(0, h - 11)) /
+                        7.0);
+        double space = Math.max(0,
+                1 - Math.abs(d - .37) * 2.5);
+        double marks = m.applied().size() /
+                (double) Math.max(1,
+                        m.applied().size() +
+                                m.skipped()
+                                        .size());
+        if (m.applied().isEmpty() &&
+                m.skipped().isEmpty())
+            marks = 1;
+        int blocks = squares(s).size();
+        double score =
+                30 * shape + 20 * balance +
+                        20 * space +
+                        15 * retained +
+                        10 * marks + 5 *
+                        Math.min(1,
+                                distinct / 4.0)
+                        - Math.min(18,
+                        blocks * 2 +
+                                isolated * 1.3 +
+                                Math.max(0,
+                                        cc.size() -
+                                                4) *
+                                        2);
+        return new Quality((int) jsRound(
+                Math.max(0,
+                        Math.min(100, score))),
+                (int) jsRound(d * 100), blocks,
+                (int) jsRound(retained * 100),
+                distinct, cc.size(), w, h);
+    }
+
     // ===== Tiện ích lưới 16x16 =====
     private static int key(int x, int y) {
         return y * N + x;
@@ -237,21 +612,164 @@ public final class RuneTextureGenerator {
         return (long) Math.floor(v + 0.5);
     }
 
-    private static Bounds bounds(
-            Collection<Integer> s) {
-        if (s.isEmpty())
-            return new Bounds(7, 8, 7, 8);
-        int l = Integer.MAX_VALUE, r =
-                Integer.MIN_VALUE, t =
-                Integer.MAX_VALUE, b =
-                Integer.MIN_VALUE;
-        for (int k : s) {
-            l = Math.min(l, kx(k));
-            r = Math.max(r, kx(k));
-            t = Math.min(t, ky(k));
-            b = Math.max(b, ky(k));
+    private static boolean inside(double x,
+                                  double y,
+                                  double[][] p) {
+        boolean b = false;
+        for (int i = 0, j = p.length - 1;
+             i < p.length; j = i++)
+            if ((p[i][1] > y) !=
+                    (p[j][1] > y) && x <
+                    (p[j][0] - p[i][0]) *
+                            (y - p[i][1]) /
+                            (p[j][1] - p[i][1]) +
+                            p[i][0]) b = !b;
+        return b;
+    }
+
+    private static Set<Integer> aura(Halo mode,
+                                     Set<Integer> core) {
+        Set<Integer> s = new LinkedHashSet<>();
+        double step = 2 * Math.PI / SEGMENTS;
+        boolean[] blocked =
+                new boolean[SIZE * SIZE];
+        List<double[][]> shape =
+                new ArrayList<>();
+        for (double[][] p : POLYS.get(mode))
+            shape.add(sharpenPolygon(p));
+        for (int k : core) {
+            int x = kx(k), y = ky(k);
+            for (int j = y * 4 - CLEARANCE;
+                 j < y * 4 + 4 + CLEARANCE; j++)
+                for (int i = x * 4 - CLEARANCE;
+                     i < x * 4 + 4 + CLEARANCE;
+                     i++)
+                    if (i >= 0 && j >= 0 &&
+                            i < SIZE &&
+                            j < SIZE)
+                        blocked[j * SIZE + i] =
+                                true;
         }
-        return new Bounds(l, r, t, b);
+        for (int y = 0; y < SIZE; y++)
+            for (int x = 0; x < SIZE; x++) {
+                if (blocked[y * SIZE + x])
+                    continue;
+                double dx = x + .5 - 32, dy =
+                        y + .5 - 32, a =
+                        Math.atan2(dx, -dy) -
+                                ROTATION *
+                                        Math.PI /
+                                        180;
+                long index = jsRound(a / step);
+                int sector =
+                        Math.floorMod(
+                                index,
+                                SEGMENTS);
+                double z = a - index * step, d =
+                        Math.hypot(dx, dy);
+                // Chỉ Curse có lệch cố định.
+                double offset =
+                        mode == Halo.CURSE ?
+                                new double[]{0,
+                                        .12,
+                                        -.16,
+                                        .08,
+                                        -.1}[
+                                        sector %
+                                                5] :
+                                0;
+                double radial =
+                        mode == Halo.CURSE ?
+                                new double[]{0,
+                                        .65,
+                                        -.75,
+                                        .36,
+                                        -.45}[
+                                        sector %
+                                                5] :
+                                0;
+                double u = z / (step * .49 *
+                        (1 - FRAGMENTATION /
+                                100.0)) +
+                        offset;
+                double v =
+                        (d - RADIUS - radial +
+                                CURVATURE *
+                                        .035 *
+                                        u * u) /
+                                THICKNESS;
+                if (Math.abs(u) > 1.1) continue;
+                boolean hit = DETAIL &&
+                        Math.abs(u) < .11 &&
+                        v > 1.12 && v < 1.43;
+                for (double[][] p : shape)
+                    if (hit ||
+                            inside(u, v, p)) {
+                        hit = true;
+                        break;
+                    }
+                if (hit) s.add(y * SIZE + x);
+            }
+        return s;
+    }
+
+    // ===== draw(): Halo 1x1 alpha 0.5
+    // trước, Core 4x4 đè lên, không khử răng
+    // cưa =====
+    public static Layers draw(Result r) {
+        BufferedImage core =
+                new BufferedImage(SIZE, SIZE,
+                        BufferedImage.TYPE_INT_ARGB);
+        BufferedImage aura =
+                new BufferedImage(SIZE, SIZE,
+                        BufferedImage.TYPE_INT_ARGB);
+        BufferedImage all =
+                new BufferedImage(SIZE, SIZE,
+                        BufferedImage.TYPE_INT_ARGB);
+        int haloArgb =
+                (int) jsRound(OPACITY * 255) <<
+                        24 | HALO_COLOR;
+        for (int k : r.aura()) {
+            aura.setRGB(k % SIZE, k / SIZE,
+                    haloArgb);
+            all.setRGB(k % SIZE, k / SIZE,
+                    haloArgb);
+        }
+        for (int k : r.core())
+            for (int j = 0; j < SCALE; j++)
+                for (int i = 0; i < SCALE;
+                     i++) {
+                    int x = kx(k) * SCALE + i,
+                            y = ky(k) * SCALE +
+                                    j;
+                    core.setRGB(x, y,
+                            0xFF000000 |
+                                    CORE_COLOR);
+                    all.setRGB(x, y,
+                            0xFF000000 |
+                                    CORE_COLOR);
+                }
+        return new Layers(core, aura, all);
+    }
+
+    /**
+     * Lớp nền Halo dùng chung cho cả nhóm:
+     * tính với Core rỗng (mất khe
+     * coreClearance 1px, người dùng đã chấp
+     * nhận).
+     */
+    public static BufferedImage drawSharedHalo(
+            Halo halo) {
+        BufferedImage img =
+                new BufferedImage(SIZE, SIZE,
+                        BufferedImage.TYPE_INT_ARGB);
+        int argb =
+                (int) jsRound(OPACITY * 255) <<
+                        24 | HALO_COLOR;
+        for (int k : aura(halo, Set.of()))
+            img.setRGB(k % SIZE, k / SIZE,
+                    argb);
+        return img;
     }
 
     // ===== rng(): FNV-style + xorshift
@@ -448,339 +966,6 @@ public final class RuneTextureGenerator {
         origin.merge(k, bit, (p, q) -> p | q);
     }
 
-    private static double rank(int[] p,
-                               List<int[]> chosen,
-                               Set<Integer> first,
-                               Set<Integer> s) {
-        return minDist(p, chosen) * 3 +
-                dist(p, first) * .65 +
-                (s.contains(key(p[0], p[1])) ?
-                        2 : 0);
-    }
-
-    // ===== carve(): gọt khối 2x2 (balanced)
-    // =====
-    private static LinkedHashSet<Integer> carve(
-            Composed v, Marked m) {
-        LinkedHashSet<Integer> s =
-                new LinkedHashSet<>(m.s());
-        double ratio = switch (REFINE) {
-            case "none" -> 0;
-            case "strong" -> .18; default -> .10; };
-        if (ratio == 0) return s;
-        int limit = (int) Math.max(1,
-                Math.floor(s.size() * ratio));
-        for (int i = 0; i < limit; i++) {
-            List<int[]> sq = squares(s);
-            int old = sq.size();
-            if (old == 0) break;
-            int cc = components(s).size();
-            Integer best = null;
-            int score = 0;
-            LinkedHashSet<Integer> cand =
-                    new LinkedHashSet<>();
-            for (int[] q : sq) for (int k :
-                    q) cand.add(k);
-            for (int k : cand) {
-                if (m.protectedMarks()
-                        .contains(k) ||
-                        v.origin()
-                                .getOrDefault(k,
-                                        0) == 1)
-                    continue;
-                LinkedHashSet<Integer> trial =
-                        new LinkedHashSet<>(s);
-                trial.remove(k);
-                if (components(trial).size() >
-                        cc) continue;
-                int gain =
-                        old - squares(trial).size();
-                if (gain > score) { best = k; score = gain; }
-            }
-            if (best == null) break;
-            s.remove(best);
-        }
-        return s;
-    }
-
-    // ===== evaluate(): công thức chấm điểm
-    // của HTML =====
-    private static Quality evaluate(
-            LinkedHashSet<Integer> s,
-            Composed v, Marked m) {
-        Bounds b = bounds(s);
-        int w = b.r - b.l + 1, h =
-                b.b - b.t + 1;
-        double d =
-                s.size() / (double) (w * h),
-                ax = 0,
-                ay = 0;
-        int n = s.size();
-        for (int k : s) {
-            ax = ax + kx(k) / (double) n; ay
-                    = ay + ky(k) / (double) n; }
-        List<Integer> cc = components(s);
-        long isolated =
-                cc.stream().filter(q -> q == 1)
-                        .count();
-        int primary = 0, primaryKept = 0,
-                distinct = 0;
-        for (Map.Entry<Integer, Integer> e :
-                v.origin().entrySet()) {
-            int bits = e.getValue();
-            if ((bits & 1) != 0) {
-                primary++;
-                if (s.contains(e.getKey()))
-                    primaryKept++;
-            }
-            if ((bits & 6) != 0 &&
-                    s.contains(e.getKey()) &&
-                    (bits & 1) == 0) distinct++;
-        }
-        double retained = primaryKept /
-                (double) Math.max(1, primary);
-        double balance = Math.max(0, 1 -
-                (Math.abs(ax - 7.5) +
-                        Math.abs(ay - 7.5)) /
-                        6);
-        double shape = Math.max(0, 1 -
-                (Math.max(0, w - 10) +
-                        Math.max(0, h - 11)) /
-                        7.0);
-        double space = Math.max(0,
-                1 - Math.abs(d - .37) * 2.5);
-        double marks = m.applied().size() /
-                (double) Math.max(1,
-                        m.applied().size() + m.skipped().size());
-        if (m.applied().isEmpty() && m.skipped().isEmpty()) marks = 1;
-        int blocks = squares(s).size();
-        double score =
-                30 * shape + 20 * balance +
-                        20 * space +
-                        15 * retained +
-                        10 * marks + 5 *
-                        Math.min(1,
-                                distinct / 4.0)
-                        - Math.min(18,
-                        blocks * 2 +
-                                isolated * 1.3 +
-                                Math.max(0,
-                                        cc.size() -
-                                                4) *
-                                        2);
-        return new Quality((int) jsRound(
-                Math.max(0,
-                        Math.min(100, score))),
-                (int) jsRound(d * 100), blocks,
-                (int) jsRound(retained * 100),
-                distinct, cc.size(), w, h);
-    }
-
-    private static boolean inside(double x,
-                                  double y,
-                                  double[][] p) {
-        boolean b = false;
-        for (int i = 0, j = p.length - 1;
-             i < p.length; j = i++)
-            if ((p[i][1] > y) !=
-                    (p[j][1] > y) && x <
-                    (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) b = !b;
-        return b;
-    }
-
-    private static List<Integer> neighbors(int k) {
-        int x = kx(k), y = ky(k);
-        List<Integer> out = new ArrayList<>(4);
-        if (valid(x - 1, y))
-            out.add(key(x - 1, y));
-        if (valid(x + 1, y))
-            out.add(key(x + 1, y));
-        if (valid(x, y - 1))
-            out.add(key(x, y - 1));
-        if (valid(x, y + 1)) out.add(key(x,
-                y + 1));
-        return out;
-    }
-
-    private static List<Integer> components(
-            Set<Integer> s) {
-        LinkedHashSet<Integer> left =
-                new LinkedHashSet<>(s);
-        List<Integer> sizes = new ArrayList<>();
-        while (!left.isEmpty()) {
-            int k = left.iterator().next();
-            left.remove(k);
-            List<Integer> q = new ArrayList<>();
-            q.add(k);
-            for (int i = 0; i < q.size(); i++)
-                for (int n : neighbors(
-                        q.get(i)))
-                    if (left.remove(n)) q.add(n);
-            sizes.add(q.size());
-        }
-        return sizes;
-    }
-
-    private static List<int[]> squares(Set<Integer> s) {
-        List<int[]> a = new ArrayList<>();
-        for (int y = 0; y < 15; y++)
-            for (int x = 0; x < 15; x++) {
-                int[] q = {key(x, y),
-                        key(x + 1, y),
-                        key(x, y + 1),
-                        key(x + 1, y + 1)};
-                if (s.contains(q[0]) &&
-                        s.contains(q[1]) &&
-                        s.contains(q[2]) &&
-                        s.contains(q[3])) a.add(q);
-        }
-        return a;
-    }
-
-    private static Set<Integer> aura(Halo mode, Set<Integer> core) {
-        Set<Integer> s = new LinkedHashSet<>();
-        double step = 2 * Math.PI / SEGMENTS;
-        boolean[] blocked =
-                new boolean[SIZE * SIZE];
-        List<double[][]> shape =
-                new ArrayList<>();
-        for (double[][] p :
-                POLYS.get(mode)) shape.add(sharpenPolygon(p));
-        for (int k : core) {
-            int x = kx(k), y = ky(k);
-            for (int j = y * 4 - CLEARANCE;
-                 j < y * 4 + 4 + CLEARANCE; j++)
-                for (int i = x * 4 - CLEARANCE;
-                     i < x * 4 + 4 + CLEARANCE;
-                     i++)
-                    if (i >= 0 && j >= 0 &&
-                            i < SIZE && j <
-                            SIZE)
-                        blocked[j * SIZE + i] =
-                                true;
-        }
-        for (int y = 0; y < SIZE; y++)
-            for (int x = 0; x < SIZE; x++) {
-                if (blocked[y * SIZE + x])
-                    continue;
-                double dx = x + .5 - 32, dy =
-                        y + .5 - 32, a =
-                        Math.atan2(dx, -dy) -
-                                ROTATION *
-                                        Math.PI /
-                                        180;
-                long index = jsRound(a / step);
-                int sector =
-                        Math.floorMod(
-                                index,
-                                SEGMENTS);
-                double z = a - index * step, d =
-                        Math.hypot(dx, dy);
-                // Chỉ Curse có lệch cố định.
-                double offset =
-                        mode == Halo.CURSE ?
-                                new double[]{0,
-                                        .12,
-                                        -.16,
-                                        .08,
-                                        -.1}[
-                                        sector %
-                                                5] :
-                                0;
-                double radial =
-                        mode == Halo.CURSE ?
-                                new double[]{0,
-                                        .65,
-                                        -.75,
-                                        .36,
-                                        -.45}[
-                                        sector %
-                                                5] :
-                                0;
-                double u = z / (step * .49 *
-                        (1 - FRAGMENTATION /
-                                100.0)) +
-                        offset;
-                double v =
-                        (d - RADIUS - radial +
-                                CURVATURE *
-                                        .035 *
-                                        u * u) /
-                                THICKNESS;
-                if (Math.abs(u) > 1.1) continue;
-                boolean hit = DETAIL &&
-                        Math.abs(u) < .11 &&
-                        v > 1.12 && v < 1.43;
-                for (double[][] p : shape)
-                    if (hit ||
-                            inside(u, v, p)) {
-                        hit = true;
-                        break;
-                    }
-                if (hit) s.add(y * SIZE + x);
-            }
-        return s;
-    }
-
-    // ===== draw(): Halo 1x1 alpha 0.5
-    // trước, Core 4x4 đè lên, không khử răng
-    // cưa =====
-    public static Layers draw(Result r) {
-        BufferedImage core =
-                new BufferedImage(SIZE, SIZE,
-                        BufferedImage.TYPE_INT_ARGB);
-        BufferedImage aura =
-                new BufferedImage(SIZE, SIZE,
-                        BufferedImage.TYPE_INT_ARGB);
-        BufferedImage all =
-                new BufferedImage(SIZE, SIZE,
-                        BufferedImage.TYPE_INT_ARGB);
-        int haloArgb =
-                (int) jsRound(OPACITY * 255) <<
-                        24 | HALO_COLOR;
-        for (int k : r.aura()) {
-            aura.setRGB(k % SIZE, k / SIZE,
-                    haloArgb); all.setRGB(k % SIZE, k / SIZE,
-                    haloArgb);
-        }
-        for (int k : r.core())
-            for (int j = 0; j < SCALE; j++)
-                for (int i = 0; i < SCALE;
-                     i++) {
-                    int x = kx(k) * SCALE + i,
-                            y = ky(k) * SCALE +
-                                    j;
-                    core.setRGB(x, y,
-                            0xFF000000 |
-                                    CORE_COLOR); all.setRGB(x, y, 0xFF000000 | CORE_COLOR);
-            }
-        return new Layers(core, aura, all);
-    }
-
-    /**
-     * Lớp nền Halo dùng chung cho cả nhóm:
-     * tính với Core rỗng (mất khe
-     * coreClearance 1px, người dùng đã chấp
-     * nhận).
-     */
-    public static BufferedImage drawSharedHalo(
-            Halo halo) {
-        BufferedImage img =
-                new BufferedImage(SIZE, SIZE,
-                        BufferedImage.TYPE_INT_ARGB);
-        int argb =
-                (int) jsRound(OPACITY * 255) <<
-                        24 | HALO_COLOR;
-        for (int k :
-                aura(halo, Set.of())) img.setRGB(k % SIZE, k / SIZE, argb);
-        return img;
-    }
-
-    // ===== Kiểu dữ liệu =====
-    public record Transform(int r, boolean m,
-                            int x, int y) {
-    }
-
     private static int dist(int[] p,
                             Set<Integer> first) {
         int min = Integer.MAX_VALUE;
@@ -800,6 +985,11 @@ public final class RuneTextureGenerator {
         return min;
     }
 
+    // ===== Kiểu dữ liệu =====
+    public record Transform(int r, boolean m,
+                            int x, int y) {
+    }
+
     public record Quality(int score,
                           int density,
                           int blocks,
@@ -807,175 +997,6 @@ public final class RuneTextureGenerator {
                           int distinct,
                           int components, int w,
                           int h) {
-    }
-
-    // ===== transformMarks(): trigger ->
-    // condition -> target -> behavior, tối
-    // đa 2 dấu =====
-    private static Marked transformMarks(
-            Composed v, String[] marks) {
-        LinkedHashSet<Integer> s =
-                new LinkedHashSet<>(v.s());
-        Set<Integer> protectedMarks =
-                new HashSet<>(), removed =
-                new HashSet<>();
-        List<String> applied =
-                new ArrayList<>(), skipped =
-                new ArrayList<>();
-        for (String mode : marks) {
-            if (mode.equals("none")) continue;
-            if (applied.size() >= 2) {
-                skipped.add(mode); continue; }
-            Bounds b = bounds(s);
-            int cx = (int) jsRound(
-                    (b.l + b.r) / 2.0), cy =
-                    (int) jsRound(
-                            (b.t + b.b) / 2.0);
-            LinkedHashSet<Integer> before =
-                    new LinkedHashSet<>(s);
-            List<Integer> added =
-                    new ArrayList<>(), cut =
-                    new ArrayList<>();
-            final LinkedHashSet<Integer> cur =
-                    s;
-            MarkOps ops = new MarkOps(cur,
-                    protectedMarks, removed,
-                    added, cut, cx, cy);
-            switch (mode) {
-                case "critical", "high" -> {
-                    List<Integer> top =
-                            ops.row(b.t);
-                    int x = kx(top.get(0)), y =
-                            ky(top.get(0));
-                    if (mode.equals("critical"))
-                        ops.put(x, y - 1);
-                    else if (ops.row(b.t)
-                            .size() > 1)
-                        ops.remove(ops.row(b.t).get(
-                                0));
-                }
-                case "room_clear",
-                     "full_charge" -> {
-                    boolean topSide =
-                            mode.equals(
-                                    "full_charge");
-                    List<Integer> q =
-                            ops.row(topSide ?
-                                    b.t : b.b);
-                    int x = kx(q.get(0)), y =
-                            ky(q.get(0)), d =
-                            topSide ? -1 : 1;
-                    ops.put(x, y + d);
-                    ops.put(x - 1, y + d); ops.put(x + 1, y + d);
-                }
-                case "kill", "duration" -> {
-                    List<Integer> q =
-                            ops.row(b.b);
-                    int x = kx(q.get(0)), y =
-                            ky(q.get(0));
-                    ops.put(x, y + 1);
-                    if (mode.equals("duration"
-                    )) ops.put(x, y + 2);
-                }
-                case "low" -> {
-                    List<Integer> q =
-                            ops.row(b.b);
-                    if (q.size() > 1)
-                        ops.remove(q.get(0));
-                    else if (cur.size() > 8 &&
-                            neighbors(
-                                    q.get(0)).stream()
-                                    .filter(cur::contains)
-                                    .count() <=
-                                    1) ops.remove(q.get(0));
-                }
-                case "area", "hit" -> {
-                    for (int side : new int[]{
-                            -1, 1}) {
-                        int e = ops.end(side);
-                        ops.put(kx(e) + side,
-                                ky(e));
-                    }
-                }
-                case "enemy" -> {
-                    int e = ops.end(1);
-                    ops.put(kx(e) + 1, ky(e)); }
-                case "self" -> {
-                    List<Integer> opts =
-                            new ArrayList<>();
-                    for (int k : cur)
-                        for (int n : neighbors(
-                                k))
-                            if (!cur.contains(
-                                    n) &&
-                                    !removed.contains(
-                                            n))
-                                opts.add(n);
-                    final int fcx = cx, fcy =
-                            cy;
-                    opts.sort(
-                            Comparator.comparingInt(
-                                    k -> Math.abs(
-                                            kx(k) -
-                                                    fcx) +
-                                            Math.abs(
-                                                    ky(k) -
-                                                            fcy)));
-                    if (!opts.isEmpty())
-                        ops.put(kx(opts.get(0)), ky(opts.get(0)));
-                }
-                case "stacking", "periodic" -> {
-                    List<List<Integer>> rows =
-                            new ArrayList<>();
-                    for (int y = 0; y < 16; y++)
-                        rows.add(ops.row(y));
-                    rows.sort(
-                            (p, q) -> q.size() -
-                                    p.size());
-                    List<Integer> q =
-                            rows.get(0);
-                    if (q.size() >= 2) {
-                        int y = ky(q.get(0)),
-                                sign = y < cy ?
-                                        -1 : 1;
-                        for (int k : q.subList(
-                                0, Math.min(3,
-                                        q.size())))
-                            ops.put(kx(k),
-                                    y + sign * 2);
-                    }
-                }
-                case "chance", "cooldown" -> {
-                    List<Integer> q =
-                            new ArrayList<>();
-                    for (int k : cur)
-                        if (!protectedMarks.contains(
-                                k) && neighbors(
-                                k).stream()
-                                .filter(cur::contains).count() == 2) q.add(k);
-                    final int fcy = cy;
-                    q.sort(Comparator.comparingInt(
-                            k -> Math.abs(
-                                    ky(k) -
-                                            fcy)));
-                    if (!q.isEmpty())
-                        ops.remove(q.get(0));
-                }
-                default -> {
-                }
-            }
-            if (!added.isEmpty() ||
-                    !cut.isEmpty()) {
-                protectedMarks.addAll(added);
-                removed.addAll(cut);
-                applied.add(mode);
-            } else {
-                s = before;
-                skipped.add(mode);
-            }
-        }
-        return new Marked(s, protectedMarks,
-                removed, applied, skipped);
     }
 
     /**
@@ -1174,8 +1195,8 @@ public final class RuneTextureGenerator {
                     !s.contains(key(x, y)) &&
                     x >= 2 && x <= 13 &&
                     y >= 2 && y <= 13) {
-                s.add(key(x, y)); added.add(
-                        key(x, y));
+                s.add(key(x, y));
+                added.add(key(x, y));
             }
         }
 

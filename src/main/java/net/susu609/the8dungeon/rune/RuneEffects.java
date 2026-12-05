@@ -1,10 +1,11 @@
 package net.susu609.the8dungeon.rune;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -12,57 +13,61 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.event.DerivedStatHandler;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
 
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Áp hiệu ứng gameplay của Rune, đọc từ
- * RuneDefinition (effect + mode + params).
- * Chỉ cài những gì dữ liệu đã đủ rõ:
- * - STAT + BOOST: +flat + floor(stat trước
- * bonus Rune × percent), transient modifier,
- * tính lại khi cần.
- * - REDUCTION + LOW_SELF: giảm percent sát
- * thương nhận khi máu &lt; threshold.
- * - HEAL + KILL: hồi amount máu khi hạ quái.
- * Tổ hợp khác: ghi log cảnh báo, KHÔNG đoán
- * (ví dụ Momentum: chưa có luật mất cộng dồn).
- * Trùng Rune: mỗi id chỉ tính MỘT lần (chưa
- * có luật cộng dồn bản sao).
+ * RuneDefinition (effect + mode + params +
+ * roundDown), không theo id.
+ *
+ * Stat BOOST (7 Rune stat):
+ *   StatWithoutRune = giá trị attribute tính
+ *   như vanilla nhưng BỎ mọi modifier Rune
+ *   (vẫn giữ Trait...).
+ *   Bonus = flat + round(StatWithoutRune ×
+ *   percent)   (roundDown -> floor)
+ *   Mỗi Rune một modifier ADDITION, UUID cố
+ *   định "susu609:rune/&lt;id&gt;" (khác
+ *   "susu609:trait/...").
+ *   Nhiều Rune cùng stat: mỗi bonus đều tính
+ *   từ cùng StatWithoutRune (không lãi kép).
+ * Ngoài ra: REDUCTION+LOW_SELF (Last Stand),
+ * HEAL+KILL (Harvest). Tổ hợp khác chưa có
+ * luật -> không làm gì.
  */
 @Mod.EventBusSubscriber(
         modid = Susu609Mod.MODID)
 public final class RuneEffects {
+    private static final String PREFIX =
+            Susu609Mod.MODID + ":rune/";
+    /**
+     * Người chơi đã có lệnh refresh trong
+     * hàng đợi (gộp nhiều thay đổi stat
+     * trong 1 tick thành 1 lần).
+     */
+    private static final Set<UUID> PENDING =
+            new HashSet<>();
+    /**
+     * Đang refresh -> mixin bỏ qua thay đổi
+     * do chính ta gây ra (chống tái nhập).
+     */
+    private static boolean refreshing;
+
     private RuneEffects() {
     }
 
-    private static Set<RuneDefinition> owned(
-            Player p) {
-        Set<RuneDefinition> out =
-                new LinkedHashSet<>();
-        for (String id : PlayerRunes.get(p)) {
-            RuneDefinition d =
-                    RuneRegistry.get(id);
-            if (d != null) out.add(d);
-        }
-        return out;
-    }
-
-    private static UUID modifierId(
+    public static UUID modifierId(
             String runeId) {
         return UUID.nameUUIDFromBytes(
-                (Susu609Mod.MODID + ":rune/" +
-                        runeId).getBytes(
+                (PREFIX + runeId).getBytes(
                         StandardCharsets.UTF_8));
     }
 
-    private static Attribute attribute(
-            RuneEffectType e) {
+    private static Attribute attribute(RuneEffectType e) {
         return switch (e) {
             case STR ->
                     ModAttributesRegistry.STR.get();
@@ -76,77 +81,224 @@ public final class RuneEffects {
                     ModAttributesRegistry.SPD.get();
             case CHA ->
                     ModAttributesRegistry.CHA.get();
-            case LCK ->
-                    ModAttributesRegistry.LCK.get();
+            case LCK -> ModAttributesRegistry.LCK.get();
             default -> null;
         };
     }
 
-    /**
-     * Gỡ hết modifier Rune rồi cài lại theo
-     * danh sách hiện tại. Gọi khi nhặt, đăng
-     * nhập, hồi sinh.
-     */
-    public static void refresh(ServerPlayer p) {
-        List<RuneDefinition> all =
-                List.copyOf(RuneRegistry.all());
-        for (RuneDefinition d : all) {
-            Attribute a = attribute(d.effect());
-            AttributeInstance inst =
-                    a == null ? null :
-                            p.getAttribute(a);
-            if (inst != null)
-                inst.removeModifier(
-                        modifierId(d.id()));
-        }
-        for (RuneDefinition d : owned(p)) {
-            if (d.effect().isStat() &&
-                    d.mode() ==
-                            RuneMode.BOOST) {
-                AttributeInstance inst =
-                        p.getAttribute(
-                                attribute(
-                                        d.effect()));
-                if (inst == null) continue;
-                double before =
-                        inst.getValue();   //
-                // đã gỡ modifier Rune ở trên
-                // -> "stat trước bonus Rune"
-                double bonus = d.params()
-                        .getOrDefault("flat",
-                                0.0)
-                        + Math.floor(before *
-                        d.params().getOrDefault(
-                                "percent",
-                                0.0));
-                inst.addTransientModifier(
-                        new AttributeModifier(
-                                modifierId(
-                                        d.id()),
-                                "rune " +
-                                        d.id(),
-                                bonus,
-                                AttributeModifier.Operation.ADDITION));
-            } else if (!supported(d)) {
-                Susu609Mod.LOGGER.warn(
-                        "Rune '{}' ({} + {}) " +
-                                "chưa có luật" +
-                                " gameplay, " +
-                                "bỏ qua",
-                        d.id(), d.effect(),
-                        d.mode());
-            }
-        }
+    private static boolean isRuneModifier(
+            AttributeModifier m) {
+        return m.getName().startsWith(PREFIX);
     }
 
-    private static boolean supported(
-            RuneDefinition d) {
-        return (d.effect() ==
-                RuneEffectType.REDUCTION &&
-                d.mode() == RuneMode.LOW_SELF)
-                || (d.effect() ==
-                RuneEffectType.HEAL &&
-                d.mode() == RuneMode.KILL);
+    /**
+     * Giá trị attribute như
+     * AttributeInstance.calculateValue()
+     * nhưng bỏ qua modifier Rune.
+     */
+    public static double statWithoutRune(
+            AttributeInstance inst) {
+        double v = inst.getBaseValue();
+        for (AttributeModifier m :
+                inst.getModifiers(
+                Operation.ADDITION))
+            if (!isRuneModifier(m))
+                v += m.getAmount();
+        double base = v;
+        for (AttributeModifier m :
+                inst.getModifiers(
+                Operation.MULTIPLY_BASE))
+            if (!isRuneModifier(m))
+                v += base * m.getAmount();
+        for (AttributeModifier m :
+                inst.getModifiers(
+                Operation.MULTIPLY_TOTAL))
+            if (!isRuneModifier(m))
+                v *= 1 + m.getAmount();
+        return inst.getAttribute()
+                .sanitizeValue(v);
+    }
+
+    /**
+     * Hệ số mà một modifier ADDITION bị nhân
+     * lên bởi các MULTIPLY_* hiện có (để
+     * FinalStat = StatWithoutRune + Bonus).
+     */
+    private static double additionFactor(
+            AttributeInstance inst) {
+        double base = 1, total = 1;
+        for (AttributeModifier m :
+                inst.getModifiers(
+                Operation.MULTIPLY_BASE))
+            if (!isRuneModifier(m))
+                base += m.getAmount();
+        for (AttributeModifier m :
+                inst.getModifiers(
+                Operation.MULTIPLY_TOTAL))
+            if (!isRuneModifier(m))
+                total *= 1 + m.getAmount();
+        return base * total;
+    }
+
+    public static double bonus(RuneDefinition d,
+                               double statWithoutRune) {
+        double raw = statWithoutRune *
+                d.params()
+                        .getOrDefault("percent",
+                                0.0);
+        // ĐOÁN: roundDown=false -> làm tròn
+        // thường (chưa có Rune nào dùng).
+        return d.params()
+                .getOrDefault("flat", 0.0) +
+                (d.roundDown() ?
+                        Math.floor(raw) :
+                        Math.round(raw));
+    }
+
+    /**
+     * Đồng bộ modifier Rune trên MỘT
+     * attribute với danh sách Rune mong muốn
+     * . Idempotent: gọi lại không đổi gì.
+     * Chỉ đụng modifier có tên
+     * "susu609:rune/..."; chỉ thay khi giá
+     * trị khác. Trả về true nếu có thay đổi.
+     */
+    public static boolean syncAttribute(
+            AttributeInstance inst,
+            List<RuneDefinition> wanted) {
+        boolean changed = false;
+        Map<UUID, RuneDefinition> want =
+                new LinkedHashMap<>();
+        for (RuneDefinition d : wanted)
+            want.put(modifierId(d.id()), d);
+        for (Operation op : Operation.values())
+            for (AttributeModifier m :
+                    List.copyOf(
+                    inst.getModifiers(op)))
+                if (isRuneModifier(m) &&
+                        (!want.containsKey(
+                                m.getId()) ||
+                                op !=
+                                        Operation.ADDITION)) {
+                    inst.removeModifier(
+                            m.getId());
+                    changed = true;
+                }
+        double without = statWithoutRune(inst),
+                factor = additionFactor(inst);
+        for (Map.Entry<UUID, RuneDefinition> e : want.entrySet()) {
+            double amount = factor == 0 ? 0 :
+                    bonus(e.getValue(),
+                            without) / factor;
+            AttributeModifier cur =
+                    inst.getModifier(
+                            e.getKey());
+            if (cur != null &&
+                    cur.getAmount() == amount)
+                continue;
+            if (cur != null)
+                inst.removeModifier(e.getKey());
+            inst.addTransientModifier(
+                    new AttributeModifier(
+                            e.getKey(), PREFIX +
+                            e.getValue().id(),
+                            amount,
+                            Operation.ADDITION));
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** Tính lại toàn bộ hiệu ứng stat của
+     * người chơi, rồi cập nhật
+     * HP/mana/stamina. Chỉ chạy server. */
+    public static void refresh(ServerPlayer p) {
+        PENDING.remove(p.getUUID());
+        if (p.level().isClientSide() ||
+                p.isRemoved()) return;
+        Map<Attribute, List<RuneDefinition>>
+                byStat = new LinkedHashMap<>();
+        for (RuneEffectType e :
+                RuneEffectType.values())
+            if (attribute(e) != null)
+                byStat.put(attribute(e),
+                        new ArrayList<>());
+        for (RuneDefinition d :
+                PlayerRunes.owned(
+                p))
+            if (d.effect().isStat() &&
+                    d.mode() == RuneMode.BOOST)
+                byStat.get(
+                                attribute(d.effect()))
+                        .add(d);
+        boolean changed = false;
+        refreshing = true;
+        try {
+            for (Map.Entry<Attribute,
+                    List<RuneDefinition>> e :
+                    byStat.entrySet()) {
+                AttributeInstance inst =
+                        p.getAttribute(
+                                e.getKey());
+                if (inst != null) changed |=
+                        syncAttribute(inst,
+                                e.getValue());
+            }
+        } finally {
+            refreshing = false;
+        }
+        if (changed)
+            DerivedStatHandler.updateDerivedStats(p);   // stat đã ổn định -> HP, mana, stamina
+    }
+
+    /**
+     * Gọi từ ModAttributeMap khi STR..LCK
+     * đổi (Trait, debug...). Bỏ qua thay đổi
+     * do refresh gây ra;
+     * gộp nhiều thay đổi trong cùng tick
+     * thành một lần refresh ở tick sau.
+     * Không thể lặp vô hạn: Bonus chỉ phụ
+     * thuộc StatWithoutRune (đã bỏ modifier
+     * Rune), nên refresh lần 2 không đổi gì.
+     */
+    public static void onStatChanged(
+            LivingEntity entity) {
+        if (refreshing ||
+                !(entity instanceof ServerPlayer p))
+            return;
+        if (PENDING.add(p.getUUID()))
+            Susu609Mod.queueServerWork(0,
+                    () -> refresh(p));
+    }
+
+    // Transient modifier mất khi đăng nhập
+    // lại/hồi sinh -> cài lại (không nhân
+    // đôi vì UUID cố định).
+    @SubscribeEvent
+    public static void onLogin(
+            PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p)
+            refresh(p);
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(
+            PlayerEvent.PlayerRespawnEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p)
+            refresh(p);
+    }
+
+    @SubscribeEvent
+    public static void onDimension(
+            PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p)
+            refresh(p);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(
+            PlayerEvent.PlayerLoggedOutEvent e) {
+        PENDING.remove(e.getEntity().getUUID());
     }
 
     // ----- Last Stand: giảm sát thương nhận
@@ -157,7 +309,9 @@ public final class RuneEffects {
             LivingHurtEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p))
             return;
-        for (RuneDefinition d : owned(p))
+        for (RuneDefinition d :
+                PlayerRunes.owned(
+                p))
             if (d.effect() ==
                     RuneEffectType.REDUCTION &&
                     d.mode() ==
@@ -183,29 +337,12 @@ public final class RuneEffects {
         if (!(e.getSource()
                 .getEntity() instanceof ServerPlayer p) ||
                 e.getEntity() == p) return;
-        for (RuneDefinition d : owned(p))
+        for (RuneDefinition d :
+                PlayerRunes.owned(
+                p))
             if (d.effect() ==
                     RuneEffectType.HEAL &&
                     d.mode() == RuneMode.KILL)
-                p.heal(d.params()
-                        .getOrDefault("amount",
-                                0.0)
-                        .floatValue());
-    }
-
-    // Transient modifier mất khi đăng nhập
-    // lại/hồi sinh -> cài lại.
-    @SubscribeEvent
-    public static void onLogin(
-            PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p)
-            refresh(p);
-    }
-
-    @SubscribeEvent
-    public static void onRespawn(
-            PlayerEvent.PlayerRespawnEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p)
-            refresh(p);
+                p.heal(d.params().getOrDefault("amount", 0.0).floatValue());
     }
 }

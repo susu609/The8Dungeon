@@ -7,21 +7,22 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.network.ClientboundRuneListPacket;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 /**
- * Danh sách Rune người chơi đang có, KHÔNG
- * nằm trong inventory.
- * Lưu lười trong player.getPersistentData()
- * (tự ghi vào file người chơi), chưa cần
- * Capability.
+ * Rune người chơi sở hữu (không nằm trong
+ * inventory). Lưu trong player
+ * .getPersistentData()["susu609:runes"].
+ * Mọi thay đổi đi qua add/remove ->
+ * RuneEffects.refresh -> sync, nên dữ liệu
+ * và modifier luôn khớp.
  */
 @Mod.EventBusSubscriber(
         modid = Susu609Mod.MODID)
@@ -29,9 +30,22 @@ public final class PlayerRunes {
     private static final String KEY =
             Susu609Mod.MODID + ":runes";
 
+    /**
+     * Số bản sao tối đa của một Rune. Hiện
+     * mọi Rune = 1; sau này đọc từ
+     * RuneDefinition nếu có Rune cộng dồn.
+     */
+    public static int maxCopies(
+            RuneDefinition d) {
+        return 1;
+    }
+
     private PlayerRunes() {
     }
 
+    /**
+     * Danh sách id thô trong NBT (kể cả id lạ).
+     */
     public static List<String> get(Player p) {
         List<String> out = new ArrayList<>();
         for (Tag t : p.getPersistentData()
@@ -40,28 +54,98 @@ public final class PlayerRunes {
         return out;
     }
 
-    public static void add(ServerPlayer p,
-                           String runeId) {
-        ListTag list = p.getPersistentData()
-                .getList(KEY, Tag.TAG_STRING);
+    /**
+     * Rune hợp lệ đang có hiệu lực (bỏ id
+     * lạ, cắt bản sao vượt maxCopies).
+     */
+    public static List<RuneDefinition> owned(
+            Player p) {
+        List<RuneDefinition> out =
+                new ArrayList<>();
+        Map<String, Integer> count =
+                new HashMap<>();
+        for (String id : get(p)) {
+            RuneDefinition d =
+                    RuneRegistry.get(id);
+            if (d != null && count.merge(id, 1,
+                    Integer::sum) <= maxCopies(d)) out.add(d);
+        }
+        return out;
+    }
+
+    public static AddResult add(ServerPlayer p,
+                                String runeId) {
+        RuneDefinition d =
+                RuneRegistry.get(runeId);
+        if (d == null) return AddResult.INVALID;
+        if (Collections.frequency(get(p),
+                runeId) >= maxCopies(d))
+            return AddResult.DUPLICATE;
+        ListTag list =
+                p.getPersistentData().getList(KEY, Tag.TAG_STRING);
         list.add(StringTag.valueOf(runeId));
         p.getPersistentData().put(KEY, list);
         RuneEffects.refresh(p);
         sync(p);
+        return AddResult.ADDED;
+    }
+
+    /**
+     * Xoá MỘT bản sao. Trả về false nếu
+     * không có.
+     */
+    public static boolean remove(ServerPlayer p,
+                                 String runeId) {
+        List<String> ids =
+                new ArrayList<>(get(p));
+        if (!ids.remove(runeId)) return false;
+        write(p, ids);
+        RuneEffects.refresh(p);
+        sync(p);
+        return true;
+    }
+
+    /**
+     * Dọn NBT cũ: bỏ bản sao vượt maxCopies
+     * (giữ id lạ, có thể do đổi tên Rune).
+     */
+    static void normalize(Player p) {
+        List<String> ids = get(p), keep =
+                new ArrayList<>();
+        Map<String, Integer> count =
+                new HashMap<>();
+        for (String id : ids) {
+            RuneDefinition d =
+                    RuneRegistry.get(id);
+            if (d == null || count.merge(id, 1,
+                    Integer::sum) <=
+                    maxCopies(d)) keep.add(id);
+        }
+        if (keep.size() != ids.size())
+            write(p, keep);
+    }
+
+    private static void write(Player p,
+                              List<String> ids) {
+        ListTag list = new ListTag();
+        ids.forEach(id -> list.add(
+                StringTag.valueOf(id)));
+        p.getPersistentData().put(KEY, list);
     }
 
     public static void sync(ServerPlayer p) {
+        List<String> ids = new ArrayList<>();
+        owned(p).forEach(d -> ids.add(d.id()));
         Susu609Mod.PACKET_HANDLER.send(
                 PacketDistributor.PLAYER.with(
                         () -> p),
                 new ClientboundRuneListPacket(
-                        get(p)));
+                        ids));
     }
 
     // persistentData KHÔNG tự giữ khi chết
-    // -> copy sang người chơi mới.
-    // (Nếu luật dungeon là chết mất Rune:
-    // xoá hàm này.)
+    // -> copy sang người chơi mới. Chưa có
+    // luật "chết mất Rune" nên giữ.
     @SubscribeEvent
     public static void onClone(
             PlayerEvent.Clone e) {
@@ -74,24 +158,37 @@ public final class PlayerRunes {
                             .copy());
     }
 
-    // Gửi lại danh sách ở mọi chỗ client có
-    // thể mất trạng thái.
-    @SubscribeEvent
+    // HIGH: dọn NBT trước khi RuneEffects
+    // .refresh (NORMAL) chạy.
+    @SubscribeEvent(
+            priority = EventPriority.HIGH)
     public static void onLogin(
+            PlayerEvent.PlayerLoggedInEvent e) {
+        normalize(e.getEntity());
+    }
+
+    @SubscribeEvent(
+            priority = EventPriority.LOW)
+    public static void onLoginSync(
             PlayerEvent.PlayerLoggedInEvent e) {
         if (e.getEntity() instanceof ServerPlayer p)
             sync(p);
     }
-    @SubscribeEvent
+
+    @SubscribeEvent(
+            priority = EventPriority.LOW)
     public static void onRespawn(
             PlayerEvent.PlayerRespawnEvent e) {
         if (e.getEntity() instanceof ServerPlayer p)
             sync(p);
     }
-    @SubscribeEvent
+
+    @SubscribeEvent(
+            priority = EventPriority.LOW)
     public static void onDimension(
-            PlayerEvent.PlayerChangedDimensionEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p)
-            sync(p);
+            PlayerEvent.PlayerChangedDimensionEvent e) { if (e.getEntity() instanceof ServerPlayer p) sync(p); }
+
+    public enum AddResult {
+        ADDED, DUPLICATE, INVALID
     }
 }

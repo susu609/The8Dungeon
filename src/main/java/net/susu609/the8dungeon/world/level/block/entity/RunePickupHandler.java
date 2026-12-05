@@ -14,8 +14,7 @@ import net.susu609.the8dungeon.Susu609Mod;
 @Mod.EventBusSubscriber(
         modid = Susu609Mod.MODID)
 public final class RunePickupHandler {
-    private RunePickupHandler() {
-    }
+    private RunePickupHandler() {}
 
     @SubscribeEvent
     public static void onAttack(

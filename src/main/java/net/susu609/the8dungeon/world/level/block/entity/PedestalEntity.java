@@ -1,6 +1,7 @@
 package net.susu609.the8dungeon.world.level.block.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -12,7 +13,6 @@ import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.level.Level;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.susu609.the8dungeon.rune.PlayerRunes;
-import net.susu609.the8dungeon.rune.RuneRegistry;
 import net.susu609.the8dungeon.world.item.RuneItem;
 
 import java.util.UUID;
@@ -74,8 +74,7 @@ public class PedestalEntity extends PropEntity {
         // Interaction vô hình cùng chỗ để
         // bắt chuột trái.
         Interaction hit =
-                EntityType.INTERACTION.create(
-                        level);
+                EntityType.INTERACTION.create(level);
         if (hit == null) return;
         CompoundTag h = hit.saveWithoutId(
                 new CompoundTag());
@@ -83,23 +82,38 @@ public class PedestalEntity extends PropEntity {
         h.putFloat("height", 0.8F);
         hit.load(h);
         hit.setPos(getX(),
-                getY() + getBbHeight() + 0.15,
-                getZ());
+                getY() + getBbHeight() + 0.15
+                , getZ());
         hit.addTag(DISPLAY_TAG);
         level.addFreshEntity(hit);
         this.hitboxId = hit.getUUID();
     }
 
-    /**
-     * Gọi khi người chơi đánh (chuột trái)
-     * vào Interaction của bệ này.
-     */
+    /** Gọi khi người chơi đánh (chuột trái)
+     * vào Interaction của bệ này. */
     public void takeRune(ServerPlayer player) {
         if (runeId.isEmpty() ||
                 !(level() instanceof ServerLevel sl))
             return;
-        if (RuneRegistry.get(runeId) != null)
-            PlayerRunes.add(player, runeId);
+        PlayerRunes.AddResult result =
+                PlayerRunes.add(player, runeId);
+        if (result !=
+                PlayerRunes.AddResult.ADDED) {
+            // Chỉ tiêu thụ khi nhận thành
+            // công: trùng hoặc id lạ -> Rune
+            // vẫn nằm trên bệ.
+            player.displayClientMessage(
+                    Component.literal(result ==
+                            PlayerRunes.AddResult.DUPLICATE
+                            ?
+                            "Bạn đã có Rune " +
+                                    "này" :
+                            "Rune không hợp " +
+                                    "lệ: " +
+                                    runeId),
+                    true);
+            return;
+        }
         for (UUID id : new UUID[]{displayId,
                 hitboxId}) {
             Entity e = id == null ? null :
@@ -114,8 +128,7 @@ public class PedestalEntity extends PropEntity {
     }
 
     public boolean ownsHitbox(UUID id) {
-        return id.equals(hitboxId);
-    }
+        return id.equals(hitboxId); }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {

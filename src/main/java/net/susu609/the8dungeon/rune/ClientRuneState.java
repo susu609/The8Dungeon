@@ -11,6 +11,5 @@ import java.util.List;
 public final class ClientRuneState {
     public static volatile List<String> runes =
             List.of();
-
     private ClientRuneState() {}
 }
