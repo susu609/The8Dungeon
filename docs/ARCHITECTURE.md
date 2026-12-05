@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 90 class/kiểu Java, 7304 dòng, 213 phụ thuộc nội bộ
+- 91 class/kiểu Java, 7308 dòng, 215 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -20,6 +20,7 @@ flowchart LR
     StarterItem["StarterItem<br/><small>enum · 38 dòng</small>"]
   end
   subgraph pkg_client["client"]
+    AttackSlow["AttackSlow<br/><small>class · 69 dòng</small>"]
     DoorAutoWalk["DoorAutoWalk<br/><small>class · 107 dòng</small>"]
     PendingCharacter["PendingCharacter<br/><small>class · 43 dòng</small>"]
   end
@@ -84,7 +85,7 @@ flowchart LR
   end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
-    CombatEvent["CombatEvent<br/><small>class · 144 dòng</small>"]
+    CombatEvent["CombatEvent<br/><small>class · 79 dòng</small>"]
     DerivedStatHandler["DerivedStatHandler<br/><small>class · 83 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 20 dòng</small>"]
@@ -145,6 +146,8 @@ flowchart LR
     ModUnlitWallTorchBlock["ModUnlitWallTorchBlock<br/><small>class · 22 dòng</small>"]
     TorchBurn["TorchBurn<br/><small>class · 50 dòng</small>"]
   end
+  AttackSlow --> DungeonClientState
+  AttackSlow --> Susu609Mod
   BowHandler --> ModAttributesRegistry
   BowHandler --> Susu609Mod
   CharacterApply --> CharacterCreation
@@ -382,6 +385,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `AttackSlow` | class | 69 | DungeonClientState, Susu609Mod | AttackEntityEvent, MovementInputUpdateEvent, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
 | `DoorAutoWalk` | class | 107 | DungeonBuilder, DungeonClientState, DungeonLayout, Susu609Mod | MovementInputUpdateEvent, TickEvent, TickEvent.Phase, TickEvent.RenderTickEvent |
 | `PendingCharacter` | class | 43 | CharacterCreation, ServerboundCharacterPacket, Susu609Mod | ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingIn |
 
@@ -473,7 +477,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `BowHandler` | class | 42 | ModAttributesRegistry, Susu609Mod | ArrowLooseEvent |
-| `CombatEvent` | class | 144 | CombatDamage, DungeonView, EntityResources | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingKnockBackEvent, TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
+| `CombatEvent` | class | 79 | CombatDamage, DungeonView, EntityResources | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingKnockBackEvent |
 | `DerivedStatHandler` | class | 83 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 20 | - | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
