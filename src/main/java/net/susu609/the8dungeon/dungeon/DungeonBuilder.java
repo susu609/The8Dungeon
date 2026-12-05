@@ -136,7 +136,11 @@ public final class DungeonBuilder {
      * Lên kế hoạch quái của phòng: bốc 1 pool theo (vai trò, độ sâu), rồi chọn vị trí cho từng con.
      * Vai trò không có pool (SHOP, TREASURE, START...) trả danh sách rỗng, tức là phòng không có quái.
      */
-    public static List<MobSpot> planMobs(WorldRandom world, Room room, Role role, int tier, List<int[]> doors) {
+    public static List<MobSpot> planMobs(
+            WorldRandom world, Room room,
+            Role role, int tier,
+            List<int[]> doors,
+            boolean[][] obstacles) {
         WorldRandom r = world.fork("mobs").at(room.cx(), room.cz());   // mỗi phòng 1 dãy riêng
         List<MobPool> options = MobPool.of(role, tier);
         if (options.isEmpty()) return List.of();
@@ -151,7 +155,22 @@ public final class DungeonBuilder {
             do {
                 lx = r.nextRange(3, room.cellsX() * CELL - 4);          // cách tường ≥ 3 block
                 lz = r.nextRange(3, room.cellsZ() * CELL - 4);
-            } while (nearDoor(lx, lz, doors) && ++tries < 10);          // né cửa; tối đa 10 lần, tránh vòng lặp vô tận
+            } while ((nearDoor(lx, lz, doors) ||
+                    RoomObstacles.blocked(
+                            obstacles, lx,
+                            lz)) &&
+                    ++tries < 10);
+            // Never stand inside an
+            // obstacle: after 10 tries take
+            // the first free cell in scan
+            // order.
+            for (int i = 0;
+                 RoomObstacles.blocked(
+                         obstacles, lx, lz);
+                 i++) {
+                lx = 3 + i % 10;
+                lz = 3 + i / 10;
+            }
             out.add(new MobSpot(m, lx, lz));
         }
         return out;
@@ -267,10 +286,17 @@ public final class DungeonBuilder {
         Role role = layout.roleOf(room);
         int tier = role == Role.NORMAL ? tierOf(layout, room) : 0;      // chỉ phòng thường chia tier theo độ sâu
         BlockPos corner = roomCorner(origin, room);
-        for (MobSpot s : planMobs(world, room, role, tier, doorPoints(layout, room, origin))) {
+        boolean[][] obstacles =
+                RoomObstacles.plan(world, room,
+                        role, tier);
+        placeObstacles(level, corner,
+                obstacles);
+        for (MobSpot s : planMobs(world, room,
+                role, tier,
+                doorPoints(layout, room,
+                        origin), obstacles)) {
             Mob mob = s.mob().type.get().create(level);
             if (mob == null) continue;
-            s.mob().equip(mob);
             mob.moveTo(corner.getX() + s.lx() + 0.5, origin.getY() + 1, corner.getZ() + s.lz() + 0.5, 0F, 0F);
             mob.setNoAi(true);                  // đứng im
             mob.setInvulnerable(true);          // đánh không chết, tới khi vào combat
@@ -278,6 +304,36 @@ public final class DungeonBuilder {
             mob.addTag(RoomTag.of(room));
             level.addFreshEntity(mob);
         }
+    }
+
+    /**
+     * Obstacle column: COBBLESTONE at y+1,
+     * bottom COBBLESTONE_SLAB at y+2 (1.5
+     * blocks: too high for a normal jump).
+     * Blocks are already unbreakable
+     * (OnPlayerEventBreakSpeedEvent cancels
+     * every BreakEvent).
+     */
+    private static void placeObstacles(
+            ServerLevel level, BlockPos corner,
+            boolean[][] mask) {
+        if (mask == null) return;
+        BlockState cobble =
+                Blocks.COBBLESTONE.defaultBlockState();
+        BlockState slab =
+                Blocks.COBBLESTONE_SLAB.defaultBlockState();    // default = bottom half
+        for (int x = 0; x < RoomObstacles.SIZE;
+             x++)
+            for (int z = 0;
+                 z < RoomObstacles.SIZE; z++) {
+                if (!mask[x][z]) continue;
+                level.setBlock(
+                        corner.offset(x, 1, z),
+                        cobble, FLAGS);
+                level.setBlock(
+                        corner.offset(x, 2, z),
+                        slab, FLAGS);
+            }
     }
 
     private static void placeDoorTorches(ServerLevel level, WorldRandom world, Door door, BlockPos origin) {
