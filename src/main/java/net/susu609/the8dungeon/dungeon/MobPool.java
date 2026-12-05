@@ -8,18 +8,30 @@ import java.util.List;
 import static net.susu609.the8dungeon.dungeon.RoomMob.*;
 
 public enum MobPool {
-    // tier 0: gần cửa vào, đơn lẻ
+    // tier 0: near the entrance, small groups
     ONE_ZOMBIE(0, ZOMBIE),
     TWO_ZOMBIES(0, ZOMBIE, ZOMBIE),
-    ONE_SKELETON(0, SKELETON),
-    // tier 1: bắt đầu phối hợp
+    ONE_SKELETON_ARCHER(0, SKELETON_ARCHER),
+    ONE_SKELETON_MELEE(0, SKELETON_MELEE),
+    // tier 1: mixed groups
     THREE_ZOMBIES(1, ZOMBIE, ZOMBIE, ZOMBIE),
-    TWO_ZOMBIES_ONE_SKELETON(1, ZOMBIE, ZOMBIE, SKELETON),
-    TWO_SKELETONS(1, SKELETON, SKELETON),
-    // tier 2: sâu, đông
+    TWO_ZOMBIES_ONE_ARCHER(1, ZOMBIE, ZOMBIE,
+            SKELETON_ARCHER),
+    TWO_ZOMBIES_ONE_SKELETON_MELEE(1, ZOMBIE,
+            ZOMBIE, SKELETON_MELEE),
+    TWO_SKELETON_ARCHERS(1, SKELETON_ARCHER,
+            SKELETON_ARCHER),
+    TWO_SKELETON_MELEE(1, SKELETON_MELEE,
+            SKELETON_MELEE),
+    // tier 2: deep rooms, larger groups
     FOUR_ZOMBIES(2, ZOMBIE, ZOMBIE, ZOMBIE, ZOMBIE),
-    THREE_ZOMBIES_ONE_SKELETON(2, ZOMBIE, ZOMBIE, ZOMBIE, SKELETON),
-    TWO_ZOMBIES_TWO_SKELETONS(2, ZOMBIE, ZOMBIE, SKELETON, SKELETON),
+    THREE_ZOMBIES_ONE_ARCHER(2, ZOMBIE, ZOMBIE,
+            ZOMBIE, SKELETON_ARCHER),
+    TWO_ZOMBIES_TWO_ARCHERS(2, ZOMBIE, ZOMBIE,
+            SKELETON_ARCHER, SKELETON_ARCHER),
+    TWO_SKELETON_MELEE_TWO_ARCHERS(2,
+            SKELETON_MELEE, SKELETON_MELEE,
+            SKELETON_ARCHER, SKELETON_ARCHER),
     // elite: phòng ELITE, 1 con đứng giữa phòng
     ELITE_ENDERMAN(Role.ELITE, 0, ENDERMAN),
     // boss: phòng BOSS, 1 con đứng giữa phòng

@@ -270,6 +270,7 @@ public final class DungeonBuilder {
         for (MobSpot s : planMobs(world, room, role, tier, doorPoints(layout, room, origin))) {
             Mob mob = s.mob().type.get().create(level);
             if (mob == null) continue;
+            s.mob().equip(mob);
             mob.moveTo(corner.getX() + s.lx() + 0.5, origin.getY() + 1, corner.getZ() + s.lz() + 0.5, 0F, 0F);
             mob.setNoAi(true);                  // đứng im
             mob.setInvulnerable(true);          // đánh không chết, tới khi vào combat

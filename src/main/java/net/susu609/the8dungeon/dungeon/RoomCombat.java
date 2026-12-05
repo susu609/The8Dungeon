@@ -4,7 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.phys.AABB;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 
@@ -44,7 +44,8 @@ public final class RoomCombat {
         mob.lookAt(player, 360F, 360F);
         mob.setYHeadRot(mob.getYRot());
         mob.setYBodyRot(mob.getYRot());
-        if (!(mob instanceof RangedAttackMob))
+        if (!(mob.getMainHandItem()
+                .getItem() instanceof ProjectileWeaponItem))
             mob.getNavigation().moveTo(player, 1.3);   // quái bắn xa tự chọn chỗ đứng
     }
 
