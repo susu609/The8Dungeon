@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 89 class/kiểu Java, 7081 dòng, 211 phụ thuộc nội bộ
+- 90 class/kiểu Java, 7271 dòng, 212 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -84,7 +84,7 @@ flowchart LR
   end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
-    CombatEvent["CombatEvent<br/><small>class · 74 dòng</small>"]
+    CombatEvent["CombatEvent<br/><small>class · 140 dòng</small>"]
     DerivedStatHandler["DerivedStatHandler<br/><small>class · 83 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 20 dòng</small>"]
@@ -102,6 +102,7 @@ flowchart LR
   subgraph pkg_mixin["mixin"]
     ModAttributeMap["ModAttributeMap<br/><small>class · 52 dòng</small>"]
     ModBlockBehaviour["ModBlockBehaviour<br/><small>class · 46 dòng</small>"]
+    ModEnderMan["ModEnderMan<br/><small>class · 124 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
     ModPlayer["ModPlayer<br/><small>class · 25 dòng</small>"]
   end
@@ -264,6 +265,7 @@ flowchart LR
   ModBlocksRegistry --> Susu609Mod
   ModCreativeTabsRegistry --> ModItemsRegistry
   ModCreativeTabsRegistry --> Susu609Mod
+  ModEnderMan --> RoomTag
   ModEntitiesRegistry --> GateEntity
   ModEntitiesRegistry --> GraveKnight
   ModEntitiesRegistry --> PedestalEntity
@@ -470,7 +472,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `BowHandler` | class | 42 | ModAttributesRegistry, Susu609Mod | ArrowLooseEvent |
-| `CombatEvent` | class | 74 | DungeonView, EntityResources | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingKnockBackEvent |
+| `CombatEvent` | class | 140 | DungeonView, EntityResources | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingKnockBackEvent, TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
 | `DerivedStatHandler` | class | 83 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 20 | - | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
@@ -494,6 +496,7 @@ flowchart LR
 |---|---|---|---|---|
 | `ModAttributeMap` | class | 52 | DerivedStatHandler, ModAttributesRegistry, Susu609Mod | - |
 | `ModBlockBehaviour` | class | 46 | ModBlocksRegistry, TorchBurn | - |
+| `ModEnderMan` | class | 124 | RoomTag | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `ModMob` | class | 25 | CombatDamage | - |
 | `ModPlayer` | class | 25 | CombatDamage | - |
 
