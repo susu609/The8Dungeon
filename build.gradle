@@ -33,6 +33,11 @@ legacyForge {
                     '--existing', file('src/main/resources').absolutePath)
         }
 
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'forge.enabledGameTestNamespaces', 'susu609'
+        }
+
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.DEBUG

@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 45,
+          "quality": -2
+        },
+        {
+          "type": "minecraft:loot_table",
+          "name": "susu609:gameplay/pot/currency",
+          "weight": 35,
+          "quality": 1
+        },
+        {
+          "type": "minecraft:loot_table",
+          "name": "susu609:gameplay/pot/recovery",
+          "weight": 10,
+          "quality": 1
+        },
+        {
+          "type": "minecraft:loot_table",
+          "name": "susu609:gameplay/pot/material",
+          "weight": 8,
+          "quality": 1
+        }
+      ]
+    }
+  ]
+}

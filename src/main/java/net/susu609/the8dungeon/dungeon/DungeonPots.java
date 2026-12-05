@@ -1,0 +1,157 @@
+package net.susu609.the8dungeon.dungeon;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.init.ModAttributesRegistry;
+
+/**
+ * Breakable dungeon pots (vanilla
+ * DECORATED_POT, instant break).
+ * <p>
+ * Only exception to the "no block breaking"
+ * rule (OnPlayerEventBreakSpeedEvent).
+ * Server only: the break is cancelled, the
+ * pot is removed WITHOUT vanilla drops
+ * (no pot item, so it cannot be re-placed or
+ * farmed), then:
+ * 2% small hostile Slime (fixed, LCK has no
+ * effect), else the loot table
+ * {@link #LOOT} rolled with luck = LCK - 5
+ * (5 = default stat, so a normal player
+ * gets exactly 45 empty / 35 currency / 10
+ * recovery / 8 material out of 98).
+ * Pots are placed once when the dungeon is
+ * built (DungeonAutoBuild only builds when
+ * no saved dungeon exists), so a broken pot
+ * never comes back.
+ */
+@Mod.EventBusSubscriber(
+        modid = Susu609Mod.MODID)
+public final class DungeonPots {
+
+    public static final ResourceLocation LOOT =
+            ResourceLocation.fromNamespaceAndPath(
+                    Susu609Mod.MODID,
+                    "gameplay/dungeon_pot");
+    /**
+     * Tag on pot slimes: no drops, no XP, 1
+     * damage while tiny (see mixin ModSlime)
+     * . No room tag, so rooms ignore it.
+     */
+    public static final String SLIME_TAG =
+            "susu609_pot_slime";
+    static final double SLIME_CHANCE = 0.02;
+    private static final double BASE_LUCK = 5;
+
+    private DungeonPots() {
+    }
+
+    public static boolean isPot(
+            BlockState state) {
+        return state.is(Blocks.DECORATED_POT);
+    }
+
+    @SubscribeEvent
+    public static void onBreak(
+            BlockEvent.BreakEvent event) {
+        if (!isPot(event.getState()) ||
+                !(event.getLevel() instanceof ServerLevel level)
+                ||
+                !(event.getPlayer() instanceof ServerPlayer player))
+            return;
+        event.setCanceled(
+                true);                                  // no vanilla drops
+        BlockPos pos = event.getPos();
+        level.destroyBlock(pos, false,
+                player);                   //
+        // break particles + break sound
+        level.playSound(null, pos,
+                SoundEvents.DECORATED_POT_SHATTER,
+                SoundSource.BLOCKS, 1F, 1F);
+        Vec3 c = Vec3.atBottomCenterOf(pos);
+        if (level.random.nextDouble() <
+                SLIME_CHANCE) {
+            spawnSlime(level, c);
+            return;
+        }
+        LootTable table =
+                level.getServer().getLootData()
+                        .getLootTable(LOOT);
+        LootParams params =
+                new LootParams.Builder(level)
+                        .withParameter(
+                                LootContextParams.ORIGIN,
+                                c)
+                        .withParameter(
+                                LootContextParams.THIS_ENTITY,
+                                player)
+                        .withLuck((float) (
+                                player.getAttributeValue(
+                                        ModAttributesRegistry.LCK.get()) -
+                                        BASE_LUCK))
+                        .create(LootContextParamSets.CHEST);
+        table.getRandomItems(params,
+                stack -> level.addFreshEntity(
+                        new ItemEntity(level,
+                                c.x, c.y + 0.3,
+                                c.z, stack)));
+    }
+
+    public static void spawnSlime(
+            ServerLevel level, Vec3 c) {
+        Slime slime =
+                EntityType.SLIME.create(level);
+        if (slime == null) return;
+        slime.moveTo(c.x, c.y, c.z,
+                level.random.nextFloat() * 360F,
+                0F);
+        slime.setSize(1,
+                false);                                  // smallest; size 1 never splits
+        slime.getAttribute(
+                        Attributes.MAX_HEALTH)
+                .setBaseValue(4);
+        slime.getAttribute(
+                        Attributes.ATTACK_DAMAGE)
+                .setBaseValue(1);
+        slime.setHealth(4);
+        slime.addTag(SLIME_TAG);
+        level.addFreshEntity(slime);
+    }
+
+    @SubscribeEvent
+    public static void onDrops(
+            LivingDropsEvent event) {
+        if (event.getEntity().getTags()
+                .contains(SLIME_TAG))
+            event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onXp(
+            LivingExperienceDropEvent event) {
+        if (event.getEntity().getTags()
+                .contains(SLIME_TAG))
+            event.setCanceled(true);
+    }
+}

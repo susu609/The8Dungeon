@@ -68,6 +68,69 @@ public final class RoomObstacles {
         return m;
     }
 
+    /**
+     * Picks 2-4 pot cells hugging walls,
+     * corners or obstacles, and marks them
+     * in the mask
+     * (a pot is solid, so mobs and later
+     * pots treat it as an obstacle). A cell
+     * is kept only if
+     * {@link #check} still passes, so pots
+     * never block doors or narrow a path
+     * below 2 blocks.
+     * Corners (2+ solid neighbours) are
+     * listed twice, so they are picked more
+     * often.
+     */
+    public static java.util.List<int[]> pots(
+            WorldRandom r, boolean[][] mask) {
+        java.util.List<int[]> candidates =
+                new java.util.ArrayList<>();
+        for (int x = 1; x < SIZE - 1; x++)
+            for (int z = 1; z < SIZE - 1; z++) {
+                if (mask[x][z]) continue;
+                int solid =
+                        solid(mask, x + 1, z) +
+                                solid(mask,
+                                        x - 1,
+                                        z) +
+                                solid(mask, x,
+                                        z + 1) +
+                                solid(mask, x,
+                                        z - 1);
+                for (int i = 0;
+                     i < Math.min(solid, 2);
+                     i++)
+                    candidates.add(
+                            new int[]{x, z});
+            }
+        java.util.List<int[]> out =
+                new java.util.ArrayList<>();
+        int want = r.nextRange(2, 4);
+        while (out.size() < want &&
+                !candidates.isEmpty()) {
+            int[] c = candidates.remove(
+                    r.nextInt(
+                            candidates.size()));
+            if (mask[c[0]][c[1]])
+                continue;                  //
+            // duplicate corner entry already
+            // used
+            mask[c[0]][c[1]] = true;
+            if (check(mask) == null) out.add(c);
+            else mask[c[0]][c[1]] = false;
+        }
+        return out;
+    }
+
+    private static int solid(boolean[][] mask,
+                             int x, int z) {
+        return x <= 0 || z <= 0 ||
+                x >= SIZE - 1 ||
+                z >= SIZE - 1 || mask[x][z] ?
+                1 : 0;
+    }
+
     public static boolean blocked(boolean[][] mask, int lx, int lz) {
         return mask != null && lx >= 0 && lz >= 0 && lx < SIZE && lz < SIZE && mask[lx][lz];
     }

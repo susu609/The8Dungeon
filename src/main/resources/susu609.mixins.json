@@ -7,9 +7,10 @@
   "mixins": [
     "ModAttributeMap",
     "ModBlockBehaviour",
+    "ModEnderMan",
     "ModMob",
     "ModPlayer",
-    "ModEnderMan"
+    "ModSlime"
   ],
   "client": [],
   "injectors": {

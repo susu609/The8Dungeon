@@ -291,12 +291,28 @@ public final class DungeonBuilder {
                         role, tier);
         placeObstacles(level, corner,
                 obstacles);
+        if (obstacles !=
+                null) {                          // pots only where obstacles exist (NORMAL 1x1 rooms)
+            BlockState pot =
+                    Blocks.DECORATED_POT.defaultBlockState();
+            for (int[] c : RoomObstacles.pots(
+                    world.fork("pots")
+                            .at(room.cx(),
+                                    room.cz()),
+                    obstacles))
+                level.setBlock(
+                        corner.offset(c[0], 1,
+                                c[1]), pot,
+                        FLAGS);   // also
+            // marked in mask: mobs avoid it
+        }
         for (MobSpot s : planMobs(world, room,
                 role, tier,
                 doorPoints(layout, room,
                         origin), obstacles)) {
             Mob mob = s.mob().type.get().create(level);
             if (mob == null) continue;
+            s.mob().equip(mob);
             mob.moveTo(corner.getX() + s.lx() + 0.5, origin.getY() + 1, corner.getZ() + s.lz() + 0.5, 0F, 0F);
             mob.setNoAi(true);                  // đứng im
             mob.setInvulnerable(true);          // đánh không chết, tới khi vào combat
