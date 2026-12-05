@@ -47,4 +47,32 @@ public final class CombatDamage {
 
         return 0.25D;
     }
+
+    /**
+     * Stamina mỗi đòn = base × (1 + 0,08×
+     * (STR−5)) × (1 − 0,05×(DEX−5)), kẹp
+     * trong [0,5×base, 2×base].
+     */
+    public static float attackStaminaCost(
+            LivingEntity attacker, float base) {
+        double str = statValue(attacker,
+                ModAttributesRegistry.STR.get());
+        double dex = statValue(attacker,
+                ModAttributesRegistry.DEX.get());
+
+        double cost = base *
+                (1.0D + 0.08D * (str - 5.0D)) *
+                (1.0D - 0.05D * (dex - 5.0D));
+        return (float) Math.max(0.5D * base,
+                Math.min(2.0D * base, cost));
+    }
+
+    private static double statValue(
+            LivingEntity entity,
+            net.minecraft.world.entity.ai.attributes.Attribute attribute) {
+        AttributeInstance instance =
+                entity.getAttribute(attribute);
+        return instance == null ? 5.0D :
+                instance.getValue();
+    }
 }

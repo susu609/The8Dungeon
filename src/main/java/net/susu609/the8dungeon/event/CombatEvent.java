@@ -19,6 +19,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.dungeon.DungeonView;
 import net.susu609.the8dungeon.stat.EntityResources;
+import net.susu609.the8dungeon.world.combat.CombatDamage;
 
 @Mod.EventBusSubscriber
 public class CombatEvent {
@@ -67,7 +68,10 @@ public class CombatEvent {
 
         if (!target.isAlive()) return;
 
-        float cost = getAttackCost(player.getMainHandItem());
+        float cost =
+                CombatDamage.attackStaminaCost(
+                        player, getAttackCost(
+                                player.getMainHandItem()));
 
         if (!EntityResources.consumeStamina(player, cost)) {
             event.setCanceled(true);
