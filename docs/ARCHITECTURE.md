@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 91 class/kiểu Java, 7308 dòng, 215 phụ thuộc nội bộ
+- 104 class/kiểu Java, 9876 dòng, 252 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -23,6 +23,7 @@ flowchart LR
     AttackSlow["AttackSlow<br/><small>class · 69 dòng</small>"]
     DoorAutoWalk["DoorAutoWalk<br/><small>class · 107 dòng</small>"]
     PendingCharacter["PendingCharacter<br/><small>class · 43 dòng</small>"]
+    RuneItemProperties["RuneItemProperties<br/><small>class · 53 dòng</small>"]
   end
   subgraph pkg_client_animation_definitions["client.animation.definitions"]
     GateAnimation["GateAnimation<br/><small>class · 15 dòng</small>"]
@@ -62,9 +63,17 @@ flowchart LR
     PropRenderer["PropRenderer<br/><small>class · 40 dòng</small>"]
     TargetDummyRenderer["TargetDummyRenderer<br/><small>class · 102 dòng</small>"]
   end
+  subgraph pkg_datagen["datagen"]
+    ModDataGenerators["ModDataGenerators<br/><small>class · 31 dòng</small>"]
+    RuneDescriber["RuneDescriber<br/><small>class · 146 dòng</small>"]
+    RuneSemanticAnalyzer["RuneSemanticAnalyzer<br/><small>class · 31 dòng</small>"]
+    RuneTextureGenerator["RuneTextureGenerator<br/><small>class · 1298 dòng</small>"]
+    RuneTextureProvider["RuneTextureProvider<br/><small>class · 342 dòng</small>"]
+    RuneVisualSpec["RuneVisualSpec<br/><small>record · 44 dòng</small>"]
+  end
   subgraph pkg_dungeon["dungeon"]
     DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 54 dòng</small>"]
-    DungeonBuilder["DungeonBuilder<br/><small>class · 319 dòng</small>"]
+    DungeonBuilder["DungeonBuilder<br/><small>class · 370 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
     DungeonInspector["DungeonInspector<br/><small>class · 185 dòng</small>"]
@@ -98,7 +107,7 @@ flowchart LR
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
     ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 53 dòng</small>"]
     ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 49 dòng</small>"]
-    ModItemsRegistry["ModItemsRegistry<br/><small>class · 42 dòng</small>"]
+    ModItemsRegistry["ModItemsRegistry<br/><small>class · 49 dòng</small>"]
   end
   subgraph pkg_mixin["mixin"]
     ModAttributeMap["ModAttributeMap<br/><small>class · 52 dòng</small>"]
@@ -112,6 +121,13 @@ flowchart LR
     ClientboundResourcesPacket["ClientboundResourcesPacket<br/><small>record · 79 dòng</small>"]
     ClientboundVisitedRoomsPacket["ClientboundVisitedRoomsPacket<br/><small>class · 39 dòng</small>"]
     ServerboundCharacterPacket["ServerboundCharacterPacket<br/><small>class · 141 dòng</small>"]
+  end
+  subgraph pkg_rune["rune"]
+    Halo["Halo<br/><small>enum · 12 dòng</small>"]
+    RuneDefinition["RuneDefinition<br/><small>record · 260 dòng</small>"]
+    RuneEffectType["RuneEffectType<br/><small>enum · 44 dòng</small>"]
+    RuneMode["RuneMode<br/><small>enum · 60 dòng</small>"]
+    RuneRegistry["RuneRegistry<br/><small>class · 116 dòng</small>"]
   end
   subgraph pkg_stat["stat"]
     EntityResources["EntityResources<br/><small>class · 162 dòng</small>"]
@@ -135,6 +151,9 @@ flowchart LR
     Charger["Charger<br/><small>interface · 15 dòng</small>"]
     DashGoal["DashGoal<br/><small>class · 168 dòng</small>"]
     DashSettings["DashSettings<br/><small>record · 15 dòng</small>"]
+  end
+  subgraph pkg_world_item["world.item"]
+    RuneItem["RuneItem<br/><small>class · 73 dòng</small>"]
   end
   subgraph pkg_world_level_block_entity["world.level.block.entity"]
     GateEntity["GateEntity<br/><small>class · 116 dòng</small>"]
@@ -196,11 +215,15 @@ flowchart LR
   DungeonBuilder --> MobPool
   DungeonBuilder --> ModBlocksRegistry
   DungeonBuilder --> ModEntitiesRegistry
+  DungeonBuilder --> ModItemsRegistry
   DungeonBuilder --> PedestalEntity
   DungeonBuilder --> PropEntity
   DungeonBuilder --> RoomMob
   DungeonBuilder --> RoomPreset
   DungeonBuilder --> RoomTag
+  DungeonBuilder --> RuneDefinition
+  DungeonBuilder --> RuneItem
+  DungeonBuilder --> RuneRegistry
   DungeonBuilder --> TorchBurn
   DungeonBuilder --> WorldRandom
   DungeonClientState --> DungeonLayout
@@ -269,6 +292,8 @@ flowchart LR
   ModBlocksRegistry --> Susu609Mod
   ModCreativeTabsRegistry --> ModItemsRegistry
   ModCreativeTabsRegistry --> Susu609Mod
+  ModDataGenerators --> RuneTextureProvider
+  ModDataGenerators --> Susu609Mod
   ModEnderMan --> RoomTag
   ModEntitiesRegistry --> GateEntity
   ModEntitiesRegistry --> GraveKnight
@@ -284,6 +309,7 @@ flowchart LR
   ModEntityRenderersRegistry --> TargetDummyModel
   ModEntityRenderersRegistry --> TargetDummyRenderer
   ModItemsRegistry --> ModBlocksRegistry
+  ModItemsRegistry --> RuneItem
   ModItemsRegistry --> Susu609Mod
   ModMob --> CombatDamage
   ModPlayer --> CombatDamage
@@ -337,6 +363,36 @@ flowchart LR
   RoomEntry --> Susu609Mod
   RoomMob --> ModEntitiesRegistry
   RoomTag --> DungeonLayout
+  RuneDefinition --> RuneEffectType
+  RuneDefinition --> RuneMode
+  RuneDescriber --> RuneDefinition
+  RuneEffectType --> Halo
+  RuneItem --> RuneDefinition
+  RuneItem --> RuneDescriber
+  RuneItem --> RuneRegistry
+  RuneItem --> Susu609Mod
+  RuneItemProperties --> ModItemsRegistry
+  RuneItemProperties --> RuneDefinition
+  RuneItemProperties --> RuneItem
+  RuneItemProperties --> RuneRegistry
+  RuneItemProperties --> Susu609Mod
+  RuneRegistry --> RuneDefinition
+  RuneRegistry --> RuneEffectType
+  RuneSemanticAnalyzer --> RuneDefinition
+  RuneSemanticAnalyzer --> RuneVisualSpec
+  RuneTextureGenerator --> Halo
+  RuneTextureGenerator --> RuneVisualSpec
+  RuneTextureProvider --> Halo
+  RuneTextureProvider --> RuneDefinition
+  RuneTextureProvider --> RuneDescriber
+  RuneTextureProvider --> RuneRegistry
+  RuneTextureProvider --> RuneSemanticAnalyzer
+  RuneTextureProvider --> RuneTextureGenerator
+  RuneTextureProvider --> RuneVisualSpec
+  RuneTextureProvider --> Susu609Mod
+  RuneVisualSpec --> Halo
+  RuneVisualSpec --> RuneEffectType
+  RuneVisualSpec --> RuneMode
   ServerboundCharacterPacket --> CharacterApply
   ServerboundCharacterPacket --> CharacterClass
   ServerboundCharacterPacket --> CharacterCreation
@@ -388,6 +444,7 @@ flowchart LR
 | `AttackSlow` | class | 69 | DungeonClientState, Susu609Mod | AttackEntityEvent, MovementInputUpdateEvent, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
 | `DoorAutoWalk` | class | 107 | DungeonBuilder, DungeonClientState, DungeonLayout, Susu609Mod | MovementInputUpdateEvent, TickEvent, TickEvent.Phase, TickEvent.RenderTickEvent |
 | `PendingCharacter` | class | 43 | CharacterCreation, ServerboundCharacterPacket, Susu609Mod | ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingIn |
+| `RuneItemProperties` | class | 53 | ModItemsRegistry, RuneDefinition, RuneItem, RuneRegistry, Susu609Mod | FMLClientSetupEvent |
 
 ### client.animation.definitions
 
@@ -448,12 +505,23 @@ flowchart LR
 | `PropRenderer` | class | 40 | PropEntity | - |
 | `TargetDummyRenderer` | class | 102 | FloatingDamageRenderer, TargetDummyEntity, TargetDummyModel | - |
 
+### datagen
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `ModDataGenerators` | class | 31 | RuneTextureProvider, Susu609Mod | GatherDataEvent |
+| `RuneDescriber` | class | 146 | RuneDefinition | - |
+| `RuneSemanticAnalyzer` | class | 31 | RuneDefinition, RuneVisualSpec | - |
+| `RuneTextureGenerator` | class | 1298 | Halo, RuneVisualSpec | - |
+| `RuneTextureProvider` | class | 342 | Halo, RuneDefinition, RuneDescriber, RuneRegistry, RuneSemanticAnalyzer, RuneTextureGenerator, RuneVisualSpec, Susu609Mod | - |
+| `RuneVisualSpec` | record | 44 | Halo, RuneEffectType, RuneMode | - |
+
 ### dungeon
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `DungeonAutoBuild` | class | 54 | DungeonSavedData, DungeonService, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent, ServerStartedEvent |
-| `DungeonBuilder` | class | 319 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomPreset, RoomTag, TorchBurn, WorldRandom | - |
+| `DungeonBuilder` | class | 370 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, ModItemsRegistry, PedestalEntity, PropEntity, RoomMob, RoomPreset, RoomTag, RuneDefinition, RuneItem, RuneRegistry, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
 | `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
 | `DungeonInspector` | class | 185 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
@@ -493,7 +561,7 @@ flowchart LR
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
 | `ModEntitiesRegistry` | class | 53 | GateEntity, GraveKnight, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
 | `ModEntityRenderersRegistry` | class | 49 | GateModel, GateRenderer, GraveKnightRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
-| `ModItemsRegistry` | class | 42 | ModBlocksRegistry, Susu609Mod | BuildCreativeModeTabContentsEvent |
+| `ModItemsRegistry` | class | 49 | ModBlocksRegistry, RuneItem, Susu609Mod | BuildCreativeModeTabContentsEvent |
 
 ### mixin
 
@@ -513,6 +581,16 @@ flowchart LR
 | `ClientboundResourcesPacket` | record | 79 | Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ClientboundVisitedRoomsPacket` | class | 39 | DungeonClientState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ServerboundCharacterPacket` | class | 141 | CharacterApply, CharacterClass, CharacterCreation, CharacterTrait, StarterItem, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
+
+### rune
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `Halo` | enum | 12 | - | - |
+| `RuneDefinition` | record | 260 | RuneEffectType, RuneMode | - |
+| `RuneEffectType` | enum | 44 | Halo | - |
+| `RuneMode` | enum | 60 | - | - |
+| `RuneRegistry` | class | 116 | RuneDefinition, RuneEffectType | - |
 
 ### stat
 
@@ -554,6 +632,12 @@ flowchart LR
 | `Charger` | interface | 15 | - | - |
 | `DashGoal` | class | 168 | Charger, DashSettings | - |
 | `DashSettings` | record | 15 | - | SoundEvent |
+
+### world.item
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `RuneItem` | class | 73 | RuneDefinition, RuneDescriber, RuneRegistry, Susu609Mod | - |
 
 ### world.level.block.entity
 
