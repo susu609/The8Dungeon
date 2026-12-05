@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 90 class/kiểu Java, 7271 dòng, 212 phụ thuộc nội bộ
+- 90 class/kiểu Java, 7304 dòng, 213 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -84,7 +84,7 @@ flowchart LR
   end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
-    CombatEvent["CombatEvent<br/><small>class · 140 dòng</small>"]
+    CombatEvent["CombatEvent<br/><small>class · 144 dòng</small>"]
     DerivedStatHandler["DerivedStatHandler<br/><small>class · 83 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 20 dòng</small>"]
@@ -124,7 +124,7 @@ flowchart LR
     WorldRandom["WorldRandom<br/><small>class · 68 dòng</small>"]
   end
   subgraph pkg_world_combat["world.combat"]
-    CombatDamage["CombatDamage<br/><small>class · 50 dòng</small>"]
+    CombatDamage["CombatDamage<br/><small>class · 79 dòng</small>"]
   end
   subgraph pkg_world_entity["world.entity"]
     GraveKnight["GraveKnight<br/><small>class · 159 dòng</small>"]
@@ -173,6 +173,7 @@ flowchart LR
   ClientboundVisitedRoomsPacket --> DungeonClientState
   ClientboundVisitedRoomsPacket --> Susu609Mod
   CombatDamage --> ModAttributesRegistry
+  CombatEvent --> CombatDamage
   CombatEvent --> DungeonView
   CombatEvent --> EntityResources
   DashGoal --> Charger
@@ -472,7 +473,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `BowHandler` | class | 42 | ModAttributesRegistry, Susu609Mod | ArrowLooseEvent |
-| `CombatEvent` | class | 140 | DungeonView, EntityResources | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingKnockBackEvent, TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
+| `CombatEvent` | class | 144 | CombatDamage, DungeonView, EntityResources | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingKnockBackEvent, TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
 | `DerivedStatHandler` | class | 83 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 20 | - | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
@@ -533,7 +534,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CombatDamage` | class | 50 | ModAttributesRegistry | - |
+| `CombatDamage` | class | 79 | ModAttributesRegistry | - |
 
 ### world.entity
 
