@@ -7,8 +7,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.susu609.the8dungeon.dungeon.DungeonLayout.Door;
@@ -306,10 +308,17 @@ public final class DungeonBuilder {
                         FLAGS);   // also
             // marked in mask: mobs avoid it
         }
-        for (MobSpot s : planMobs(world, room,
+        List<MobSpot> spots =
+                planMobs(world, room,
                 role, tier,
                 doorPoints(layout, room,
-                        origin), obstacles)) {
+                        origin), obstacles);
+        // Order: room -> obstacles -> pots
+        // -> mobs -> vegetation, so plants
+        // never cover any of them.
+        placeVegetation(level, room, corner,
+                obstacles, spots, world);
+        for (MobSpot s : spots) {
             Mob mob = s.mob().type.get().create(level);
             if (mob == null) continue;
             s.mob().equip(mob);
@@ -319,6 +328,65 @@ public final class DungeonBuilder {
             mob.setPersistenceRequired();       // không tự biến mất khi người chơi đi xa
             mob.addTag(RoomTag.of(room));
             level.addFreshEntity(mob);
+        }
+    }
+
+    /**
+     * Decorative plants (1x1 rooms only).
+     * Placed with FLAGS (no neighbour
+     * updates); they stay on the
+     * stone floor thanks to mixins
+     * ModBushBlock / ModMushroomBlock.
+     * Placed once at build: never regrow.
+     */
+    private static void placeVegetation(
+            ServerLevel level, Room room,
+            BlockPos corner,
+            boolean[][] obstacles,
+            List<MobSpot> spots,
+            WorldRandom world) {
+        if (room.cellsX() != 1 ||
+                room.cellsZ() != 1) return;
+        boolean[][] mask =
+                obstacles != null ? obstacles
+                        :
+                        new boolean[RoomObstacles.SIZE][RoomObstacles.SIZE];
+        List<int[]> reserved =
+                new ArrayList<>();
+        for (MobSpot s : spots)
+            reserved.add(
+                    new int[]{s.lx(), s.lz()});
+        BlockState[] kinds = {
+                Blocks.GRASS.defaultBlockState(),
+                // "short grass" in 1.20.1
+                Blocks.TALL_GRASS.defaultBlockState(),
+                Blocks.BROWN_MUSHROOM.defaultBlockState(),
+                Blocks.RED_MUSHROOM.defaultBlockState()};
+        for (int[] p : RoomObstacles.vegetation(
+                world.fork("plants")
+                        .at(room.cx(),
+                                room.cz()),
+                mask, reserved)) {
+            BlockPos pos =
+                    corner.offset(p[0], 1,
+                            p[1]);
+            BlockState state = kinds[p[2]];
+            if (p[2] ==
+                    RoomObstacles.TALL_GRASS) {
+                level.setBlock(pos,
+                        state.setValue(
+                                DoublePlantBlock.HALF,
+                                DoubleBlockHalf.LOWER),
+                        FLAGS);
+                level.setBlock(pos.above(),
+                        state.setValue(
+                                DoublePlantBlock.HALF,
+                                DoubleBlockHalf.UPPER),
+                        FLAGS);
+            } else {
+                level.setBlock(pos, state,
+                        FLAGS);
+            }
         }
     }
 

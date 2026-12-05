@@ -7,8 +7,10 @@
   "mixins": [
     "ModAttributeMap",
     "ModBlockBehaviour",
+    "ModBushBlock",
     "ModEnderMan",
     "ModMob",
+    "ModMushroomBlock",
     "ModPlayer",
     "ModSlime"
   ],

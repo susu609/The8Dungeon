@@ -11,15 +11,18 @@ public class OnPlayerEventBreakSpeedEvent {
 
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        if (DungeonPots.isPot(event.getState()))
-            return;   // only exception: pots
+        if (DungeonPots.isBreakable(
+                event.getState()))
+            return;   // only exceptions:
+        // pots and plants
         // break in one hit
         event.setNewSpeed(0.0F);
     }
 
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (DungeonPots.isPot(event.getState()))
+        if (DungeonPots.isBreakable(
+                event.getState()))
             return;   // DungeonPots handles
         // it (cancels, rolls loot)
         event.setCanceled(true);

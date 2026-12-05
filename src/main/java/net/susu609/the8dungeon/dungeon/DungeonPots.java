@@ -72,9 +72,60 @@ public final class DungeonPots {
         return state.is(Blocks.DECORATED_POT);
     }
 
+    /**
+     * Decorative dungeon plants: breakable,
+     * drop nothing (see onBreak).
+     */
+    public static boolean isPlant(
+            BlockState state) {
+        return state.is(Blocks.GRASS) ||
+                state.is(Blocks.TALL_GRASS)
+                || state.is(
+                Blocks.BROWN_MUSHROOM) ||
+                state.is(Blocks.RED_MUSHROOM);
+    }
+
+    /**
+     * The only blocks a player may break in
+     * the dungeon
+     * (OnPlayerEventBreakSpeedEvent).
+     */
+    public static boolean isBreakable(
+            BlockState state) {
+        return isPot(state) || isPlant(state);
+    }
+
+    /**
+     * Dungeon floor block (stone at FLOOR_Y)
+     * : plants on it survive without dirt
+     * and in any light.
+     */
+    public static boolean isDungeonFloor(
+            BlockState state, BlockPos pos) {
+        return pos.getY() ==
+                DungeonBuilder.FLOOR_Y &&
+                state.is(Blocks.STONE);
+    }
+
     @SubscribeEvent
     public static void onBreak(
             BlockEvent.BreakEvent event) {
+        if (isPlant(event.getState())
+                &&
+                event.getLevel() instanceof ServerLevel plantLevel) {
+            event.setCanceled(
+                    true);          // no
+            // drops (seeds, mushrooms)
+            // destroyBlock: particles +
+            // sound; the other half of tall
+            // grass
+            // turns to air through its own
+            // shape update, also without drops.
+            plantLevel.destroyBlock(
+                    event.getPos(), false,
+                    event.getPlayer());
+            return;
+        }
         if (!isPot(event.getState()) ||
                 !(event.getLevel() instanceof ServerLevel level)
                 ||

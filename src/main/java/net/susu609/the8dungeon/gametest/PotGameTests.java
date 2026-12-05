@@ -217,4 +217,215 @@ public class PotGameTests {
             h.succeed();
         });
     }
+
+    // ---------- Vegetation ----------
+
+    private static final int QUIET =
+            net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                    |
+                    net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+    private static final net.minecraft.world.level.block.Block[]
+            PLANTS = {
+            Blocks.GRASS, Blocks.TALL_GRASS,
+            Blocks.BROWN_MUSHROOM,
+            Blocks.RED_MUSHROOM};
+
+    /**
+     * Absolute position on the dungeon floor
+     * level (plants stand at FLOOR_Y + 1).
+     */
+    private static BlockPos floor(
+            GameTestHelper h, int dx, int dz) {
+        BlockPos o =
+                h.absolutePos(BlockPos.ZERO);
+        return new BlockPos(o.getX() + dx,
+                net.susu609.the8dungeon.dungeon.DungeonBuilder.FLOOR_Y,
+                o.getZ() + dz);
+    }
+
+    private static void plant(ServerLevel level,
+                              BlockPos ground,
+                              net.minecraft.world.level.block.state.BlockState state) {
+        level.setBlock(ground,
+                Blocks.STONE.defaultBlockState(),
+                3);
+        level.setBlock(ground.above(2),
+                Blocks.AIR.defaultBlockState(),
+                3);
+        if (state.is(Blocks.TALL_GRASS)) {
+            level.setBlock(ground.above(),
+                    state.setValue(
+                            net.minecraft.world.level.block.DoublePlantBlock.HALF,
+                            net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER),
+                    QUIET);
+            level.setBlock(ground.above(2),
+                    state.setValue(
+                            net.minecraft.world.level.block.DoublePlantBlock.HALF,
+                            net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),
+                    QUIET);
+        } else {
+            level.setBlock(ground.above(),
+                    state, QUIET);
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void plantsSurviveUpdatesOnDungeonFloor(
+            GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        for (int i = 0; i < PLANTS.length;
+             i++) {
+            BlockPos g = floor(h, 1 + i * 2, 1);
+            plant(level, g,
+                    PLANTS[i].defaultBlockState());
+            // Bright light right next to it
+            // (mushrooms normally die at
+            // light >= 13) and real
+            // neighbour updates.
+            level.setBlock(g.above().north(),
+                    Blocks.GLOWSTONE.defaultBlockState(),
+                    3);
+            level.setBlock(g.above().south(),
+                    Blocks.STONE.defaultBlockState(),
+                    3);
+            level.setBlock(g.above().south(),
+                    Blocks.AIR.defaultBlockState(),
+                    3);
+            level.setBlock(g.above(2).east(),
+                    Blocks.STONE.defaultBlockState(),
+                    3);
+            level.setBlock(g.above(2).east(),
+                    Blocks.AIR.defaultBlockState(),
+                    3);
+        }
+        h.runAfterDelay(5, () -> {
+            for (int i = 0; i < PLANTS.length;
+                 i++) {
+                BlockPos p = floor(h, 1 + i * 2,
+                        1).above();
+                var state =
+                        level.getBlockState(p);
+                h.assertTrue(
+                        state.is(PLANTS[i]),
+                        PLANTS[i] +
+                                " was removed" +
+                                " by an " +
+                                "update");
+                h.assertTrue(
+                        state.canSurvive(level,
+                                p), PLANTS[i] +
+                                " canSurvive " +
+                                "false");
+                if (PLANTS[i] ==
+                        Blocks.TALL_GRASS)
+                    h.assertTrue(
+                            level.getBlockState(
+                                            p.above())
+                                    .is(Blocks.TALL_GRASS),
+                            "upper half lost");
+            }
+            // Scope: on stone outside the
+            // dungeon floor level, vanilla
+            // rules still apply.
+            BlockPos high =
+                    floor(h, 1, 3).above(5);
+            level.setBlock(high,
+                    Blocks.STONE.defaultBlockState(),
+                    3);
+            h.assertTrue(
+                    !Blocks.GRASS.defaultBlockState()
+                            .canSurvive(level,
+                                    high.above()),
+                    "grass now survives on " +
+                            "any stone");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void dungeonMushroomsDoNotSpread(
+            GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos g = floor(h, 3, 3);
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = -4; dz <= 4; dz++) {
+                level.setBlock(
+                        g.offset(dx, 0, dz),
+                        Blocks.STONE.defaultBlockState(),
+                        3);
+                level.setBlock(
+                        g.offset(dx, 1, dz),
+                        Blocks.AIR.defaultBlockState(),
+                        3);
+            }
+        plant(level, g,
+                Blocks.BROWN_MUSHROOM.defaultBlockState());
+        var state =
+                level.getBlockState(g.above());
+        for (int i = 0; i < 3000; i++)
+            state.randomTick(level, g.above(),
+                    level.random);   //
+        // vanilla: 1/25 to spread
+        int count = 0;
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = -4; dz <= 4; dz++)
+                if (level.getBlockState(
+                                g.offset(dx,
+                                        1, dz))
+                        .is(Blocks.BROWN_MUSHROOM))
+                    count++;
+        h.assertTrue(count == 1,
+                "mushroom spread: " + count);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void plantsBreakWithoutDrops(
+            GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = player(h);
+        for (int i = 0; i < PLANTS.length; i++)
+            plant(level, floor(h, 1 + i * 2, 5),
+                    PLANTS[i].defaultBlockState());
+        for (int i = 0; i < PLANTS.length;
+             i++) {
+            BlockPos at = floor(h, 1 + i * 2,
+                    5).above();
+            if (PLANTS[i] == Blocks.TALL_GRASS)
+                at =
+                        at.above();   //
+            // break the UPPER half
+            p.gameMode.destroyBlock(
+                    at);   // returns false:
+            // the event is cancelled and
+            // DungeonPots removes it
+        }
+        h.runAfterDelay(2, () -> {
+            for (int i = 0; i < PLANTS.length;
+                 i++) {
+                BlockPos g =
+                        floor(h, 1 + i * 2, 5);
+                h.assertTrue(
+                        level.getBlockState(
+                                        g.above())
+                                .isAir() &&
+                                level.getBlockState(
+                                                g.above(2))
+                                        .isAir(),
+                        PLANTS[i] +
+                                " (or a tall " +
+                                "grass half) " +
+                                "still there");
+            }
+            AABB box = new AABB(
+                    floor(h, 0, 5)).inflate(12);
+            h.assertTrue(
+                    level.getEntitiesOfClass(
+                            ItemEntity.class,
+                            box).isEmpty(),
+                    "plants dropped items");
+            p.discard();
+            h.succeed();
+        });
+    }
 }
