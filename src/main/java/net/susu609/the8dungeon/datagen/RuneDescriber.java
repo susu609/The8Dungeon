@@ -133,9 +133,7 @@ public final class RuneDescriber {
     }
 
     private static String pct(double r) {
-        return n(r * 100) + "%";
-    }
-
+        return n(r * 100) + "%"; }
     private static String n(double v) {
         return v == Math.rint(v) ?
                 String.valueOf((long) v) :

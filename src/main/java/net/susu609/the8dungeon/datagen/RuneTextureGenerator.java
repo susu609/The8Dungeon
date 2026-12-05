@@ -18,6 +18,9 @@ import java.util.function.DoubleSupplier;
  * như HTML để dễ đối chiếu.
  */
 public final class RuneTextureGenerator {
+    private RuneTextureGenerator() {
+    }
+
     // ===== DEFAULT_PRESET đã chốt (không tự
     // đổi) =====
     private static final int SIZE = 64, N = 16,
@@ -37,6 +40,7 @@ public final class RuneTextureGenerator {
             FRAGMENT = 40, CANDIDATES = 180;
     private static final String REFINE =
             "balanced";
+
     // ===== GLYPHS: chép nguyên từ HTML
     // (Illageralt) =====
     private static final Map<Character,
@@ -128,6 +132,7 @@ public final class RuneTextureGenerator {
                     "00101", "01001", "10001",
                     "10001", "10001", "10001"})
     );
+
     // ===== polys: chép nguyên từ HTML.
     // Defense = mẫu 12 (Hộ thành). =====
     private static final Map<Halo, double[][][]>
@@ -206,35 +211,6 @@ public final class RuneTextureGenerator {
                             {.15, -.58}}}
     );
 
-    private RuneTextureGenerator() {
-    }
-
-    // ===== Tiện ích lưới 16x16 =====
-    private static int key(int x, int y) {
-        return y * N + x;
-    }
-
-    private static int kx(int k) {
-        return k % N;
-    }
-
-    private static int ky(int k) {
-        return k / N;
-    }
-
-    private static boolean valid(int x, int y) {
-        return x >= 0 && y >= 0 && x < N &&
-                y < N;
-    }
-
-    /**
-     * Math.round của JS: làm tròn nửa lên
-     * phía +vô cùng.
-     */
-    private static long jsRound(double v) {
-        return (long) Math.floor(v + 0.5);
-    }
-
     private static Bounds bounds(
             Collection<Integer> s) {
         if (s.isEmpty())
@@ -247,13 +223,11 @@ public final class RuneTextureGenerator {
             l = Math.min(l, kx(k));
             r = Math.max(r, kx(k));
             t = Math.min(t, ky(k));
-            b = Math.max(b, ky(k));
-        }
+            b = Math.max(b, ky(k)); }
         return new Bounds(l, r, t, b);
     }
 
-    private static List<Integer> neighbors(
-            int k) {
+    private static List<Integer> neighbors(int k) {
         int x = kx(k), y = ky(k);
         List<Integer> out = new ArrayList<>(4);
         if (valid(x - 1, y))
@@ -262,8 +236,8 @@ public final class RuneTextureGenerator {
             out.add(key(x + 1, y));
         if (valid(x, y - 1))
             out.add(key(x, y - 1));
-        if (valid(x, y + 1))
-            out.add(key(x, y + 1));
+        if (valid(x, y + 1)) out.add(key(x,
+                y + 1));
         return out;
     }
 
@@ -280,15 +254,13 @@ public final class RuneTextureGenerator {
             for (int i = 0; i < q.size(); i++)
                 for (int n : neighbors(
                         q.get(i)))
-                    if (left.remove(n))
-                        q.add(n);
+                    if (left.remove(n)) q.add(n);
             sizes.add(q.size());
         }
         return sizes;
     }
 
-    private static List<int[]> squares(
-            Set<Integer> s) {
+    private static List<int[]> squares(Set<Integer> s) {
         List<int[]> a = new ArrayList<>();
         for (int y = 0; y < 15; y++)
             for (int x = 0; x < 15; x++) {
@@ -299,9 +271,8 @@ public final class RuneTextureGenerator {
                 if (s.contains(q[0]) &&
                         s.contains(q[1]) &&
                         s.contains(q[2]) &&
-                        s.contains(q[3]))
-                    a.add(q);
-            }
+                        s.contains(q[3])) a.add(q);
+        }
         return a;
     }
 
@@ -310,39 +281,13 @@ public final class RuneTextureGenerator {
     static DoubleSupplier rng(String str) {
         int[] h = {0x811C9DC5}; // 2166136261
         str.codePoints().forEach(cp -> h[0] =
-                (h[0] ^ Character.toString(cp)
-                        .charAt(0)) * 16777619);
+                (h[0] ^ Character.toString(cp).charAt(0)) * 16777619);
         return () -> {
             h[0] ^= h[0] << 13;
             h[0] ^= h[0] >>> 17;
             h[0] ^= h[0] << 5;
-            return (h[0] & 0xFFFFFFFFL) /
-                    4294967296.0;
+            return (h[0] & 0xFFFFFFFFL) / 4294967296.0;
         };
-    }
-
-    // ===== glyph(): lật ngang trước, rồi
-    // xoay 90° r lần =====
-    private static int[][] glyph(char c,
-                                 Transform t) {
-        String[] rows = GLYPHS.get(c);
-        int[][] a =
-                new int[rows.length][rows[0].length()];
-        for (int y = 0; y < a.length; y++)
-            for (int x = 0; x < a[0].length;
-                 x++)
-                a[y][x] = rows[y].charAt(t.m() ?
-                        a[0].length - 1 - x :
-                        x) - '0';
-        for (int n = 0; n < t.r(); n++) {
-            int h = a.length, w = a[0].length;
-            int[][] b = new int[w][h];
-            for (int j = 0; j < w; j++)
-                for (int i = 0; i < h; i++)
-                    b[j][i] = a[h - 1 - i][j];
-            a = b;
-        }
-        return a;
     }
 
     // ===== compose() =====
@@ -379,12 +324,13 @@ public final class RuneTextureGenerator {
 
         for (int i = 1; i < letters.length();
              i++) {
-            int[][] a = glyph(letters.charAt(i),
-                    ts.get(i));
+            int[][] a =
+                    glyph(letters.charAt(i),
+                            ts.get(i));
             int w = a[0].length, h = a.length;
             int side = (variant % 2 == 0 ? 1 :
-                    -1) * (i == 2 ? -1 : 1), x,
-                    y;
+                    -1) * (i == 2 ? -1 : 1),
+                    x, y;
             switch (arch) {
                 case "spine" -> {
                     x = cx - w / 2 + side;
@@ -418,8 +364,7 @@ public final class RuneTextureGenerator {
                     y = b.t - h - GAP;
                 }
             }
-            x += ts.get(i).x();
-            y += ts.get(i).y();
+            x += ts.get(i).x(); y += ts.get(i).y();
             List<int[]> pts = new ArrayList<>();
             for (int j = 0; j < h; j++)
                 for (int k = 0; k < w; k++)
@@ -435,16 +380,14 @@ public final class RuneTextureGenerator {
             List<int[]> anchors =
                     new ArrayList<>();
             for (int[] p : pts)
-                if (valid(p[0], p[1]))
-                    anchors.add(p);
+                if (valid(p[0], p[1])) anchors.add(p);
             final int fcy = cy;
             anchors.sort((p, q) -> {
                 int d = dist(p, first) -
                         dist(q, first);
                 return d != 0 ? d :
-                        Math.abs(p[1] - fcy) -
-                                Math.abs(q[1] -
-                                        fcy);
+                        Math.abs(p[1] - fcy) - Math.abs(q[1] -
+                                fcy);
             });
             List<int[]> chosen =
                     new ArrayList<>();
@@ -458,13 +401,9 @@ public final class RuneTextureGenerator {
                                             chosen,
                                             first,
                                             s),
-                                    rank(q,
-                                            chosen,
-                                            first,
-                                            s)));
+                                    rank(q, chosen, first, s)));
                     int[] p = anchors.remove(0);
-                    if (minDist(p, chosen) > 2)
-                        break;
+                    if (minDist(p, chosen) > 2) break;
                     chosen.add(p);
                 }
             }
@@ -494,29 +433,13 @@ public final class RuneTextureGenerator {
                 clipped[0]);
     }
 
-    private static void add(Set<Integer> s,
-                            Map<Integer,
-                                    Integer> origin,
-                            int[] clipped,
-                            int x, int y,
-                            int bit) {
-        if (!valid(x, y)) {
-            clipped[0]++;
-            return;
-        }
-        int k = key(x, y);
-        s.add(k);
-        origin.merge(k, bit, (p, q) -> p | q);
-    }
-
     private static int dist(int[] p,
                             Set<Integer> first) {
         int min = Integer.MAX_VALUE;
         for (int k : first)
             min = Math.min(min,
                     Math.abs(p[0] - kx(k)) +
-                            Math.abs(p[1] -
-                                    ky(k)));
+                            Math.abs(p[1] - ky(k)));
         return min;
     }
 
@@ -525,20 +448,34 @@ public final class RuneTextureGenerator {
         int min = Integer.MAX_VALUE;
         for (int[] q : chosen)
             min = Math.min(min,
-                    Math.abs(q[0] - p[0]) +
-                            Math.abs(q[1] -
-                                    p[1]));
+                    Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]));
         return min;
     }
 
-    private static double rank(int[] p,
-                               List<int[]> chosen,
-                               Set<Integer> first,
-                               Set<Integer> s) {
-        return minDist(p, chosen) * 3 +
-                dist(p, first) * .65 +
-                (s.contains(key(p[0], p[1])) ?
-                        2 : 0);
+    // ===== Tiện ích lưới 16x16 =====
+    private static int key(int x, int y) {
+        return y * N + x;
+    }
+
+    private static int kx(int k) {
+        return k % N;
+    }
+
+    private static int ky(int k) {
+        return k / N;
+    }
+
+    private static boolean valid(int x, int y) {
+        return x >= 0 && y >= 0 && x < N &&
+                y < N;
+    }
+
+    /**
+     * Math.round của JS: làm tròn nửa lên
+     * phía +vô cùng.
+     */
+    private static long jsRound(double v) {
+        return (long) Math.floor(v + 0.5);
     }
 
     // ===== transformMarks(): trigger ->
@@ -557,9 +494,7 @@ public final class RuneTextureGenerator {
         for (String mode : marks) {
             if (mode.equals("none")) continue;
             if (applied.size() >= 2) {
-                skipped.add(mode);
-                continue;
-            }
+                skipped.add(mode); continue; }
             Bounds b = bounds(s);
             int cx = (int) jsRound(
                     (b.l + b.r) / 2.0), cy =
@@ -585,8 +520,8 @@ public final class RuneTextureGenerator {
                         ops.put(x, y - 1);
                     else if (ops.row(b.t)
                             .size() > 1)
-                        ops.remove(ops.row(b.t)
-                                .get(0));
+                        ops.remove(ops.row(b.t).get(
+                                0));
                 }
                 case "room_clear",
                      "full_charge" -> {
@@ -600,8 +535,7 @@ public final class RuneTextureGenerator {
                             ky(q.get(0)), d =
                             topSide ? -1 : 1;
                     ops.put(x, y + d);
-                    ops.put(x - 1, y + d);
-                    ops.put(x + 1, y + d);
+                    ops.put(x - 1, y + d); ops.put(x + 1, y + d);
                 }
                 case "kill", "duration" -> {
                     List<Integer> q =
@@ -609,8 +543,8 @@ public final class RuneTextureGenerator {
                     int x = kx(q.get(0)), y =
                             ky(q.get(0));
                     ops.put(x, y + 1);
-                    if (mode.equals("duration"))
-                        ops.put(x, y + 2);
+                    if (mode.equals("duration"
+                    )) ops.put(x, y + 2);
                 }
                 case "low" -> {
                     List<Integer> q =
@@ -622,8 +556,7 @@ public final class RuneTextureGenerator {
                                     q.get(0)).stream()
                                     .filter(cur::contains)
                                     .count() <=
-                                    1)
-                        ops.remove(q.get(0));
+                                    1) ops.remove(q.get(0));
                 }
                 case "area", "hit" -> {
                     for (int side : new int[]{
@@ -635,8 +568,7 @@ public final class RuneTextureGenerator {
                 }
                 case "enemy" -> {
                     int e = ops.end(1);
-                    ops.put(kx(e) + 1, ky(e));
-                }
+                    ops.put(kx(e) + 1, ky(e)); }
                 case "self" -> {
                     List<Integer> opts =
                             new ArrayList<>();
@@ -659,9 +591,7 @@ public final class RuneTextureGenerator {
                                                     ky(k) -
                                                             fcy)));
                     if (!opts.isEmpty())
-                        ops.put(kx(opts.get(0)),
-                                ky(opts.get(
-                                        0)));
+                        ops.put(kx(opts.get(0)), ky(opts.get(0)));
                 }
                 case "stacking", "periodic" -> {
                     List<List<Integer>> rows =
@@ -680,8 +610,8 @@ public final class RuneTextureGenerator {
                         for (int k : q.subList(
                                 0, Math.min(3,
                                         q.size())))
-                            ops.put(kx(k), y +
-                                    sign * 2);
+                            ops.put(kx(k),
+                                    y + sign * 2);
                     }
                 }
                 case "chance", "cooldown" -> {
@@ -691,9 +621,7 @@ public final class RuneTextureGenerator {
                         if (!protectedMarks.contains(
                                 k) && neighbors(
                                 k).stream()
-                                .filter(cur::contains)
-                                .count() == 2)
-                            q.add(k);
+                                .filter(cur::contains).count() == 2) q.add(k);
                     final int fcy = cy;
                     q.sort(Comparator.comparingInt(
                             k -> Math.abs(
@@ -727,9 +655,7 @@ public final class RuneTextureGenerator {
                 new LinkedHashSet<>(m.s());
         double ratio = switch (REFINE) {
             case "none" -> 0;
-            case "strong" -> .18;
-            default -> .10;
-        };
+            case "strong" -> .18; default -> .10; };
         if (ratio == 0) return s;
         int limit = (int) Math.max(1,
                 Math.floor(s.size() * ratio));
@@ -742,8 +668,8 @@ public final class RuneTextureGenerator {
             int score = 0;
             LinkedHashSet<Integer> cand =
                     new LinkedHashSet<>();
-            for (int[] q : sq)
-                for (int k : q) cand.add(k);
+            for (int[] q : sq) for (int k :
+                    q) cand.add(k);
             for (int k : cand) {
                 if (m.protectedMarks()
                         .contains(k) ||
@@ -758,10 +684,7 @@ public final class RuneTextureGenerator {
                         cc) continue;
                 int gain = old -
                         squares(trial).size();
-                if (gain > score) {
-                    best = k;
-                    score = gain;
-                }
+                if (gain > score) { best = k; score = gain; }
             }
             if (best == null) break;
             s.remove(best);
@@ -777,13 +700,14 @@ public final class RuneTextureGenerator {
         Bounds b = bounds(s);
         int w = b.r - b.l + 1, h =
                 b.b - b.t + 1;
-        double d = s.size() / (double) (w * h),
-                ax = 0, ay = 0;
+        double d =
+                s.size() / (double) (w * h),
+                ax = 0,
+                ay = 0;
         int n = s.size();
         for (int k : s) {
-            ax = ax + kx(k) / (double) n;
-            ay = ay + ky(k) / (double) n;
-        }
+            ax = ax + kx(k) / (double) n; ay
+                    = ay + ky(k) / (double) n; }
         List<Integer> cc = components(s);
         long isolated =
                 cc.stream().filter(q -> q == 1)
@@ -791,8 +715,7 @@ public final class RuneTextureGenerator {
         int primary = 0, primaryKept = 0,
                 distinct = 0;
         for (Map.Entry<Integer, Integer> e :
-                v.origin()
-                .entrySet()) {
+                v.origin().entrySet()) {
             int bits = e.getValue();
             if ((bits & 1) != 0) {
                 primary++;
@@ -820,9 +743,7 @@ public final class RuneTextureGenerator {
                         m.applied().size() +
                                 m.skipped()
                                         .size());
-        if (m.applied().isEmpty() &&
-                m.skipped().isEmpty())
-            marks = 1;
+        if (m.applied().isEmpty() && m.skipped().isEmpty()) marks = 1;
         int blocks = squares(s).size();
         double score =
                 30 * shape + 20 * balance +
@@ -853,11 +774,12 @@ public final class RuneTextureGenerator {
                 spec.mode().condition,
                 spec.mode().target,
                 spec.mode().behavior};
-        Composed v = compose(spec.letters(), ts,
-                spec.mode().archetype, variant);
+        Composed v = compose(spec.letters(),
+                ts, spec.mode().archetype,
+                variant);
         Marked m = transformMarks(v, marks);
-        LinkedHashSet<Integer> core =
-                carve(v, m);
+        LinkedHashSet<Integer> core = carve(v
+                , m);
         Quality q = evaluate(core, v, m);
         StringBuilder id = new StringBuilder();
         new TreeSet<>(core).forEach(
@@ -890,14 +812,13 @@ public final class RuneTextureGenerator {
                 rng(spec.seed() + "|" +
                         spec.letters() + "|" +
                         spec.mode().layout +
-                        "|" + GAP + "|" +
-                        coreJson + "|" +
-                        REFINE);
+                        "|" + GAP + "|" + coreJson + "|" + REFINE);
         Set<String> seen = new HashSet<>();
         List<Sculpt> pool = new ArrayList<>();
         for (int j = 0; j < CANDIDATES; j++) {
             List<Transform> ts =
-                    new ArrayList<>(3);
+                    new ArrayList<>(
+                    3);
             for (int i = 0; i < 3; i++) {
                 int r = i == 0 ?
                         (rand.getAsDouble() <
@@ -919,25 +840,21 @@ public final class RuneTextureGenerator {
             Sculpt sc = sculpt(spec, ts, j % 6);
             if (sc.v().clipped() > 0 ||
                     seen.contains(sc.id()) ||
-                    sc.core().size() < 5 ||
-                    !sc.m().skipped().isEmpty())
-                continue;
+                    sc.core().size() < 5 || !sc.m().skipped().isEmpty()) continue;
             seen.add(sc.id());
             pool.add(sc);
         }
         pool.sort((a, b) ->
                 a.q().score() != b.q().score() ?
-                        b.q().score() -
-                                a.q().score() :
-                        a.id().compareTo(
-                                b.id()));
+                        b.q().score() - a.q().score() : a.id().compareTo(
+                        b.id()));
         if (pool.isEmpty())
             throw new IllegalStateException(
                     "Rune '" + spec.id() +
                             "': không có mẫu " +
                             "hợp lệ giữ đủ " +
-                            "dấu (" +
-                            spec.mode() + ")");
+                            "dấu (" + spec.mode() +
+                            ")");
         Sculpt best = pool.get(0);
         Set<Integer> aura =
                 aura(spec.halo(), best.core());
@@ -947,9 +864,33 @@ public final class RuneTextureGenerator {
                 best.variant(),
                 List.copyOf(best.ts()),
                 List.copyOf(best.m().applied()),
-                List.copyOf(best.m().skipped()),
-                best.q(), best.v().clipped(),
+                List.copyOf(best.m().skipped()), best.q(),
+                best.v().clipped(),
                 seen.size());
+    }
+
+    // ===== glyph(): lật ngang trước, rồi
+    // xoay 90° r lần =====
+    private static int[][] glyph(char c,
+                                 Transform t) {
+        String[] rows = GLYPHS.get(c);
+        int[][] a =
+                new int[rows.length][rows[0].length()];
+        for (int y = 0; y < a.length; y++)
+            for (int x = 0; x < a[0].length;
+                 x++)
+                a[y][x] = rows[y].charAt(t.m() ?
+                        a[0].length - 1 - x :
+                        x) - '0';
+        for (int n = 0; n < t.r(); n++) {
+            int h = a.length, w = a[0].length;
+            int[][] b = new int[w][h];
+            for (int j = 0; j < w; j++)
+                for (int i = 0; i < h; i++)
+                    b[j][i] = a[h - 1 - i][j];
+            a = b;
+        }
+        return a;
     }
 
     // ===== Halo: sharpenPolygon() + aura()
@@ -970,23 +911,33 @@ public final class RuneTextureGenerator {
                             p[1] + (a[1] -
                                     p[1]) * f};
             double[] B =
-                    {p[0] + (b[0] - p[0]) * f,
-                            p[1] + (b[1] -
-                                    p[1]) * f};
+                    {p[0] + (b[0] - p[0]) * f
+                            ,
+                            p[1] + (b[1] - p[1]) * f};
             for (int k = 0; k <= 4; k++) {
                 double t = k / 4.0;
                 for (int j = 0; j < 2; j++)
                     out[i * 5 + k][j] =
-                            Math.pow(1 - t, 2) *
-                                    A[j] +
-                                    2 * t * (1 -
-                                            t) *
-                                            p[j] +
-                                    t * t *
-                                            B[j];
+                            Math.pow(1 - t,
+                                    2) * A[j] + 2 * t * (1 - t) * p[j] + t * t * B[j];
             }
         }
         return out;
+    }
+
+    private static void add(Set<Integer> s,
+                            Map<Integer,
+                                    Integer> origin,
+                            int[] clipped,
+                            int x, int y,
+                            int bit) {
+        if (!valid(x, y)) {
+            clipped[0]++;
+            return;
+        }
+        int k = key(x, y);
+        s.add(k);
+        origin.merge(k, bit, (p, q) -> p | q);
     }
 
     private static boolean inside(double x,
@@ -997,24 +948,20 @@ public final class RuneTextureGenerator {
              i < p.length; j = i++)
             if ((p[i][1] > y) !=
                     (p[j][1] > y) && x <
-                    (p[j][0] - p[i][0]) *
-                            (y - p[i][1]) /
-                            (p[j][1] -
-                                    p[i][1]) +
+                    (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) +
                             p[i][0]) b = !b;
         return b;
     }
 
-    private static Set<Integer> aura(Halo mode,
-                                     Set<Integer> core) {
+    private static Set<Integer> aura(Halo mode, Set<Integer> core) {
         Set<Integer> s = new LinkedHashSet<>();
         double step = 2 * Math.PI / SEGMENTS;
         boolean[] blocked =
                 new boolean[SIZE * SIZE];
         List<double[][]> shape =
                 new ArrayList<>();
-        for (double[][] p : POLYS.get(mode))
-            shape.add(sharpenPolygon(p));
+        for (double[][] p :
+                POLYS.get(mode)) shape.add(sharpenPolygon(p));
         for (int k : core) {
             int x = kx(k), y = ky(k);
             for (int j = y * 4 - CLEARANCE;
@@ -1023,8 +970,8 @@ public final class RuneTextureGenerator {
                      i < x * 4 + 4 + CLEARANCE;
                      i++)
                     if (i >= 0 && j >= 0 &&
-                            i < SIZE &&
-                            j < SIZE)
+                            i < SIZE && j <
+                            SIZE)
                         blocked[j * SIZE + i] =
                                 true;
         }
@@ -1091,6 +1038,16 @@ public final class RuneTextureGenerator {
         return s;
     }
 
+    private static double rank(int[] p,
+                               List<int[]> chosen,
+                               Set<Integer> first,
+                               Set<Integer> s) {
+        return minDist(p, chosen) * 3 +
+                dist(p, first) * .65 +
+                (s.contains(key(p[0], p[1])) ?
+                        2 : 0);
+    }
+
     // ===== draw(): Halo 1x1 alpha 0.5
     // trước, Core 4x4 đè lên, không khử răng
     // cưa =====
@@ -1109,8 +1066,7 @@ public final class RuneTextureGenerator {
                         24 | HALO_COLOR;
         for (int k : r.aura()) {
             aura.setRGB(k % SIZE, k / SIZE,
-                    haloArgb);
-            all.setRGB(k % SIZE, k / SIZE,
+                    haloArgb); all.setRGB(k % SIZE, k / SIZE,
                     haloArgb);
         }
         for (int k : r.core())
@@ -1124,9 +1080,8 @@ public final class RuneTextureGenerator {
                             0xFF000000 |
                                     CORE_COLOR);
                     all.setRGB(x, y,
-                            0xFF000000 |
-                                    CORE_COLOR);
-                }
+                            0xFF000000 | CORE_COLOR);
+            }
         return new Layers(core, aura, all);
     }
 
@@ -1144,15 +1099,13 @@ public final class RuneTextureGenerator {
         int argb =
                 (int) jsRound(OPACITY * 255) <<
                         24 | HALO_COLOR;
-        for (int k : aura(halo, Set.of()))
-            img.setRGB(k % SIZE, k / SIZE,
-                    argb);
+        for (int k : aura(halo,
+                Set.of())) img.setRGB(k % SIZE,
+                k / SIZE, argb);
         return img;
     }
 
-    /**
-     * Các giá trị preset dùng cho manifest.
-     */
+    /** Các giá trị preset dùng cho manifest. */
     static Map<String, Object> presetInfo() {
         Map<String, Object> m =
                 new LinkedHashMap<>();
@@ -1175,9 +1128,9 @@ public final class RuneTextureGenerator {
         m.put("coreColor",
                 String.format("#%06x",
                         CORE_COLOR));
-        m.put("fragment", FRAGMENT);
-        m.put("gap", GAP);
-        m.put("refine", REFINE);
+        m.put("fragment", FRAGMENT); m.put(
+                "gap", GAP); m.put("refine",
+                REFINE);
         return m;
     }
 
@@ -1257,8 +1210,8 @@ public final class RuneTextureGenerator {
                     !s.contains(key(x, y)) &&
                     x >= 2 && x <= 13 &&
                     y >= 2 && y <= 13) {
-                s.add(key(x, y));
-                added.add(key(x, y));
+                s.add(key(x, y)); added.add(
+                        key(x, y));
             }
         }
 

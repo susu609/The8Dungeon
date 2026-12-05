@@ -3,9 +3,9 @@ package net.susu609.the8dungeon.dungeon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallTorchBlock;
@@ -17,11 +17,9 @@ import net.susu609.the8dungeon.dungeon.DungeonLayout.Role;
 import net.susu609.the8dungeon.dungeon.DungeonLayout.Room;
 import net.susu609.the8dungeon.init.ModBlocksRegistry;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
-import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 import net.susu609.the8dungeon.rune.RuneRegistry;
 import net.susu609.the8dungeon.world.WorldRandom;
-import net.susu609.the8dungeon.world.item.RuneItem;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
 import net.susu609.the8dungeon.world.level.block.entity.PropEntity;
@@ -183,36 +181,18 @@ public final class DungeonBuilder {
         Vec3 c = roomCenter(origin, room);
         p.setPos(c.x, c.y, c.z);
         level.addFreshEntity(p);
-        placeRuneOnPedestal(level,
-                c.add(0, p.getBbHeight() + 0.2,
-                        0), world.fork("rune")
-                        .at(room.cx(),
-                                room.cz()));
-    }
-
-    /**
-     * Rune ngẫu nhiên (theo seed) lơ lửng
-     * trên bệ: ItemEntity vanilla tự xoay và
-     * nhấp nhô.
-     */
-    private static void placeRuneOnPedestal(
-            ServerLevel level, Vec3 pos,
-            WorldRandom r) {
+        // Rune ngẫu nhiên theo seed; bệ giữ
+        // id, ItemDisplay chỉ để nhìn.
         List<RuneDefinition> runes =
                 List.copyOf(RuneRegistry.all());
-        if (runes.isEmpty()) return;
-        String id = runes.get(
-                r.nextInt(runes.size())).id();
-        ItemEntity item =
-                new ItemEntity(level, pos.x,
-                        pos.y, pos.z,
-                        RuneItem.of(
-                                ModItemsRegistry.RUNE.get(),
-                                id), 0, 0, 0);
-        item.setNoGravity(true);
-        item.setUnlimitedLifetime();   //
-        // không biến mất sau 5 phút
-        level.addFreshEntity(item);
+        if (!runes.isEmpty())
+            p.placeRune(level, runes.get(
+                            world.fork("rune")
+                                    .at(room.cx(),
+                                            room.cz())
+                                    .nextInt(
+                                            runes.size()))
+                    .id());
     }
 
     private static boolean nearDoor(int lx, int lz, List<int[]> doors) {
@@ -241,9 +221,9 @@ public final class DungeonBuilder {
         level.getEntitiesOfClass(PropEntity.class, area).forEach(Entity::discard);
         level.getEntitiesOfClass(Mob.class, area, RoomTag::isRoomMob).forEach(Entity::discard);
         level.getEntitiesOfClass(
-                        ItemEntity.class, area,
-                        e -> e.getItem()
-                                .is(ModItemsRegistry.RUNE.get()))
+                        Display.ItemDisplay.class, area,
+                        e -> e.getTags().contains(
+                                PedestalEntity.DISPLAY_TAG))
                 .forEach(Entity::discard);
         for (Room room : layout.rooms()) {
             BlockPos corner = roomCorner(origin, room);
@@ -277,8 +257,8 @@ public final class DungeonBuilder {
             placeDoorGate(level, door, origin);
         }
         for (Room room : layout.rooms()) {
-            spawnRoomMobs(level, layout, room, origin,
-                    world);
+            spawnRoomMobs(level, layout, room,
+                    origin, world);
             decorateRoom(level, layout, room,
                     origin, world);
         }

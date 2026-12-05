@@ -36,8 +36,8 @@ public record RuneVisualSpec(String id,
         String s = raw.toUpperCase(
                         java.util.Locale.ROOT)
                 .replaceAll("[^A-Z]", "");
-        if (s.length() > 3)
-            s = s.substring(0, 3);
+        if (s.length() > 3) s = s.substring(0
+                , 3);
         return s.isEmpty() ? "A" : s;
     }
 }

@@ -49,13 +49,13 @@ public record RuneDefinition(String id,
 
     public static final class Builder {
         private final String id;
-        private final Map<String, Double>
-                params = new LinkedHashMap<>();
         private String name;
         private RuneEffectType effect;
         private RuneMode mode;
         private String glyphs;
         private boolean roundDown;
+        private final Map<String, Double>
+                params = new LinkedHashMap<>();
 
         private Builder(String id) {
             this.id = id;
@@ -200,7 +200,6 @@ public record RuneDefinition(String id,
         public Builder passive() {
             return mode(RuneMode.PASSIVE);
         }
-
         public Builder mode(RuneMode m) {
             if (mode != null && mode != m)
                 throw new IllegalStateException(
@@ -252,8 +251,8 @@ public record RuneDefinition(String id,
                             RuneMode.BOOST :
                             RuneMode.PASSIVE;
             return new RuneDefinition(id, name,
-                    effect, m, params, glyphs,
-                    roundDown);
+                    effect, m, params, glyphs
+                    , roundDown);
         }
     }
 }

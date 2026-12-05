@@ -15,8 +15,7 @@ import net.susu609.the8dungeon.Susu609Mod;
         modid = Susu609Mod.MODID,
         bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ModDataGenerators {
-    private ModDataGenerators() {
-    }
+    private ModDataGenerators() {}
 
     @SubscribeEvent
     public static void gatherData(

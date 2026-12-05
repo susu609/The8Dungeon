@@ -27,8 +27,7 @@ public final class RuneItemProperties {
             ResourceLocation.fromNamespaceAndPath(
                     Susu609Mod.MODID, "rune");
 
-    private RuneItemProperties() {
-    }
+    private RuneItemProperties() {}
 
     @SubscribeEvent
     public static void onClientSetup(

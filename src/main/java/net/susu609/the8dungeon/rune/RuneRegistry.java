@@ -109,7 +109,5 @@ public final class RuneRegistry {
     }
 
     public static Collection<RuneDefinition> all() {
-        return Collections.unmodifiableCollection(
-                RUNES.values());
-    }
+        return Collections.unmodifiableCollection(RUNES.values()); }
 }
