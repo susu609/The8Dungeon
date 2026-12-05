@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 89 class/kiểu Java, 7011 dòng, 210 phụ thuộc nội bộ
+- 89 class/kiểu Java, 6982 dòng, 211 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -40,8 +40,8 @@ flowchart LR
   end
   subgraph pkg_client_gui_widget_character["client.gui.widget.character"]
     CharacterChoiceWidget["CharacterChoiceWidget<br/><small>class · 83 dòng</small>"]
-    CharacterPreview["CharacterPreview<br/><small>class · 64 dòng</small>"]
-    CharacterTheme["CharacterTheme<br/><small>class · 32 dòng</small>"]
+    CharacterPreview["CharacterPreview<br/><small>class · 65 dòng</small>"]
+    CharacterTheme["CharacterTheme<br/><small>class · 34 dòng</small>"]
     ItemSlotWidget["ItemSlotWidget<br/><small>class · 34 dòng</small>"]
     TraitWidget["TraitWidget<br/><small>class · 40 dòng</small>"]
   end
@@ -75,8 +75,8 @@ flowchart LR
     DungeonView["DungeonView<br/><small>record · 55 dòng</small>"]
     MobPool["MobPool<br/><small>enum · 53 dòng</small>"]
     RoomClear["RoomClear<br/><small>class · 35 dòng</small>"]
-    RoomCombat["RoomCombat<br/><small>class · 83 dòng</small>"]
-    RoomEntry["RoomEntry<br/><small>class · 78 dòng</small>"]
+    RoomCombat["RoomCombat<br/><small>class · 92 dòng</small>"]
+    RoomEntry["RoomEntry<br/><small>class · 37 dòng</small>"]
     RoomMob["RoomMob<br/><small>enum · 27 dòng</small>"]
     RoomPreset["RoomPreset<br/><small>enum · 40 dòng</small>"]
     RoomState["RoomState<br/><small>enum · 4 dòng</small>"]
@@ -165,6 +165,7 @@ flowchart LR
   CharacterScreen --> ScreenUtil
   CharacterScreen --> StarterItem
   CharacterScreen --> TraitWidget
+  CharacterTheme --> Susu609Mod
   ClientboundDungeonSeedPacket --> DungeonClientState
   ClientboundDungeonSeedPacket --> Susu609Mod
   ClientboundResourcesPacket --> Susu609Mod
@@ -410,8 +411,8 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `CharacterChoiceWidget` | class | 83 | CharacterTheme | - |
-| `CharacterPreview` | class | 64 | - | - |
-| `CharacterTheme` | class | 32 | - | - |
+| `CharacterPreview` | class | 65 | - | - |
+| `CharacterTheme` | class | 34 | Susu609Mod | - |
 | `ItemSlotWidget` | class | 34 | CharacterChoiceWidget | - |
 | `TraitWidget` | class | 40 | CharacterChoiceWidget | - |
 
@@ -457,8 +458,8 @@ flowchart LR
 | `DungeonView` | record | 55 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
 | `MobPool` | enum | 53 | DungeonLayout, RoomMob | - |
 | `RoomClear` | class | 35 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
-| `RoomCombat` | class | 83 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
-| `RoomEntry` | class | 78 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | EntityEvent, EntityEvent.EnteringSection, PlayerEvent, PlayerEvent.PlayerLoggedOutEvent, TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
+| `RoomCombat` | class | 92 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
+| `RoomEntry` | class | 37 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
 | `RoomMob` | enum | 27 | ModEntitiesRegistry | - |
 | `RoomPreset` | enum | 40 | - | - |
 | `RoomState` | enum | 4 | - | - |
