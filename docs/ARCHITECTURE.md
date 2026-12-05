@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 110 class/kiểu Java, 10842 dòng, 276 phụ thuộc nội bộ
+- 114 class/kiểu Java, 11524 dòng, 287 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -74,12 +74,13 @@ flowchart LR
   end
   subgraph pkg_dungeon["dungeon"]
     DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 54 dòng</small>"]
-    DungeonBuilder["DungeonBuilder<br/><small>class · 350 dòng</small>"]
+    DungeonBuilder["DungeonBuilder<br/><small>class · 422 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
     DungeonInspector["DungeonInspector<br/><small>class · 185 dòng</small>"]
     DungeonLayout["DungeonLayout<br/><small>class · 416 dòng</small>"]
     DungeonParams["DungeonParams<br/><small>record · 60 dòng</small>"]
+    DungeonPots["DungeonPots<br/><small>class · 158 dòng</small>"]
     DungeonSavedData["DungeonSavedData<br/><small>class · 80 dòng</small>"]
     DungeonService["DungeonService<br/><small>class · 47 dòng</small>"]
     DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
@@ -89,6 +90,7 @@ flowchart LR
     RoomCombat["RoomCombat<br/><small>class · 93 dòng</small>"]
     RoomEntry["RoomEntry<br/><small>class · 37 dòng</small>"]
     RoomMob["RoomMob<br/><small>enum · 80 dòng</small>"]
+    RoomObstacles["RoomObstacles<br/><small>class · 193 dòng</small>"]
     RoomPreset["RoomPreset<br/><small>enum · 40 dòng</small>"]
     RoomState["RoomState<br/><small>enum · 4 dòng</small>"]
     RoomTag["RoomTag<br/><small>class · 44 dòng</small>"]
@@ -98,8 +100,11 @@ flowchart LR
     CombatEvent["CombatEvent<br/><small>class · 79 dòng</small>"]
     DerivedStatHandler["DerivedStatHandler<br/><small>class · 83 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
-    OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 20 dòng</small>"]
+    OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 27 dòng</small>"]
     ResourceHandler["ResourceHandler<br/><small>class · 61 dòng</small>"]
+  end
+  subgraph pkg_gametest["gametest"]
+    PotGameTests["PotGameTests<br/><small>class · 221 dòng</small>"]
   end
   subgraph pkg_init["init"]
     ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 66 dòng</small>"]
@@ -116,6 +121,7 @@ flowchart LR
     ModEnderMan["ModEnderMan<br/><small>class · 124 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
     ModPlayer["ModPlayer<br/><small>class · 25 dòng</small>"]
+    ModSlime["ModSlime<br/><small>class · 31 dòng</small>"]
   end
   subgraph pkg_network["network"]
     ClientboundDungeonSeedPacket["ClientboundDungeonSeedPacket<br/><small>class · 44 dòng</small>"]
@@ -226,6 +232,7 @@ flowchart LR
   DungeonBuilder --> PedestalEntity
   DungeonBuilder --> PropEntity
   DungeonBuilder --> RoomMob
+  DungeonBuilder --> RoomObstacles
   DungeonBuilder --> RoomPreset
   DungeonBuilder --> RoomTag
   DungeonBuilder --> RuneDefinition
@@ -250,6 +257,8 @@ flowchart LR
   DungeonLayout --> WorldRandom
   DungeonParams --> DungeonLayout
   DungeonParams --> RoomPreset
+  DungeonPots --> ModAttributesRegistry
+  DungeonPots --> Susu609Mod
   DungeonSavedData --> RoomState
   DungeonService --> DungeonBuilder
   DungeonService --> DungeonLayout
@@ -320,6 +329,7 @@ flowchart LR
   ModItemsRegistry --> Susu609Mod
   ModMob --> CombatDamage
   ModPlayer --> CombatDamage
+  ModSlime --> DungeonPots
   ModTitleScreen --> CharacterCreation
   ModTitleScreen --> CharacterScreen
   ModTitleScreen --> PendingCharacter
@@ -333,6 +343,7 @@ flowchart LR
   OnEntityTeleport --> DungeonView
   OnEntityTeleport --> RoomTag
   OnEntityTeleport --> Susu609Mod
+  OnPlayerEventBreakSpeedEvent --> DungeonPots
   PedestalEntity --> ModItemsRegistry
   PedestalEntity --> PlayerRunes
   PedestalEntity --> PropEntity
@@ -349,6 +360,9 @@ flowchart LR
   PlayerRunes --> RuneEffects
   PlayerRunes --> RuneRegistry
   PlayerRunes --> Susu609Mod
+  PotGameTests --> DungeonPots
+  PotGameTests --> ModItemsRegistry
+  PotGameTests --> RoomTag
   PropRenderer --> PropEntity
   ResourceHandler --> ClientboundResourcesPacket
   ResourceHandler --> DungeonView
@@ -379,6 +393,9 @@ flowchart LR
   RoomEntry --> Susu609Mod
   RoomMob --> ModEntitiesRegistry
   RoomMob --> MonsterStats
+  RoomObstacles --> DungeonLayout
+  RoomObstacles --> RoomPreset
+  RoomObstacles --> WorldRandom
   RoomTag --> DungeonLayout
   RuneDefinition --> RuneEffectType
   RuneDefinition --> RuneMode
@@ -552,12 +569,13 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `DungeonAutoBuild` | class | 54 | DungeonSavedData, DungeonService, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent, ServerStartedEvent |
-| `DungeonBuilder` | class | 350 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
+| `DungeonBuilder` | class | 422 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
 | `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
 | `DungeonInspector` | class | 185 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
 | `DungeonLayout` | class | 416 | DungeonParams, RoomPreset, WorldRandom | - |
 | `DungeonParams` | record | 60 | DungeonLayout, RoomPreset | - |
+| `DungeonPots` | class | 158 | ModAttributesRegistry, Susu609Mod | BlockEvent, BlockEvent.BreakEvent, LivingDropsEvent, LivingExperienceDropEvent |
 | `DungeonSavedData` | class | 80 | RoomState | - |
 | `DungeonService` | class | 47 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomState, WorldRandom | - |
 | `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
@@ -567,6 +585,7 @@ flowchart LR
 | `RoomCombat` | class | 93 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
 | `RoomEntry` | class | 37 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
 | `RoomMob` | enum | 80 | ModEntitiesRegistry, MonsterStats | - |
+| `RoomObstacles` | class | 193 | DungeonLayout, RoomPreset, WorldRandom | - |
 | `RoomPreset` | enum | 40 | - | - |
 | `RoomState` | enum | 4 | - | - |
 | `RoomTag` | class | 44 | DungeonLayout | - |
@@ -579,8 +598,14 @@ flowchart LR
 | `CombatEvent` | class | 79 | CombatDamage, DungeonView, EntityResources | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingKnockBackEvent |
 | `DerivedStatHandler` | class | 83 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
-| `OnPlayerEventBreakSpeedEvent` | class | 20 | - | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
+| `OnPlayerEventBreakSpeedEvent` | class | 27 | DungeonPots | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
 | `ResourceHandler` | class | 61 | ClientboundResourcesPacket, DungeonView, EntityResources, ModAttributesRegistry, Susu609Mod | LivingEvent, LivingEvent.LivingTickEvent |
+
+### gametest
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `PotGameTests` | class | 221 | DungeonPots, ModItemsRegistry, RoomTag | - |
 
 ### init
 
@@ -603,6 +628,7 @@ flowchart LR
 | `ModEnderMan` | class | 124 | RoomTag | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `ModMob` | class | 25 | CombatDamage | - |
 | `ModPlayer` | class | 25 | CombatDamage | - |
+| `ModSlime` | class | 31 | DungeonPots | - |
 
 ### network
 
@@ -712,6 +738,11 @@ flowchart LR
 - `data/susu609/loot_tables/blocks/torch_off.json`
 - `data/susu609/loot_tables/blocks/wall_torch_dim.json`
 - `data/susu609/loot_tables/blocks/wall_torch_off.json`
+- `data/susu609/loot_tables/gameplay/dungeon_pot.json`
+- `data/susu609/loot_tables/gameplay/pot/currency.json`
+- `data/susu609/loot_tables/gameplay/pot/material.json`
+- `data/susu609/loot_tables/gameplay/pot/recovery.json`
+- `data/susu609/structures/empty.nbt`
 - `data/susu609/worldgen/world_preset/void.json`
 - `pack.mcmeta`
 - `susu609.mixins.json`
