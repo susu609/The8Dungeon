@@ -1,23 +1,46 @@
 # The8Dungeon — Agent Instructions
 
-Đây là repository chính của dự án: https://github.com/susu609/The8Dungeon.
+This is the primary repository of the project:
+https://github.com/susu609/The8Dungeon.
 
-## Môi trường mục tiêu
+## Target Environment
 
-- Minecraft Java 1.20.1
-- Minecraft Forge 47.4.10+ (kiểm tra phiên bản thực tế trong `build.gradle`)
+- Minecraft Java Edition 1.20.1
+- Minecraft Forge 47.4.10+ (verify the actual version in `build.gradle`)
 - Official mappings 1.20.1
-- Java package gốc: `net.susu609.sudungeon`
+- Base Java package: `net.susu609.sudungeon`
 - Mod ID: `susu609`
 
-## Quy tắc bắt buộc
+## Language Policy
 
-**Trước khi phân tích source, đọc [docs/agents/repo-reading.md](docs/agents/repo-reading.md) và tuân thủ thứ tự ưu tiên nguồn code trong đó.**
+- Communicate with the user in Vietnamese.
+- Use English for all source code, comments, documentation, commit messages, technical specifications, and repository files.
+- Keep technical terminology and identifiers in their original English form.
 
-- Mặc định đọc branch chính hiện hành của `susu609/The8Dungeon` (hiện là `main`), trừ khi người dùng chỉ định branch hoặc commit.
-- Ưu tiên file local và diff/patch mới hơn source GitHub.
-- Chỉ đọc những file liên quan cùng caller/dependency cần thiết; không quét toàn bộ repository nếu không cần.
-- Không coi `The8Dungeon_2027s` là repository mặc định.
-- Không khẳng định tình trạng code hiện tại nếu chưa xác minh. Nếu không truy cập được GitHub, phải nói rõ.
-- Khi đề xuất sửa, nêu rõ **đường dẫn file, class, method và vị trí cần sửa**.
-- Chỉ viết hoặc sửa code khi người dùng yêu cầu rõ ràng.
+## Mandatory Rules
+
+**Before analyzing source code, read [docs/agents/repo-reading.md](docs/agents/repo-reading.md) and follow the source priority order defined therein.**
+
+- Use the current default branch of `susu609/The8Dungeon` (currently `main`) unless the user specifies a branch or commit.
+- Prioritize local files and newer diffs or patches over GitHub source code.
+- Read only relevant files and their necessary callers and dependencies. Do not scan the entire repository unless necessary.
+- Never treat `The8Dungeon_2027s` as the default repository.
+- Never make claims about the current state of the code without verification. Explicitly disclose any inability to access GitHub.
+- When proposing changes, specify the exact file path, class, method, and modification location.
+- Only write or modify code when explicitly requested by the user.
+
+## Anti-Vibe-Coding Rules
+
+- Understand first, implement second.
+- Explain the root cause before fixing bugs.
+- Explain why each change is necessary.
+- Prefer existing systems over new abstractions.
+- Never introduce unnecessary classes.
+- Verify API compatibility before implementation.
+- Identify affected callers and dependencies.
+- Keep changes small and independently testable.
+- Never hide errors with temporary workarounds.
+- Distinguish verified facts from assumptions.
+- Do not claim tests passed without running them.
+- Teach core gameplay logic step by step.
+- Require human approval for architectural changes.
