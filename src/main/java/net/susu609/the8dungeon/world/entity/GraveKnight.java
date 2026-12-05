@@ -1,8 +1,12 @@
 package net.susu609.the8dungeon.world.entity;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -17,6 +21,7 @@ import net.susu609.the8dungeon.world.entity.ai.Charger;
 import net.susu609.the8dungeon.world.entity.ai.DashGoal;
 import net.susu609.the8dungeon.world.entity.ai.DashSettings;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Boss phòng BOSS: zombie to 10%, 100 máu, giáp xích + kiếm sắt, có chiêu dash.
@@ -28,6 +33,15 @@ public class GraveKnight extends Zombie implements Charger {
     private static final int MERCY_TICKS = 40;
     private DashGoal<GraveKnight> dash;
     private int noMeleeUntil;
+    /**
+     * Thanh máu boss như Wither; chỉ gửi cho
+     * người chơi khi AI đã bật.
+     */
+    private final ServerBossEvent bossEvent =
+            new ServerBossEvent(
+                    getDisplayName(),
+                    BossEvent.BossBarColor.RED,
+                    BossEvent.BossBarOverlay.PROGRESS);
 
     public GraveKnight(EntityType<? extends Zombie> type, Level level) {
         super(type, level);
@@ -99,5 +113,46 @@ public class GraveKnight extends Zombie implements Charger {
     @Override
     protected boolean convertsInWater() {
         return false;   // không biến thành drowned
+    }
+
+    @Override
+    public void startSeenByPlayer(
+            @NotNull ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        if (!isNoAi())
+            bossEvent.addPlayer(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(
+            @NotNull ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bossEvent.removePlayer(player);
+    }
+
+    @Override
+    public void setCustomName(
+            @Nullable Component name) {
+        super.setCustomName(name);
+        bossEvent.setName(getDisplayName());
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide) return;
+        bossEvent.setProgress(
+                getHealth() / getMaxHealth());
+        if (isNoAi()) {                       // AI tắt: ẩn thanh
+            bossEvent.removeAllPlayers();
+        } else {                              // AI bật: hiện cho người chơi đang thấy boss
+            for (ServerPlayer p :
+                    ((net.minecraft.server.level.ServerLevel) level()).players())
+                if (!bossEvent.getPlayers()
+                        .contains(p) &&
+                        p.distanceToSqr(this) <
+                                64 * 64)
+                    bossEvent.addPlayer(p);
+        }
     }
 }
