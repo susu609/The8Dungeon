@@ -24,6 +24,21 @@ public enum MonsterStats {
     // applyTo().
     SKELETON_ARCHER(null, 3, 8, 5, 3, 5, 1, 4),
     SKELETON_MELEE(null, 5, 5, 6, 2, 5, 1, 4),
+    // Dungeon-only variants: vanilla slimes,
+    // creepers and spiders outside the
+    // dungeon keep their per-type stats.
+    // DEX/INT/CHA are not in the design
+    // table: slimes use 1, creeper and
+    // spider keep their per-type values.
+    SLIME_LARGE(null, 5, 1, 6, 1, 2, 1, 1),
+    SLIME_MEDIUM(null, 3, 1, 3, 1, 3, 1, 1),
+    SLIME_SMALL(null, 1, 1, 1, 1, 4, 1, 1),
+    DUNGEON_CREEPER(null, 8, 2, 4, 2, 3, 1, 2),
+    DUNGEON_SPIDER(null, 4, 5, 4, 1, 6, 1, 3),
+    // Own EntityType, only spawned in rooms.
+    SMALL_SPIDER(
+            ModEntitiesRegistry.SMALL_SPIDER, 2,
+            5, 2, 1, 7, 1, 3),
 
     GRAVE_KNIGHT(ModEntitiesRegistry.GRAVE_KNIGHT, 12, 4, 25, 3, 6, 2, 5),
 
@@ -61,6 +76,16 @@ public enum MonsterStats {
         }
 
         return DEFAULT;
+    }
+
+    /**
+     * Stats of a dungeon slime by its real
+     * size (vanilla sizes 1, 2, 4).
+     */
+    public static MonsterStats slime(int size) {
+        if (size >= 4) return SLIME_LARGE;
+        return size >= 2 ? SLIME_MEDIUM
+                : SLIME_SMALL;
     }
 
     private static void setBase(

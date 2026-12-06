@@ -5,10 +5,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.event.DerivedStatHandler;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
 import net.susu609.the8dungeon.mixin.MobAccessor;
 import net.susu609.the8dungeon.stat.MonsterStats;
@@ -25,13 +27,30 @@ import java.util.function.Supplier;
 public enum RoomMob {
     ZOMBIE(() -> EntityType.ZOMBIE, null,
             null, "zombie"),
-    SPIDER(() -> EntityType.SPIDER),
+    SPIDER(() -> EntityType.SPIDER, null,
+            MonsterStats.DUNGEON_SPIDER, null),
+    /**
+     * Faster, weaker spider for groups; stats
+     * come from its own EntityType.
+     */
+    SPIDER_SMALL(
+            ModEntitiesRegistry.SMALL_SPIDER::get,
+            null, null, "small_spider"),
+    CREEPER(() -> EntityType.CREEPER, null,
+            MonsterStats.DUNGEON_CREEPER,
+            "creeper"),
+    /**
+     * Spawns at size 4; stats follow the
+     * size (see sizeSlime), so none here.
+     */
+    SLIME(() -> EntityType.SLIME, null, null,
+            "slime"),
     SKELETON_ARCHER(() -> EntityType.SKELETON,
             () -> Items.BOW,
             MonsterStats.SKELETON_ARCHER,
             "skeleton"),
     SKELETON_MELEE(() -> EntityType.SKELETON,
-            null,   // unarmed: fists only
+            () -> Items.STONE_SWORD,
             MonsterStats.SKELETON_MELEE,
             "skeleton"),
     ENDERMAN(() -> EntityType.ENDERMAN),
@@ -123,6 +142,35 @@ public enum RoomMob {
     }
 
     /**
+     * Size a newly generated room slime
+     * starts at; splits into 2, then 1.
+     */
+    public static final int SLIME_SIZE = 4;
+
+    /**
+     * Sets a dungeon slime's size and its
+     * matching stats, in this order: vanilla
+     * size (which resets max health, attack
+     * damage and speed) -> base stats of the
+     * size -> derived stats -> full health.
+     * Used for new room slimes and for every
+     * child of a split, so a child never
+     * keeps its parent's stats.
+     */
+    public static void sizeSlime(Slime slime,
+                                 int size) {
+        slime.setSize(size, true);
+        MonsterStats.slime(size)
+                .applyTo(slime);
+        DerivedStatHandler
+                .updateDerivedStats(slime);
+        slime.setHealth(slime.getMaxHealth());
+        ((MobAccessor) slime)
+                .susu609$setLootTable(
+                        SLIME.lootTable());
+    }
+
+    /**
      * Gives the variant its weapon and stats
      * . Call after create() and before
      * addFreshEntity().
@@ -146,12 +194,17 @@ public enum RoomMob {
         if (lootTable != null)
             ((MobAccessor) mob)
                     .susu609$setLootTable(
-                            ResourceLocation
-                                    .fromNamespaceAndPath(
-                                            Susu609Mod.MODID,
-                                            "entities/dungeon/"
-                                                    +
-                                                    lootTable));
+                            lootTable());
         if (stats != null) stats.applyTo(mob);
+        if (mob instanceof Slime slime)
+            sizeSlime(slime, SLIME_SIZE);
+    }
+
+    private ResourceLocation lootTable() {
+        return ResourceLocation
+                .fromNamespaceAndPath(
+                        Susu609Mod.MODID,
+                        "entities/dungeon/" +
+                                lootTable);
     }
 }

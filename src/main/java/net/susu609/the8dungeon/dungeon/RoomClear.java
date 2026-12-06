@@ -2,6 +2,7 @@ package net.susu609.the8dungeon.dungeon;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -21,6 +22,11 @@ public final class RoomClear {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
         Integer id = RoomTag.roomIdOf(mob);
         if (id == null) return;                                         // quái thường, không thuộc phòng
+        // A slime above size 1 splits later,
+        // in remove(): its children (same
+        // room tag) keep the room in COMBAT.
+        if (mob instanceof Slime slime &&
+                slime.getSize() > 1) return;
 
         DungeonView view = DungeonView.of(level);
         if (view == null || view.data().state(id) != RoomState.COMBAT) return;

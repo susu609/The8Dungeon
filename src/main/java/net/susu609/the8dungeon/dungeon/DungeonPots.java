@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -20,10 +21,13 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
+import net.susu609.the8dungeon.world.level.block.entity.PropEntity;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Breakable dungeon pots (vanilla
@@ -133,7 +137,18 @@ public final class DungeonPots {
             return;
         event.setCanceled(
                 true);                                  // no vanilla drops
-        BlockPos pos = event.getPos();
+        shatter(level, event.getPos(), player);
+    }
+
+    /**
+     * Breaks a pot the dungeon way: no pot
+     * item, 2% slime, else {@link #LOOT}.
+     * player is null for an explosion; luck
+     * is then the default (LCK 5 -> 0).
+     */
+    static void shatter(ServerLevel level,
+                        BlockPos pos,
+                        @Nullable ServerPlayer player) {
         level.destroyBlock(pos, false,
                 player);                   //
         // break particles + break sound
@@ -149,24 +164,71 @@ public final class DungeonPots {
         LootTable table =
                 level.getServer().getLootData()
                         .getLootTable(LOOT);
-        LootParams params =
+        LootParams.Builder params =
                 new LootParams.Builder(level)
                         .withParameter(
                                 LootContextParams.ORIGIN,
-                                c)
-                        .withParameter(
-                                LootContextParams.THIS_ENTITY,
-                                player)
-                        .withLuck((float) (
-                                player.getAttributeValue(
-                                        ModAttributesRegistry.LCK.get()) -
-                                        BASE_LUCK))
-                        .create(LootContextParamSets.CHEST);
-        table.getRandomItems(params,
+                                c);
+        if (player != null)
+            params.withParameter(
+                            LootContextParams.THIS_ENTITY,
+                            player)
+                    .withLuck((float) (
+                            player.getAttributeValue(
+                                    ModAttributesRegistry.LCK.get()) -
+                                    BASE_LUCK));
+        table.getRandomItems(params.create(
+                        LootContextParamSets.CHEST),
                 stack -> level.addFreshEntity(
                         new ItemEntity(level,
                                 c.x, c.y + 0.3,
                                 c.z, stack)));
+    }
+
+    /**
+     * Room mob explosions (creepers) keep the
+     * vanilla blast, damage and knockback but
+     * never break dungeon structure: walls,
+     * floor, obstacles. Gates and pedestals
+     * (PropEntity) are not pushed. Pots and
+     * plants still break, the same way as by
+     * hand (no pot item, pot loot); block
+     * containers break as vanilla.
+     */
+    @SubscribeEvent
+    public static void onDetonate(
+            ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel level) ||
+                event.getExplosion()
+                        .getExploder() ==
+                        null ||
+                !RoomTag.isRoomMob(
+                        event.getExplosion()
+                                .getExploder()))
+            return;
+        event.getAffectedEntities().removeIf(
+                e -> e instanceof PropEntity);
+        if (!event.getExplosion()
+                .interactsWithBlocks())
+            return;                                     // mobGriefing off
+        event.getAffectedBlocks().removeIf(
+                pos -> {
+                    BlockState state =
+                            level.getBlockState(
+                                    pos);
+                    if (isPot(state)) {
+                        shatter(level, pos,
+                                null);
+                        return true;
+                    }
+                    if (isPlant(state)) {
+                        level.destroyBlock(pos,
+                                false);
+                        return true;
+                    }
+                    return !(level.getBlockEntity(
+                            pos) instanceof Container);
+                });
     }
 
     public static void spawnSlime(

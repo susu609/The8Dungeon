@@ -7,10 +7,7 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.susu609.the8dungeon.client.model.GateModel;
 import net.susu609.the8dungeon.client.model.PedestalModel;
 import net.susu609.the8dungeon.client.model.TargetDummyModel;
-import net.susu609.the8dungeon.client.renderer.entity.GateRenderer;
-import net.susu609.the8dungeon.client.renderer.entity.GraveKnightRenderer;
-import net.susu609.the8dungeon.client.renderer.entity.PedestalRenderer;
-import net.susu609.the8dungeon.client.renderer.entity.TargetDummyRenderer;
+import net.susu609.the8dungeon.client.renderer.entity.*;
 
 /**
  * Đăng ký renderer và layer model của entity. Chỉ chạy phía client.
@@ -44,6 +41,10 @@ public final class ModEntityRenderersRegistry {
         event.registerEntityRenderer(ModEntitiesRegistry.TARGET_DUMMY.get(), TargetDummyRenderer::new);
 
         event.registerEntityRenderer(ModEntitiesRegistry.GRAVE_KNIGHT.get(), GraveKnightRenderer::new);
+
+        event.registerEntityRenderer(
+                ModEntitiesRegistry.SMALL_SPIDER.get(),
+                SmallSpiderRenderer::new);
     }
 
 }

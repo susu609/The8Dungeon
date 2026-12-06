@@ -3,6 +3,7 @@ package net.susu609.the8dungeon.init;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityType.Builder;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.monster.Spider;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -34,6 +35,21 @@ public final class ModEntitiesRegistry {
     public static final RegistryObject<EntityType<GraveKnight>> GRAVE_KNIGHT = ENTITIES.register("grave_knight", () -> Builder.of(GraveKnight::new, MobCategory.MONSTER).sized(0.6F * GraveKnight.SCALE, 1.95F * GraveKnight.SCALE)   // hitbox zombie × 1.1
             .build("grave_knight"));
 
+    // Vanilla Spider (model, texture, AI) at
+    // 50% size: hitbox 1.4x0.9 -> 0.7x0.45.
+    // The renderer scales the model to match.
+    public static final RegistryObject<EntityType<Spider>>
+            SMALL_SPIDER =
+            ENTITIES.register("small_spider",
+                    () -> Builder.<Spider>of(
+                                    Spider::new,
+                                    MobCategory.MONSTER)
+                            .sized(1.4F * 0.5F,
+                                    0.9F * 0.5F)
+                            .clientTrackingRange(
+                                    8)
+                            .build("small_spider"));
+
     private ModEntitiesRegistry() {
     }
 
@@ -49,5 +65,9 @@ public final class ModEntitiesRegistry {
         event.put(GRAVE_KNIGHT.get(), GraveKnight.createAttributes().build());
 
         event.put(TARGET_DUMMY.get(), TargetDummyEntity.createAttributes().build());
+
+        event.put(SMALL_SPIDER.get(),
+                Spider.createAttributes()
+                        .build());
     }
 }

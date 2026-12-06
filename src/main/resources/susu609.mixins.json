@@ -15,7 +15,10 @@
     "ModMob",
     "ModMushroomBlock",
     "ModPlayer",
-    "ModSlime"
+    "ModSlime",
+    "ModSpider",
+    "ModSpiderAttackGoal",
+    "ModSpiderTargetGoal"
   ],
   "client": [
     "ModEntityRenderer",

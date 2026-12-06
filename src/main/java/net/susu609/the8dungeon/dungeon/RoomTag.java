@@ -19,7 +19,15 @@ public final class RoomTag {
      * Tag của phòng, dùng khi sinh quái và khi tìm quái của phòng.
      */
     public static String of(DungeonLayout.Room room) {
-        return PREFIX + room.id();
+        return of(room.id());
+    }
+
+    /**
+     * Tag of a room id, e.g. to pass a
+     * parent's room on to a split slime.
+     */
+    public static String of(int roomId) {
+        return PREFIX + roomId;
     }
 
     /**
