@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 142 class/kiểu Java, 16418 dòng, 358 phụ thuộc nội bộ
+- 142 class/kiểu Java, 16433 dòng, 359 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -114,7 +114,7 @@ flowchart LR
   end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
-    CombatEvent["CombatEvent<br/><small>class · 223 dòng</small>"]
+    CombatEvent["CombatEvent<br/><small>class · 233 dòng</small>"]
     DerivedStatHandler["DerivedStatHandler<br/><small>class · 83 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 30 dòng</small>"]
@@ -191,7 +191,7 @@ flowchart LR
     CombatDamage["CombatDamage<br/><small>class · 79 dòng</small>"]
   end
   subgraph pkg_world_entity["world.entity"]
-    GraveKnight["GraveKnight<br/><small>class · 192 dòng</small>"]
+    GraveKnight["GraveKnight<br/><small>class · 197 dòng</small>"]
     TargetDummyEntity["TargetDummyEntity<br/><small>class · 174 dòng</small>"]
   end
   subgraph pkg_world_entity_ai["world.entity.ai"]
@@ -254,6 +254,7 @@ flowchart LR
   CombatEvent --> CombatDamage
   CombatEvent --> DungeonView
   CombatEvent --> EntityResources
+  CombatEvent --> GraveKnight
   CombatEvent --> ModMobEffectsRegistry
   CombatEvent --> StackingMobEffect
   CombatEvent --> TorchBurn
@@ -731,7 +732,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `BowHandler` | class | 42 | ModAttributesRegistry, Susu609Mod | ArrowLooseEvent |
-| `CombatEvent` | class | 223 | CombatDamage, DungeonView, EntityResources, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingDamageEvent, LivingKnockBackEvent |
+| `CombatEvent` | class | 233 | CombatDamage, DungeonView, EntityResources, GraveKnight, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingDamageEvent, LivingKnockBackEvent |
 | `DerivedStatHandler` | class | 83 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 30 | DungeonPots | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
@@ -838,7 +839,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `GraveKnight` | class | 192 | Charger, DashGoal, DashSettings, RoomMob | BossEvent, BossEvent.BossBarColor, BossEvent.BossBarOverlay, ServerBossEvent |
+| `GraveKnight` | class | 197 | Charger, DashGoal, DashSettings, RoomMob | BossEvent, BossEvent.BossBarColor, BossEvent.BossBarOverlay, ServerBossEvent |
 | `TargetDummyEntity` | class | 174 | Susu609Mod | LivingDamageEvent |
 
 ### world.entity.ai
