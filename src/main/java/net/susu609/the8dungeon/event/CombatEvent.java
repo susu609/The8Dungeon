@@ -1,11 +1,17 @@
 package net.susu609.the8dungeon.event;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.CriticalHitEvent;
@@ -14,11 +20,59 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.dungeon.DungeonView;
+import net.susu609.the8dungeon.effect.StackingMobEffect;
+import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
 import net.susu609.the8dungeon.stat.EntityResources;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
+import net.susu609.the8dungeon.world.torch.TorchBurn;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber
 public class CombatEvent {
+    /**
+     * Burn stacks a lit torch adds on a
+     * valid on-hit.
+     */
+    private static final int TORCH_BURN_STACKS =
+            2;
+    private static final Map<Player, Swing>
+            SWINGS = new WeakHashMap<>();
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onAttack(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+
+        if (!(event.getTarget() instanceof LivingEntity target)) {
+            return;
+        }
+
+        if (!target.isAlive()) return;
+
+        // On-hit works everywhere; the
+        // stamina cost below only in the
+        // dungeon.
+        recordSwing(player, target);
+
+        if (!DungeonView.isPlaying(player)) return;
+
+        float cost =
+                CombatDamage.attackStaminaCost(
+                        player, getAttackCost(
+                                player.getMainHandItem()));
+
+        if (!EntityResources.consumeStamina(player, cost)) {
+            event.setCanceled(true);
+            SWINGS.remove(player);
+        }
+
+    }
+
     @SubscribeEvent
     public static void onKnockback(LivingKnockBackEvent event) {
         if (event.getEntity().getLastHurtByMob() instanceof Player) {
@@ -37,29 +91,119 @@ public class CombatEvent {
         event.setResult(Event.Result.DENY);
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onAttack(AttackEntityEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+    /**
+     * Stores whether this swing started at
+     * 100% cooldown. Called once per swing.
+     */
+    private static void recordSwing(
+            ServerPlayer player,
+            LivingEntity target) {
+        // 0.5F is the same partial tick
+        // vanilla passes in Player.attack
+        boolean charged =
+                player.getAttackStrengthScale(
+                        0.5F) >= 1.0F;
+        SWINGS.put(player, new Swing(
+                player.level().getGameTime(),
+                charged,
+                target, new HashSet<>()));
+    }
+
+    /**
+     * Last listener on the final damage
+     * (after armor, absorption, shield and
+     * immunity):
+     * if it is still > 0 here, the hit
+     * really lands, so on-hit effects may
+     * apply.
+     * Only direct melee damage counts
+     * (DamageTypes.PLAYER_ATTACK with the
+     * player as
+     * direct entity): projectiles, thorns
+     * and effect damage (Burn, Bleeding)
+     * never match.
+     */
+    @SubscribeEvent(
+            priority = EventPriority.LOWEST)
+    public static void onDamage(
+            LivingDamageEvent event) {
+        LivingEntity target = event.getEntity();
+        if (target.level().isClientSide ||
+                event.getAmount() <= 0F) return;
+        DamageSource source = event.getSource();
+        if (!source.is(
+                DamageTypes.PLAYER_ATTACK)
+                ||
+                !(source.getDirectEntity() instanceof ServerPlayer player))
             return;
-        }
 
-        if (!DungeonView.isPlaying(player)) return;
-
-        if (!(event.getTarget() instanceof LivingEntity target)) {
+        Swing swing = SWINGS.get(player);
+        if (swing == null || swing.gameTime() !=
+                player.level().getGameTime())
             return;
+
+        ItemStack weapon =
+                player.getMainHandItem();
+
+        // On-hit first, so the hit that
+        // breaks the torch still burns.
+        // Full cooldown, once per target per
+        // swing (sweep targets count
+        // separately).
+        if (swing.charged() && swing.hitIds()
+                .add(target.getId())) {
+            applyOnHit(player, target, weapon);
         }
 
-        if (!target.isAlive()) return;
-
-        float cost =
-                CombatDamage.attackStaminaCost(
-                        player, getAttackCost(
-                                player.getMainHandItem()));
-
-        if (!EntityResources.consumeStamina(player, cost)) {
-            event.setCanceled(true);
+        // Durability: one wear per landed
+        // swing on the main target, charged
+        // or not.
+        if (target == swing.mainTarget() &&
+                TorchBurn.isTorchItem(weapon)
+                &&
+                !player.getAbilities().instabuild &&
+                TorchBurn.wearOnHit(weapon)) {
+            player.level().playSound(null,
+                    player.blockPosition(),
+                    SoundEvents.ITEM_BREAK,
+                    SoundSource.PLAYERS, 0.8F,
+                    1.0F);
         }
+    }
 
+    /**
+     * All on-hit effects of the weapon. Add
+     * new weapon effects here.
+     */
+    private static void applyOnHit(
+            ServerPlayer player,
+            LivingEntity target,
+            ItemStack weapon) {
+        if (weapon.is(
+                Items.TORCH)) {   // lit
+            // torch only
+            StackingMobEffect.addStacks(target,
+                    ModMobEffectsRegistry.BURN.get(),
+                    TORCH_BURN_STACKS);
+        }
+    }
+
+    /**
+     * The melee swing a player is doing
+     * right now (server side).
+     * Player.attack runs AttackEntityEvent,
+     * then resets the attack cooldown, then
+     * calls
+     * target.hurt: so the cooldown is read
+     * in onAttack (before the reset) and the
+     * result is used in onDamage (after the
+     * damage is confirmed), all in the same
+     * tick.
+     */
+    private record Swing(long gameTime,
+                         boolean charged,
+                         LivingEntity mainTarget,
+                         Set<Integer> hitIds) {
     }
 
     private static float getAttackCost(ItemStack stack) {

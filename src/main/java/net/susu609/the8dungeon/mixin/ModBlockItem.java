@@ -1,5 +1,6 @@
 package net.susu609.the8dungeon.mixin;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -27,5 +28,26 @@ public abstract class ModBlockItem {
         int ticks = TorchBurn.burnTicksOf(context.getItemInHand());
         if (ticks >= TorchBurn.LIT_TICKS) return;   // full torch: mixin onPlace handles it
         level.scheduleTick(context.getClickedPos(), state.getBlock(), ticks);
+    }
+
+    /**
+     * After a successful placement, keep the
+     * torch's wear at that position.
+     */
+    @Inject(method = "placeBlock",
+            at = @At("RETURN"))
+    private void susu609$keepWear(
+            BlockPlaceContext context,
+            BlockState state,
+            CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.getReturnValueZ() ||
+                !(context.getLevel() instanceof ServerLevel level))
+            return;
+        if (!TorchBurn.isLit(state) &&
+                !TorchBurn.isUnlit(state))
+            return;
+        TorchBurn.storeWear(level,
+                context.getClickedPos(),
+                context.getItemInHand());
     }
 }

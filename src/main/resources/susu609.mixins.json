@@ -10,6 +10,7 @@
     "ModBlockItem",
     "ModBushBlock",
     "ModEnderMan",
+    "ModItem",
     "ModMob",
     "ModMushroomBlock",
     "ModPlayer",

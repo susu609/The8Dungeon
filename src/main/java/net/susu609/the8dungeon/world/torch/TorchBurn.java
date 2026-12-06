@@ -3,20 +3,24 @@ package net.susu609.the8dungeon.world.torch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.ticks.LevelChunkTicks;
-import net.susu609.the8dungeon.init.ModBlocksRegistry;
-import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.ticks.LevelChunkTicks;
+import net.susu609.the8dungeon.init.ModBlocksRegistry;
+import net.susu609.the8dungeon.init.ModItemsRegistry;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Thời gian cháy và việc đổi khối của đuốc: torch (sáng) -> torch_off (tắt).
@@ -92,8 +96,59 @@ public final class TorchBurn {
         return LIT_TICKS;
     }
 
+    /**
+     * Hits a torch survives as a weapon.
+     */
+    public static final int MAX_DURABILITY = 32;
+    /**
+     * NBT key: hits taken so far (0.
+     * .MAX_DURABILITY-1). Missing = 0.
+     */
+    public static final String TAG_WEAR =
+            "susu609_wear";
+
+    /** Burn ticks to schedule when this item is placed; LIT_TICKS if it carries none. */
+    public static int burnTicksOf(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag != null && tag.contains(TAG_BURN)) {
+            return Math.max(1, tag.getInt(TAG_BURN));
+        }
+        return LIT_TICKS;
+    }
+
+    /**
+     * Removes the burn timer at pos. Needed after pickup: otherwise the stale tick
+     * would block the next schedule at the same (pos, block), since only the first stays.
+     */
+    public static void clearTimer(ServerLevel level, BlockPos pos) {
+        level.getBlockTicks().clearArea(new BoundingBox(pos));
+    }
+
+    // --- Durability: a torch is a weapon
+    // with MAX_DURABILITY hits
+    // -----------------------------
+    // Vanilla torches have no max damage, so
+    // wear lives in our own NBT key.
+    // Missing key = unworn: a fresh torch
+    // stays tag-free and still stacks.
+    // A stack shares one wear value (like a
+    // stack of one weapon): when it breaks,
+    // one torch
+    // is consumed and the rest of the stack
+    // starts unworn again.
+
     /** Builds the item for a torch block being picked up, with its state in NBT. */
     public static ItemStack toItem(ServerLevel level, BlockPos pos, BlockState state) {
+        ItemStack stack =
+                toItemNoWear(level, pos, state);
+        setWear(stack,
+                WearData.get(level).take(pos));
+        return stack;
+    }
+
+    private static ItemStack toItemNoWear(
+            ServerLevel level, BlockPos pos,
+            BlockState state) {
         if (isLit(state)) {
             int left = remainingTicks(level, pos, state.getBlock());
             if (left > 0) {
@@ -112,20 +167,142 @@ public final class TorchBurn {
         return new ItemStack(ModItemsRegistry.TORCH_OFF.get());
     }
 
-    /** Burn ticks to schedule when this item is placed; LIT_TICKS if it carries none. */
-    public static int burnTicksOf(ItemStack stack) {
+    /**
+     * Lit or unlit torch item.
+     */
+    public static boolean isTorchItem(
+            ItemStack stack) {
+        return stack.is(Items.TORCH) ||
+                stack.is(
+                        ModItemsRegistry.TORCH_OFF.get());
+    }
+
+    public static int wearOf(ItemStack stack) {
         CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains(TAG_BURN)) {
-            return Math.max(1, tag.getInt(TAG_BURN));
-        }
-        return LIT_TICKS;
+        return tag == null ? 0 :
+                tag.getInt(TAG_WEAR);
     }
 
     /**
-     * Removes the burn timer at pos. Needed after pickup: otherwise the stale tick
-     * would block the next schedule at the same (pos, block), since only the first stays.
+     * Sets wear; 0 removes the key (and an
+     * empty tag) so the torch stacks again.
      */
-    public static void clearTimer(ServerLevel level, BlockPos pos) {
-        level.getBlockTicks().clearArea(new BoundingBox(pos));
+    public static void setWear(ItemStack stack,
+                               int wear) {
+        if (wear > 0) {
+            stack.getOrCreateTag()
+                    .putInt(TAG_WEAR, wear);
+            return;
+        }
+        CompoundTag tag = stack.getTag();
+        if (tag == null) return;
+        tag.remove(TAG_WEAR);
+        if (tag.isEmpty()) stack.setTag(null);
+    }
+
+    /**
+     * One hit of wear. Returns true if a
+     * torch broke (one item consumed).
+     * Server side only: the stack syncs to
+     * the client through the inventory.
+     */
+    public static boolean wearOnHit(
+            ItemStack stack) {
+        int wear = wearOf(stack) + 1;
+        if (wear < MAX_DURABILITY) {
+            setWear(stack, wear);
+            return false;
+        }
+        setWear(stack, 0);
+        stack.shrink(1);
+        return true;
+    }
+
+    /**
+     * Remembers the wear of a torch item
+     * just placed at pos (0 clears any stale
+     * entry).
+     */
+    public static void storeWear(
+            ServerLevel level, BlockPos pos,
+            ItemStack placed) {
+        WearData.get(level)
+                .put(pos, wearOf(placed));
+    }
+
+    /**
+     * Wear of placed torches, per level
+     * (data/susu609_torch_wear.dat).
+     * Torch blocks have no block entity, so
+     * this map is the only place to keep it.
+     * Only worn torches have an entry;
+     * burning out keeps the entry (same pos).
+     */
+    public static final class WearData
+            extends SavedData {
+        private static final String NAME =
+                "susu609_torch_wear";
+        private final Map<Long, Integer> wear =
+                new HashMap<>();
+
+        public static WearData get(
+                ServerLevel level) {
+            return level.getDataStorage()
+                    .computeIfAbsent(
+                            WearData::load,
+                            WearData::new,
+                            NAME);
+        }
+
+        private static WearData load(
+                CompoundTag tag) {
+            WearData data = new WearData();
+            long[] pos =
+                    tag.getLongArray("pos");
+            int[] w = tag.getIntArray("wear");
+            for (int i = 0; i <
+                    Math.min(pos.length,
+                            w.length); i++)
+                data.wear.put(pos[i], w[i]);
+            return data;
+        }
+
+        void put(BlockPos pos, int value) {
+            Integer old = value > 0 ?
+                    wear.put(pos.asLong(),
+                            value) :
+                    wear.remove(pos.asLong());
+            if (old == null && value <= 0)
+                return;
+            setDirty();
+        }
+
+        /**
+         * Returns and removes the wear
+         * stored at pos (0 if none).
+         */
+        int take(BlockPos pos) {
+            Integer value =
+                    wear.remove(pos.asLong());
+            if (value == null) return 0;
+            setDirty();
+            return value;
+        }
+
+        @Override
+        public CompoundTag save(
+                CompoundTag tag) {
+            long[] pos = new long[wear.size()];
+            int[] w = new int[wear.size()];
+            int i = 0;
+            for (Map.Entry<Long, Integer> e :
+                    wear.entrySet()) {
+                pos[i] = e.getKey();
+                w[i++] = e.getValue();
+            }
+            tag.putLongArray("pos", pos);
+            tag.putIntArray("wear", w);
+            return tag;
+        }
     }
 }
