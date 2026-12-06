@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 123 class/kiểu Java, 13156 dòng, 309 phụ thuộc nội bộ
+- 123 class/kiểu Java, 13855 dòng, 310 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -36,17 +36,17 @@ flowchart LR
     ScreenUtil["ScreenUtil<br/><small>class · 16 dòng</small>"]
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
-    CharacterScreen["CharacterScreen<br/><small>class · 544 dòng</small>"]
+    CharacterScreen["CharacterScreen<br/><small>class · 973 dòng</small>"]
     ModTitleScreen["ModTitleScreen<br/><small>class · 491 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
   end
   subgraph pkg_client_gui_widget_character["client.gui.widget.character"]
-    CharacterChoiceWidget["CharacterChoiceWidget<br/><small>class · 83 dòng</small>"]
+    CharacterChoiceWidget["CharacterChoiceWidget<br/><small>class · 127 dòng</small>"]
     CharacterPreview["CharacterPreview<br/><small>class · 65 dòng</small>"]
-    CharacterTheme["CharacterTheme<br/><small>class · 34 dòng</small>"]
-    ItemSlotWidget["ItemSlotWidget<br/><small>class · 34 dòng</small>"]
-    TraitWidget["TraitWidget<br/><small>class · 40 dòng</small>"]
+    CharacterTheme["CharacterTheme<br/><small>class · 213 dòng</small>"]
+    ItemSlotWidget["ItemSlotWidget<br/><small>class · 57 dòng</small>"]
+    TraitWidget["TraitWidget<br/><small>class · 64 dòng</small>"]
   end
   subgraph pkg_client_model["client.model"]
     GateModel["GateModel<br/><small>class · 70 dòng</small>"]
@@ -211,7 +211,6 @@ flowchart LR
   CharacterScreen --> ScreenUtil
   CharacterScreen --> StarterItem
   CharacterScreen --> TraitWidget
-  CharacterTheme --> Susu609Mod
   ClientboundDungeonSeedPacket --> DungeonClientState
   ClientboundDungeonSeedPacket --> Susu609Mod
   ClientboundResourcesPacket --> Susu609Mod
@@ -304,6 +303,7 @@ flowchart LR
   GraveKnightRenderer --> GraveKnight
   GraveKnightRenderer --> GraveKnightModel
   ItemSlotWidget --> CharacterChoiceWidget
+  ItemSlotWidget --> CharacterTheme
   MiniMapOverlay --> DungeonClientState
   MiniMapOverlay --> DungeonLayout
   MiniMapOverlay --> Susu609Mod
@@ -496,6 +496,7 @@ flowchart LR
   TorchBurn --> ModItemsRegistry
   TorchPickupHandler --> TorchBurn
   TraitWidget --> CharacterChoiceWidget
+  TraitWidget --> CharacterTheme
   VoidSpawn --> Susu609Mod
 ```
 
@@ -546,7 +547,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterScreen` | class | 544 | CharacterClass, CharacterCreation, CharacterPreview, CharacterTheme, CharacterTrait, ItemSlotWidget, ScreenUtil, StarterItem, TraitWidget | - |
+| `CharacterScreen` | class | 973 | CharacterClass, CharacterCreation, CharacterPreview, CharacterTheme, CharacterTrait, ItemSlotWidget, ScreenUtil, StarterItem, TraitWidget | - |
 | `ModTitleScreen` | class | 491 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
@@ -555,11 +556,11 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `CharacterChoiceWidget` | class | 83 | CharacterTheme | - |
+| `CharacterChoiceWidget` | class | 127 | CharacterTheme | - |
 | `CharacterPreview` | class | 65 | - | - |
-| `CharacterTheme` | class | 34 | Susu609Mod | - |
-| `ItemSlotWidget` | class | 34 | CharacterChoiceWidget | - |
-| `TraitWidget` | class | 40 | CharacterChoiceWidget | - |
+| `CharacterTheme` | class | 213 | - | - |
+| `ItemSlotWidget` | class | 57 | CharacterChoiceWidget, CharacterTheme | - |
+| `TraitWidget` | class | 64 | CharacterChoiceWidget, CharacterTheme | - |
 
 ### client.model
 
