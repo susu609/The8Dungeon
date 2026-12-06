@@ -20,7 +20,7 @@ public class StackingEffectGameTests {
         if (want != got) h.fail(what + ": expected " + want + ", got " + got);
     }
 
-    @GameTest(template = "empty")
+    @GameTest(batch = "stacking", template = "empty")
     public static void addEffectStacksAndCaps(GameTestHelper h) {
         Cow cow = h.spawn(EntityType.COW, 1, 2, 1);
         StackingMobEffect bleed = ModMobEffectsRegistry.BLEEDING.get();
@@ -32,7 +32,7 @@ public class StackingEffectGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(batch = "stacking", template = "empty", timeoutTicks = 100)
     public static void decaysOneStackPerSecondThenRemoves(GameTestHelper h) {
         Cow cow = h.spawn(EntityType.COW, 1, 2, 1);
         cow.setInvulnerable(true); // keep it alive; damage not under test
@@ -48,7 +48,7 @@ public class StackingEffectGameTests {
         });
     }
 
-    @GameTest(template = "empty")
+    @GameTest(batch = "stacking", template = "empty")
     public static void decayTickDealsDamagePerStack(GameTestHelper h) {
         Cow cow = h.spawn(EntityType.COW, 1, 2, 1);
         float hp = cow.getHealth();
@@ -60,12 +60,28 @@ public class StackingEffectGameTests {
         });
     }
 
-    @GameTest(template = "empty")
+    @GameTest(batch = "stacking", template = "empty")
     public static void vanillaEffectUnchanged(GameTestHelper h) {
         Cow cow = h.spawn(EntityType.COW, 1, 2, 1);
         cow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0));
         cow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
         expect(h, 1, cow.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier(), "vanilla amp");
         h.succeed();
+    }
+
+    @GameTest(batch = "stacking", template = "empty")
+    public static void burnDeals04PerStackUncapped(GameTestHelper h) {
+        Cow cow = h.spawn(EntityType.COW, 1, 2, 1);
+        cow.setRemainingFireTicks(0);
+        StackingMobEffect burn = ModMobEffectsRegistry.BURN.get();
+        StackingMobEffect.addStacks(cow, burn, 15);
+        expect(h, 15, StackingMobEffect.getStacks(cow, burn), "no cap at 10");
+        float hp = cow.getHealth();
+        StackingMobEffect.setStacks(cow, burn, 5);
+        h.runAfterDelay(25, () -> {
+            float lost = hp - cow.getHealth();
+            if (Math.abs(lost - 2.0F) > 0.01F) h.fail("lost " + lost + ", expected 2");
+            h.succeed();
+        });
     }
 }

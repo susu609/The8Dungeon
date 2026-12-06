@@ -24,6 +24,19 @@ public class ModMobEffectsRegistry {
                 }
             });
 
+    /**
+     * Burn: 0.4 damage per stack each second, no gameplay cap.
+     * 256 is the technical limit (amplifier is sent as a byte).
+     */
+    public static final RegistryObject<StackingMobEffect> BURN =
+            EFFECTS.register("burn", () -> new StackingMobEffect(
+                    MobEffectCategory.HARMFUL, 0xE25822, 256, 20) {
+                @Override
+                protected void onDecayTick(LivingEntity entity, int stacks) {
+                    entity.hurt(entity.damageSources().onFire(), 0.4F * stacks);
+                }
+            });
+
     public static void register(IEventBus bus) {
         EFFECTS.register(bus);
     }
