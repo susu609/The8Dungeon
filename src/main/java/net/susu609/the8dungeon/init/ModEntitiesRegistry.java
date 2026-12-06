@@ -11,6 +11,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.world.entity.GraveKnight;
+import net.susu609.the8dungeon.world.entity.MerchantEntity;
 import net.susu609.the8dungeon.world.entity.TargetDummyEntity;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
@@ -50,6 +51,14 @@ public final class ModEntitiesRegistry {
                                     8)
                             .build("small_spider"));
 
+    /** Shop room NPC (villager size). */
+    public static final RegistryObject<EntityType<MerchantEntity>>
+            MERCHANT = ENTITIES.register("merchant",
+            () -> Builder.of(MerchantEntity::new,
+                            MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .build("merchant"));
+
     private ModEntitiesRegistry() {
     }
 
@@ -65,6 +74,10 @@ public final class ModEntitiesRegistry {
         event.put(GRAVE_KNIGHT.get(), GraveKnight.createAttributes().build());
 
         event.put(TARGET_DUMMY.get(), TargetDummyEntity.createAttributes().build());
+
+        event.put(MERCHANT.get(),
+                MerchantEntity.createAttributes()
+                        .build());
 
         event.put(SMALL_SPIDER.get(),
                 Spider.createAttributes()

@@ -240,6 +240,9 @@ public final class DungeonBuilder {
             case TREASURE ->
                     placeTreasure(level, room,
                             origin, world);
+            case SHOP ->
+                    DungeonShop.build(level, layout,
+                            room, origin, world);
             default -> {
             }                                    // các loại khác: làm sau
         }
@@ -298,6 +301,10 @@ public final class DungeonBuilder {
                         e -> e.getTags().contains(
                                 PedestalEntity.DISPLAY_TAG))
                 .forEach(Entity::discard);
+        // Shop: merchant + offer visuals, and
+        // the old offers (new dungeon = new
+        // merchandise).
+        DungeonShop.clear(level, area);
         for (Room room : layout.rooms()) {
             BlockPos corner = roomCorner(origin, room);
             int x0 = corner.getX();
@@ -369,8 +376,9 @@ public final class DungeonBuilder {
         // Order: room -> obstacles -> pots
         // -> mobs -> vegetation, so plants
         // never cover any of them.
-        placeVegetation(level, room, corner,
-                obstacles, spots, world);
+        if (role != Role.SHOP)          // shop: no random plants
+            placeVegetation(level, room, corner,
+                    obstacles, spots, world);
         for (MobSpot s : spots) {
             Mob mob = s.mob().type.get().create(level);
             if (mob == null) continue;

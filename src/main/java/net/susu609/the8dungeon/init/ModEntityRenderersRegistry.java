@@ -45,6 +45,10 @@ public final class ModEntityRenderersRegistry {
         event.registerEntityRenderer(
                 ModEntitiesRegistry.SMALL_SPIDER.get(),
                 SmallSpiderRenderer::new);
+
+        event.registerEntityRenderer(
+                ModEntitiesRegistry.MERCHANT.get(),
+                MerchantRenderer::new);
     }
 
 }

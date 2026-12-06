@@ -1,0 +1,457 @@
+package net.susu609.the8dungeon.gametest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.susu609.the8dungeon.dungeon.DungeonLayout;
+import net.susu609.the8dungeon.dungeon.DungeonShop;
+import net.susu609.the8dungeon.dungeon.DungeonShop.BuyResult;
+import net.susu609.the8dungeon.dungeon.DungeonShop.Kind;
+import net.susu609.the8dungeon.dungeon.DungeonShop.Offer;
+import net.susu609.the8dungeon.dungeon.RoomPreset;
+import net.susu609.the8dungeon.dungeon.RoomTag;
+import net.susu609.the8dungeon.dungeon.ShopPrices;
+import net.susu609.the8dungeon.init.ModEntitiesRegistry;
+import net.susu609.the8dungeon.init.ModItemsRegistry;
+import net.susu609.the8dungeon.rune.PlayerRunes;
+import net.susu609.the8dungeon.world.WorldRandom;
+import net.susu609.the8dungeon.world.entity.MerchantEntity;
+import net.susu609.the8dungeon.world.inventory.ShopSellMenu;
+import net.susu609.the8dungeon.world.torch.TorchBurn;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Shop Room V4. Run:
+ * sh ./gradlew runGameTestServer
+ */
+@GameTestHolder("susu609")
+@PrefixGameTestTemplate(false)
+public class ShopGameTests {
+    private static int next;
+
+    private static ServerPlayer player(
+            GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = new ServerPlayer(
+                level.getServer(), level,
+                new com.mojang.authlib.GameProfile(
+                        UUID.randomUUID(), "shop-test"));
+        net.minecraft.network.Connection c =
+                new net.minecraft.network.Connection(
+                        net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(c);
+        level.getServer().getPlayerList()
+                .placeNewPlayer(c, p);
+        p.setGameMode(GameType.SURVIVAL);
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        p.moveTo(at.getX() + 1.5, at.getY() + 1,
+                at.getZ() + 1.5);
+        return p;
+    }
+
+    private static DungeonLayout.Room room(
+            int cx, int cz) {
+        return new DungeonLayout.Room(0,
+                RoomPreset.R16X16, false, cx, cz);
+    }
+
+    /** Puts one offer on display in the
+     * test area under a unique key. */
+    private static String stock(GameTestHelper h,
+                                Offer o) {
+        String key = "test" + (next++);
+        DungeonShop.spawnVisuals(h.getLevel(),
+                h.absolutePos(new BlockPos(1, 0, 1)),
+                key, o);
+        DungeonShop.Data.get(h.getLevel())
+                .put(key, List.of(o));
+        return key;
+    }
+
+    private static Entity hitbox(GameTestHelper h,
+                                 Offer o) {
+        return h.getLevel().getEntity(o.visuals[2]);
+    }
+
+    private static void check(GameTestHelper h,
+                              boolean ok,
+                              String msg) {
+        if (!ok) h.fail(msg);
+    }
+
+    @GameTest(template = "empty")
+    public static void twelveOffers(
+            GameTestHelper h) {
+        for (int seed = 0; seed < 20; seed++) {
+            List<Offer> l = DungeonShop.generate(
+                    new WorldRandom(seed), room(3, 4));
+            int[] n = new int[3];
+            for (Offer o : l) n[o.kind.ordinal()]++;
+            check(h, l.size() == 12 && n[0] == 2 &&
+                    n[1] == 4 && n[2] == 6,
+                    "bad counts " + l.size());
+            check(h, !l.get(0).runeId.equals(
+                    l.get(1).runeId), "dup rune");
+            // Deterministic: same seed, same offers.
+            List<Offer> again = DungeonShop.generate(
+                    new WorldRandom(seed), room(3, 4));
+            for (int i = 0; i < 12; i++)
+                check(h, again.get(i).price ==
+                                l.get(i).price &&
+                                ItemStack.matches(
+                                        again.get(i).stack,
+                                        l.get(i).stack),
+                        "not deterministic");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void layoutRotation(
+            GameTestHelper h) {
+        // side -> where the entrance must be
+        for (char side : "SNEW".toCharArray()) {
+            for (int x = 7; x <= 8; x++) {
+                int[] e = DungeonShop.rotate(x, 15,
+                        side);
+                boolean ok = switch (side) {
+                    case 'S' -> e[1] == 15;
+                    case 'N' -> e[1] == 0;
+                    case 'E' -> e[0] == 15;
+                    default -> e[0] == 0;
+                };
+                int along = side == 'S' ||
+                        side == 'N' ? e[0] : e[1];
+                check(h, ok && along >= 7 &&
+                        along <= 8, "entrance " + side);
+            }
+            // Merchant (7, 2) is on the far half.
+            int[] m = DungeonShop.rotate(7, 2, side);
+            boolean far = switch (side) {
+                case 'S' -> m[1] < 8;
+                case 'N' -> m[1] > 8;
+                case 'E' -> m[0] < 8;
+                default -> m[0] > 8;
+            };
+            check(h, far, "merchant " + side);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void merchantIsSafe(
+            GameTestHelper h) {
+        MerchantEntity m = ModEntitiesRegistry
+                .MERCHANT.get().create(h.getLevel());
+        BlockPos p = h.absolutePos(
+                new BlockPos(2, 1, 2));
+        m.moveTo(p.getX() + 0.5, p.getY(),
+                p.getZ() + 0.5);
+        h.getLevel().addFreshEntity(m);
+        ServerPlayer pl = player(h);
+        pl.attack(m);
+        check(h, m.getHealth() == m.getMaxHealth(),
+                "merchant took damage");
+        check(h, !RoomTag.isRoomMob(m),
+                "merchant has room tag");
+        check(h, !m.removeWhenFarAway(1000),
+                "merchant despawns");
+        m.discard();
+        pl.discard();
+        h.succeed();
+    }
+
+    private static Offer bread(int price) {
+        return new Offer(6, Kind.ITEM,
+                new ItemStack(Items.BREAD, 3), "",
+                price);
+    }
+
+    @GameTest(template = "empty")
+    public static void buySucceeds(
+            GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.getInventory().add(new ItemStack(
+                Items.GOLD_NUGGET, 5));
+        Offer o = bread(3);
+        String key = stock(h, o);
+        Entity hit = hitbox(h, o);
+        check(h, DungeonShop.buy(p, hit, key, 6) ==
+                BuyResult.BOUGHT, "not bought");
+        Inventory inv = p.getInventory();
+        check(h, DungeonShop.gold(inv) == 2,
+                "wrong gold " + DungeonShop.gold(inv));
+        check(h, inv.countItem(Items.BREAD) == 3,
+                "no bread");
+        check(h, o.sold && hit.isRemoved(),
+                "offer still shown");
+        p.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void buyWithoutGold(
+            GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.getInventory().add(new ItemStack(
+                Items.GOLD_NUGGET, 2));
+        Offer o = bread(3);
+        String key = stock(h, o);
+        check(h, DungeonShop.buy(p, hitbox(h, o),
+                        key, 6) == BuyResult.NO_GOLD,
+                "bought without gold");
+        check(h, DungeonShop.gold(p.getInventory())
+                        == 2 && !o.sold,
+                "gold or offer changed");
+        p.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void ownedRuneRejected(
+            GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.getInventory().add(new ItemStack(
+                Items.GOLD_NUGGET, 20));
+        PlayerRunes.add(p, "might");
+        Offer o = new Offer(0, Kind.RUNE,
+                net.susu609.the8dungeon.world.item
+                        .RuneItem.of(ModItemsRegistry
+                                .RUNE.get(), "might"),
+                "might", 8);
+        String key = stock(h, o);
+        check(h, DungeonShop.buy(p, hitbox(h, o),
+                        key, 0) == BuyResult.OWNED,
+                "duplicate rune sold");
+        check(h, DungeonShop.gold(p.getInventory())
+                == 20, "charged for owned rune");
+        // A new rune goes through PlayerRunes.
+        Offer o2 = new Offer(0, Kind.RUNE,
+                ItemStack.EMPTY, "harvest", 8);
+        String k2 = stock(h, o2);
+        check(h, DungeonShop.buy(p, hitbox(h, o2),
+                        k2, 0) == BuyResult.BOUGHT &&
+                        PlayerRunes.get(p)
+                                .contains("harvest"),
+                "rune not granted");
+        p.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void fullInventoryRejected(
+            GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Inventory inv = p.getInventory();
+        inv.setItem(0, new ItemStack(
+                Items.GOLD_NUGGET, 64));
+        for (int i = 1; i < 36; i++)
+            inv.setItem(i, new ItemStack(
+                    Items.COBBLESTONE, 64));
+        Offer o = bread(3);
+        String key = stock(h, o);
+        check(h, DungeonShop.buy(p, hitbox(h, o),
+                        key, 6) == BuyResult.FULL,
+                "bought into full inventory");
+        check(h, DungeonShop.gold(inv) == 64 &&
+                !o.sold, "lost gold");
+        p.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void doubleBuyAndTwoPlayers(
+            GameTestHelper h) {
+        ServerPlayer a = player(h), b = player(h);
+        a.getInventory().add(new ItemStack(
+                Items.GOLD_NUGGET, 10));
+        b.getInventory().add(new ItemStack(
+                Items.GOLD_NUGGET, 10));
+        Offer o = bread(3);
+        String key = stock(h, o);
+        Entity hit = hitbox(h, o);
+        check(h, DungeonShop.buy(a, hit, key, 6)
+                == BuyResult.BOUGHT, "first failed");
+        check(h, DungeonShop.buy(a, hit, key, 6)
+                == BuyResult.NO_OFFER, "double click");
+        check(h, DungeonShop.buy(b, hit, key, 6)
+                == BuyResult.NO_OFFER, "second player");
+        check(h, DungeonShop.gold(a.getInventory())
+                        == 7 && DungeonShop.gold(
+                        b.getInventory()) == 10,
+                "charged twice");
+        a.discard();
+        b.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void sellManyLootTypes(
+            GameTestHelper h) {
+        ServerPlayer p = player(h);
+        MerchantEntity m = ModEntitiesRegistry
+                .MERCHANT.get().create(h.getLevel());
+        m.moveTo(p.getX() + 1, p.getY(), p.getZ());
+        h.getLevel().addFreshEntity(m);
+        Inventory inv = p.getInventory();
+        inv.selected = 8;
+        inv.setItem(1, new ItemStack(
+                Items.ROTTEN_FLESH, 7));     // 2 G
+        inv.setItem(2, new ItemStack(
+                Items.BONE, 4));             // 2 G
+        inv.setItem(3, new ItemStack(
+                Items.GUNPOWDER, 2));        // 2 G
+        inv.setItem(4, new ItemStack(
+                Items.DIRT, 64));            // refused
+        inv.setItem(8, new ItemStack(
+                Items.BONE, 10));            // held
+        ShopSellMenu menu = new ShopSellMenu(1,
+                inv, m);
+        for (int s : new int[]{1, 2, 3, 4, 8})
+            menu.clickMenuButton(p, s);
+        check(h, menu.total() == 6,
+                "total " + menu.total());
+        menu.clickMenuButton(p, ShopSellMenu.SELL);
+        check(h, DungeonShop.gold(inv) == 6,
+                "gold " + DungeonShop.gold(inv));
+        check(h, inv.getItem(1).getCount() == 1 &&
+                        inv.getItem(4).getCount() == 64 &&
+                        inv.getItem(8).getCount() == 10,
+                "wrong items taken");
+        // Selling again sells nothing.
+        menu.clickMenuButton(p, ShopSellMenu.SELL);
+        check(h, DungeonShop.gold(inv) == 6,
+                "sold twice");
+        m.discard();
+        p.discard();
+        h.succeed();
+    }
+
+    private static ItemStack worn(
+            net.minecraft.world.item.Item i,
+            double left) {
+        ItemStack s = new ItemStack(i);
+        s.setDamageValue((int) Math.round(
+                s.getMaxDamage() * (1 - left)));
+        return s;
+    }
+
+    @GameTest(template = "empty")
+    public static void gearPricedByDurability(
+            GameTestHelper h) {
+        int full = ShopPrices.quote(worn(
+                Items.IRON_SWORD, 1)).gold();
+        int half = ShopPrices.quote(worn(
+                Items.IRON_SWORD, 0.5)).gold();
+        int mob = ShopPrices.quote(worn(
+                Items.IRON_SWORD, 0.07)).gold();
+        check(h, full == 3 && half == 1 &&
+                mob == 1, full + "/" + half + "/" + mob);
+        check(h, ShopPrices.quote(worn(
+                        Items.STONE_SWORD, 1)).gold() <
+                        full, "material ignored");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void torchPricedByNbt(
+            GameTestHelper h) {
+        ItemStack healthy = new ItemStack(
+                Items.TORCH, 4);
+        ItemStack weak = new ItemStack(
+                Items.TORCH, 6);
+        weak.getOrCreateTag().putInt(
+                TorchBurn.TAG_BURN, 1000);
+        ItemStack out = new ItemStack(
+                ModItemsRegistry.TORCH_OFF.get(), 8);
+        ItemStack worn = new ItemStack(
+                Items.TORCH, 4);
+        TorchBurn.setWear(worn,
+                TorchBurn.MAX_DURABILITY - 2);
+        check(h, ShopPrices.quote(healthy).gold()
+                == 2, "healthy");
+        check(h, ShopPrices.quote(weak).gold()
+                == 2, "weak");
+        check(h, ShopPrices.quote(out).gold()
+                == 2, "out");
+        check(h, ShopPrices.quote(worn).gold()
+                == 1, "worn torch valued as healthy");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void noBuyResellProfit(
+            GameTestHelper h) {
+        for (int seed = 0; seed < 200; seed++)
+            for (Offer o : DungeonShop.generate(
+                    new WorldRandom(seed),
+                    room(seed % 7, 2))) {
+                int back = ShopPrices.quote(
+                        o.stack).gold();
+                check(h, back < o.price,
+                        o.stack + " resells for " +
+                                back + " >= " + o.price);
+            }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void offersSurviveReload(
+            GameTestHelper h) {
+        DungeonShop.Data d =
+                new DungeonShop.Data();
+        List<Offer> l = DungeonShop.generate(
+                new WorldRandom(42), room(1, 1));
+        l.get(3).sold = true;
+        d.put("k", l);
+        DungeonShop.Data back = DungeonShop.Data
+                .load(d.save(new CompoundTag()));
+        List<Offer> r = back.offers("k");
+        check(h, r != null && r.size() == 12,
+                "offers lost");
+        for (int i = 0; i < 12; i++)
+            check(h, r.get(i).sold == l.get(i).sold
+                            && r.get(i).price == l.get(i).price
+                            && ItemStack.matches(
+                            r.get(i).stack, l.get(i).stack)
+                            && r.get(i).runeId.equals(
+                            l.get(i).runeId),
+                    "offer " + i + " changed");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void rebuildCleansShop(
+            GameTestHelper h) {
+        Offer o = bread(1);
+        String key = stock(h, o);
+        MerchantEntity m = ModEntitiesRegistry
+                .MERCHANT.get().create(h.getLevel());
+        BlockPos p = h.absolutePos(
+                new BlockPos(2, 1, 2));
+        m.moveTo(p.getX(), p.getY(), p.getZ());
+        m.addTag(DungeonShop.TAG);
+        h.getLevel().addFreshEntity(m);
+        AABB area = new AABB(h.absolutePos(
+                BlockPos.ZERO)).inflate(8);
+        DungeonShop.clear(h.getLevel(), area);
+        check(h, m.isRemoved() &&
+                hitbox(h, o) == null, "entities left");
+        check(h, DungeonShop.Data.get(h.getLevel())
+                .offer(key, 6) == null, "offers left");
+        h.succeed();
+    }
+}

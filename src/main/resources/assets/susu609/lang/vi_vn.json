@@ -72,5 +72,6 @@
   "screen.susu609.character.stat.spd": "Tốc độ | Cơ sở %s, dự kiến %s (%s). Ảnh hưởng hồi sức bền.",
   "screen.susu609.character.stat.cha": "Thu hút | Cơ sở %s, dự kiến %s (%s). Ảnh hưởng mana tối đa.",
   "screen.susu609.character.stat.lck": "May mắn | Cơ sở %s, dự kiến %s (%s)",
-  "screen.susu609.character.stat.hp": "Máu tối đa | Cơ sở %s, dự kiến %s (%s). CON x 4."
+  "screen.susu609.character.stat.hp": "Máu tối đa | Cơ sở %s, dự kiến %s (%s). CON x 4.",
+  "entity.susu609.merchant": "Thương nhân"
 }

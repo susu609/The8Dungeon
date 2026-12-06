@@ -76,5 +76,6 @@
   "screen.susu609.character.stat.lck": "Luck | Base %s, preview %s (%s)",
   "screen.susu609.character.stat.hp": "Max HP | Base %s, preview %s (%s). CON x 4.",
   "effect.susu609.bleeding": "Bleeding",
-  "effect.susu609.burn": "Burn"
+  "effect.susu609.burn": "Burn",
+  "entity.susu609.merchant": "Merchant"
 }
