@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 136 class/kiểu Java, 15563 dòng, 339 phụ thuộc nội bộ
+- 137 class/kiểu Java, 15763 dòng, 341 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -21,7 +21,7 @@ flowchart LR
   end
   subgraph pkg_client["client"]
     AttackSlow["AttackSlow<br/><small>class · 69 dòng</small>"]
-    DoorAutoWalk["DoorAutoWalk<br/><small>class · 107 dòng</small>"]
+    DoorAutoWalk["DoorAutoWalk<br/><small>class · 136 dòng</small>"]
     PendingCharacter["PendingCharacter<br/><small>class · 43 dòng</small>"]
     RuneItemProperties["RuneItemProperties<br/><small>class · 52 dòng</small>"]
   end
@@ -87,7 +87,7 @@ flowchart LR
   end
   subgraph pkg_dungeon["dungeon"]
     DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 54 dòng</small>"]
-    DungeonBuilder["DungeonBuilder<br/><small>class · 490 dòng</small>"]
+    DungeonBuilder["DungeonBuilder<br/><small>class · 543 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
     DungeonInspector["DungeonInspector<br/><small>class · 185 dòng</small>"]
@@ -121,6 +121,7 @@ flowchart LR
     TorchPickupHandler["TorchPickupHandler<br/><small>class · 49 dòng</small>"]
   end
   subgraph pkg_gametest["gametest"]
+    DoorCrossingGameTests["DoorCrossingGameTests<br/><small>class · 118 dòng</small>"]
     LootGameTests["LootGameTests<br/><small>class · 293 dòng</small>"]
     OnHitGameTests["OnHitGameTests<br/><small>class · 183 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
@@ -259,6 +260,8 @@ flowchart LR
   DoorAutoWalk --> DungeonClientState
   DoorAutoWalk --> DungeonLayout
   DoorAutoWalk --> Susu609Mod
+  DoorCrossingGameTests --> DungeonBuilder
+  DoorCrossingGameTests --> DungeonLayout
   DungeonAutoBuild --> DungeonSavedData
   DungeonAutoBuild --> DungeonService
   DungeonAutoBuild --> Susu609Mod
@@ -571,7 +574,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `AttackSlow` | class | 69 | DungeonClientState, Susu609Mod | AttackEntityEvent, MovementInputUpdateEvent, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
-| `DoorAutoWalk` | class | 107 | DungeonBuilder, DungeonClientState, DungeonLayout, Susu609Mod | MovementInputUpdateEvent, TickEvent, TickEvent.Phase, TickEvent.RenderTickEvent |
+| `DoorAutoWalk` | class | 136 | DungeonBuilder, DungeonClientState, DungeonLayout, Susu609Mod | MovementInputUpdateEvent |
 | `PendingCharacter` | class | 43 | CharacterCreation, ServerboundCharacterPacket, Susu609Mod | ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingIn |
 | `RuneItemProperties` | class | 52 | ModItemsRegistry, RuneDefinition, RuneItem, RuneRegistry, Susu609Mod | FMLClientSetupEvent |
 
@@ -673,7 +676,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `DungeonAutoBuild` | class | 54 | DungeonSavedData, DungeonService, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent, ServerStartedEvent |
-| `DungeonBuilder` | class | 490 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
+| `DungeonBuilder` | class | 543 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
 | `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
 | `DungeonInspector` | class | 185 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
@@ -716,6 +719,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `DoorCrossingGameTests` | class | 118 | DungeonBuilder, DungeonLayout | - |
 | `LootGameTests` | class | 293 | ModEntitiesRegistry, RoomMob | - |
 | `OnHitGameTests` | class | 183 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
