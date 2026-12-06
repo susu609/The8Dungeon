@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 121 class/kiểu Java, 12535 dòng, 301 phụ thuộc nội bộ
+- 121 class/kiểu Java, 12564 dòng, 301 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -109,7 +109,7 @@ flowchart LR
   end
   subgraph pkg_gametest["gametest"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
-    StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 72 dòng</small>"]
+    StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
   end
   subgraph pkg_init["init"]
     ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 66 dòng</small>"]
@@ -119,7 +119,7 @@ flowchart LR
     ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 53 dòng</small>"]
     ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 49 dòng</small>"]
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 49 dòng</small>"]
-    ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 31 dòng</small>"]
+    ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 44 dòng</small>"]
   end
   subgraph pkg_mixin["mixin"]
     ModAttributeMap["ModAttributeMap<br/><small>class · 76 dòng</small>"]
@@ -636,7 +636,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
-| `StackingEffectGameTests` | class | 72 | ModMobEffectsRegistry, StackingMobEffect | - |
+| `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
 
 ### init
 
@@ -649,7 +649,7 @@ flowchart LR
 | `ModEntitiesRegistry` | class | 53 | GateEntity, GraveKnight, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
 | `ModEntityRenderersRegistry` | class | 49 | GateModel, GateRenderer, GraveKnightRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
 | `ModItemsRegistry` | class | 49 | ModBlocksRegistry, RuneItem, Susu609Mod | BuildCreativeModeTabContentsEvent |
-| `ModMobEffectsRegistry` | class | 31 | StackingMobEffect, Susu609Mod | - |
+| `ModMobEffectsRegistry` | class | 44 | StackingMobEffect, Susu609Mod | - |
 
 ### mixin
 
