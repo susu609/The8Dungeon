@@ -49,6 +49,9 @@ public final class DungeonBuilder {
     private static final int DOOR_HEIGHT = 3;
     private static final int WALL_A = 15, WALL_B = 16;     // hai lớp tường của cửa
     private static final int DOOR_LO = 7, DOOR_HI = 8;     // hai block của lỗ cửa
+    private static final double PLAYER_HALF =
+            0.3;
+            // half of the player's hitbox width
     private static final int TORCH_SIDE_LO = 6, TORCH_SIDE_HI = 9;   // hai bên mép cửa
     private static final int TORCH_IN_A = 14, TORCH_IN_B = 17;       // sát mặt trong tường A và B
     private static final double LIT_CHANCE = 0.75;
@@ -99,6 +102,56 @@ public final class DungeonBuilder {
         return door.east()
                 ? new Vec3(base.getX() + WALL_B, y, base.getZ() + DOOR_HI)
                 : new Vec3(base.getX() + DOOR_HI, y, base.getZ() + WALL_B);
+    }
+
+    /**
+     * Door threshold crossing, used by the
+     * client AutoWalk. The threshold is the
+     * plane between the two
+     * wall layers (doorCenter). Returns +1 /
+     * -1 (direction along the door axis,
+     * toward +x/+z or -x/-z)
+     * when the move from (x0,z0) to (x1,z1)
+     * crosses that plane while the player's
+     * whole body stays inside
+     * the opening, and the move is mostly
+     * along the axis. Returns 0 otherwise:
+     * standing still, walking
+     * along the wall, brushing the door
+     * edge, or never reaching the threshold.
+     */
+    public static int doorCrossing(Door door,
+                                   BlockPos origin,
+                                   double x0,
+                                   double z0,
+                                   double x1,
+                                   double z1) {
+        Vec3 c = doorCenter(door, origin);
+        double a0 = door.east() ? x0 - c.x :
+                z0 -
+                        c.z;        // along
+        // the door axis, 0 = threshold
+        double a1 = door.east() ? x1 - c.x :
+                z1 - c.z;
+        double s0 = door.east() ? z0 - c.z :
+                x0 -
+                        c.x;        // across
+        // the opening, 0 = middle
+        double s1 = door.east() ? z1 - c.z :
+                x1 - c.x;
+        if (a0 * a1 > 0 || a0 == a1)
+            return 0;                 // did
+        // not cross the plane
+        double free =
+                (DOOR_HI - DOOR_LO + 1) / 2.0 -
+                        PLAYER_HALF; // body
+        // must not touch the jambs
+        if (Math.abs(s0) > free ||
+                Math.abs(s1) > free) return 0;
+        if (Math.abs(a1 - a0) <=
+                Math.abs(s1 - s0))
+            return 0;  // mostly sideways
+        return a1 > a0 ? 1 : -1;
     }
 
     /**
