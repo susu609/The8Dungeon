@@ -142,7 +142,7 @@ public class LootGameTests {
         for (int i = 0; i < 50; i++) {
             Mob m = EntityType.SKELETON.create(
                     h.getLevel());
-            RoomMob.SKELETON_MELEE.equip(m);
+            RoomMob.SKELETON_ARCHER.equip(m);
             assertWorn(h, m.getMainHandItem());
         }
         h.succeed();

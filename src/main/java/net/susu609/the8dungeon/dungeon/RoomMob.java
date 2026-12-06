@@ -31,7 +31,7 @@ public enum RoomMob {
             MonsterStats.SKELETON_ARCHER,
             "skeleton"),
     SKELETON_MELEE(() -> EntityType.SKELETON,
-            () -> Items.STONE_SWORD,
+            null,   // unarmed: fists only
             MonsterStats.SKELETON_MELEE,
             "skeleton"),
     ENDERMAN(() -> EntityType.ENDERMAN),

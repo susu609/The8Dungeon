@@ -11,19 +11,20 @@ public enum MobPool {
     // tier 0: near the entrance, small groups
     ONE_ZOMBIE(0, ZOMBIE),
     TWO_ZOMBIES(0, ZOMBIE, ZOMBIE),
-    ONE_SKELETON_ARCHER(0, SKELETON_ARCHER),
     ONE_SKELETON_MELEE(0, SKELETON_MELEE),
     // tier 1: mixed groups
     THREE_ZOMBIES(1, ZOMBIE, ZOMBIE, ZOMBIE),
-    TWO_ZOMBIES_ONE_ARCHER(1, ZOMBIE, ZOMBIE,
-            SKELETON_ARCHER),
     TWO_ZOMBIES_ONE_SKELETON_MELEE(1, ZOMBIE,
             ZOMBIE, SKELETON_MELEE),
-    TWO_SKELETON_ARCHERS(1, SKELETON_ARCHER,
-            SKELETON_ARCHER),
     TWO_SKELETON_MELEE(1, SKELETON_MELEE,
             SKELETON_MELEE),
-    // tier 2: deep rooms, larger groups
+    // tier 2: deep rooms, larger groups.
+    // Archers only spawn from this tier.
+    ONE_SKELETON_ARCHER(2, SKELETON_ARCHER),
+    TWO_ZOMBIES_ONE_ARCHER(2, ZOMBIE, ZOMBIE,
+            SKELETON_ARCHER),
+    TWO_SKELETON_ARCHERS(2, SKELETON_ARCHER,
+            SKELETON_ARCHER),
     FOUR_ZOMBIES(2, ZOMBIE, ZOMBIE, ZOMBIE, ZOMBIE),
     THREE_ZOMBIES_ONE_ARCHER(2, ZOMBIE, ZOMBIE,
             ZOMBIE, SKELETON_ARCHER),
