@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 116 class/kiểu Java, 12140 dòng, 291 phụ thuộc nội bộ
+- 118 class/kiểu Java, 12303 dòng, 295 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -102,6 +102,7 @@ flowchart LR
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 30 dòng</small>"]
     ResourceHandler["ResourceHandler<br/><small>class · 61 dòng</small>"]
+    TorchPickupHandler["TorchPickupHandler<br/><small>class · 49 dòng</small>"]
   end
   subgraph pkg_gametest["gametest"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
@@ -118,6 +119,7 @@ flowchart LR
   subgraph pkg_mixin["mixin"]
     ModAttributeMap["ModAttributeMap<br/><small>class · 76 dòng</small>"]
     ModBlockBehaviour["ModBlockBehaviour<br/><small>class · 46 dòng</small>"]
+    ModBlockItem["ModBlockItem<br/><small>class · 32 dòng</small>"]
     ModBushBlock["ModBushBlock<br/><small>class · 34 dòng</small>"]
     ModEnderMan["ModEnderMan<br/><small>class · 124 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
@@ -177,7 +179,7 @@ flowchart LR
   subgraph pkg_world_torch["world.torch"]
     ModUnlitTorchBlock["ModUnlitTorchBlock<br/><small>class · 22 dòng</small>"]
     ModUnlitWallTorchBlock["ModUnlitWallTorchBlock<br/><small>class · 22 dòng</small>"]
-    TorchBurn["TorchBurn<br/><small>class · 50 dòng</small>"]
+    TorchBurn["TorchBurn<br/><small>class · 132 dòng</small>"]
   end
   AttackSlow --> DungeonClientState
   AttackSlow --> Susu609Mod
@@ -306,6 +308,7 @@ flowchart LR
   ModBlockBehaviour --> ModBlocksRegistry
   ModBlockBehaviour --> TorchBurn
   ModBlockEntitiesRegistry --> Susu609Mod
+  ModBlockItem --> TorchBurn
   ModBlocksRegistry --> ModUnlitTorchBlock
   ModBlocksRegistry --> ModUnlitWallTorchBlock
   ModBlocksRegistry --> Susu609Mod
@@ -468,6 +471,9 @@ flowchart LR
   TargetDummyRenderer --> TargetDummyModel
   TitleScreenHook --> ModTitleScreen
   TitleScreenHook --> Susu609Mod
+  TorchBurn --> ModBlocksRegistry
+  TorchBurn --> ModItemsRegistry
+  TorchPickupHandler --> TorchBurn
   TraitWidget --> CharacterChoiceWidget
   VoidSpawn --> Susu609Mod
 ```
@@ -606,6 +612,7 @@ flowchart LR
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 30 | DungeonPots | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
 | `ResourceHandler` | class | 61 | ClientboundResourcesPacket, DungeonView, EntityResources, ModAttributesRegistry, Susu609Mod | LivingEvent, LivingEvent.LivingTickEvent |
+| `TorchPickupHandler` | class | 49 | TorchBurn | PlayerInteractEvent, PlayerInteractEvent.RightClickBlock |
 
 ### gametest
 
@@ -631,6 +638,7 @@ flowchart LR
 |---|---|---|---|---|
 | `ModAttributeMap` | class | 76 | DerivedStatHandler, ModAttributesRegistry, RuneEffects, Susu609Mod | - |
 | `ModBlockBehaviour` | class | 46 | ModBlocksRegistry, TorchBurn | - |
+| `ModBlockItem` | class | 32 | TorchBurn | - |
 | `ModBushBlock` | class | 34 | DungeonPots | - |
 | `ModEnderMan` | class | 124 | RoomTag | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `ModMob` | class | 25 | CombatDamage | - |
@@ -723,7 +731,7 @@ flowchart LR
 |---|---|---|---|---|
 | `ModUnlitTorchBlock` | class | 22 | - | - |
 | `ModUnlitWallTorchBlock` | class | 22 | - | - |
-| `TorchBurn` | class | 50 | - | - |
+| `TorchBurn` | class | 132 | ModBlocksRegistry, ModItemsRegistry | - |
 
 ## Tài nguyên
 
