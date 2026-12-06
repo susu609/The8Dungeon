@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 137 class/kiểu Java, 15764 dòng, 341 phụ thuộc nội bộ
+- 142 class/kiểu Java, 16418 dòng, 358 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -75,6 +75,7 @@ flowchart LR
     GraveKnightRenderer["GraveKnightRenderer<br/><small>class · 27 dòng</small>"]
     PedestalRenderer["PedestalRenderer<br/><small>class · 42 dòng</small>"]
     PropRenderer["PropRenderer<br/><small>class · 40 dòng</small>"]
+    SmallSpiderRenderer["SmallSpiderRenderer<br/><small>class · 31 dòng</small>"]
     TargetDummyRenderer["TargetDummyRenderer<br/><small>class · 102 dòng</small>"]
   end
   subgraph pkg_datagen["datagen"]
@@ -93,20 +94,20 @@ flowchart LR
     DungeonInspector["DungeonInspector<br/><small>class · 185 dòng</small>"]
     DungeonLayout["DungeonLayout<br/><small>class · 416 dòng</small>"]
     DungeonParams["DungeonParams<br/><small>record · 60 dòng</small>"]
-    DungeonPots["DungeonPots<br/><small>class · 209 dòng</small>"]
+    DungeonPots["DungeonPots<br/><small>class · 271 dòng</small>"]
     DungeonSavedData["DungeonSavedData<br/><small>class · 80 dòng</small>"]
     DungeonService["DungeonService<br/><small>class · 47 dòng</small>"]
     DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
     DungeonView["DungeonView<br/><small>record · 55 dòng</small>"]
-    MobPool["MobPool<br/><small>enum · 66 dòng</small>"]
-    RoomClear["RoomClear<br/><small>class · 35 dòng</small>"]
+    MobPool["MobPool<br/><small>enum · 87 dòng</small>"]
+    RoomClear["RoomClear<br/><small>class · 41 dòng</small>"]
     RoomCombat["RoomCombat<br/><small>class · 93 dòng</small>"]
     RoomEntry["RoomEntry<br/><small>class · 37 dòng</small>"]
-    RoomMob["RoomMob<br/><small>enum · 158 dòng</small>"]
+    RoomMob["RoomMob<br/><small>enum · 211 dòng</small>"]
     RoomObstacles["RoomObstacles<br/><small>class · 390 dòng</small>"]
     RoomPreset["RoomPreset<br/><small>enum · 40 dòng</small>"]
     RoomState["RoomState<br/><small>enum · 4 dòng</small>"]
-    RoomTag["RoomTag<br/><small>class · 44 dòng</small>"]
+    RoomTag["RoomTag<br/><small>class · 52 dòng</small>"]
   end
   subgraph pkg_effect["effect"]
     StackingMobEffect["StackingMobEffect<br/><small>class · 251 dòng</small>"]
@@ -122,6 +123,7 @@ flowchart LR
   end
   subgraph pkg_gametest["gametest"]
     DoorCrossingGameTests["DoorCrossingGameTests<br/><small>class · 118 dòng</small>"]
+    DungeonMobGameTests["DungeonMobGameTests<br/><small>class · 243 dòng</small>"]
     LootGameTests["LootGameTests<br/><small>class · 293 dòng</small>"]
     OnHitGameTests["OnHitGameTests<br/><small>class · 183 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
@@ -132,8 +134,8 @@ flowchart LR
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
-    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 53 dòng</small>"]
-    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 49 dòng</small>"]
+    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 73 dòng</small>"]
+    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 50 dòng</small>"]
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 49 dòng</small>"]
     ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 66 dòng</small>"]
     ModParticlesRegistry["ModParticlesRegistry<br/><small>class · 50 dòng</small>"]
@@ -151,7 +153,10 @@ flowchart LR
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
     ModMushroomBlock["ModMushroomBlock<br/><small>class · 52 dòng</small>"]
     ModPlayer["ModPlayer<br/><small>class · 25 dòng</small>"]
-    ModSlime["ModSlime<br/><small>class · 31 dòng</small>"]
+    ModSlime["ModSlime<br/><small>class · 105 dòng</small>"]
+    ModSpider["ModSpider<br/><small>class · 44 dòng</small>"]
+    ModSpiderAttackGoal["ModSpiderAttackGoal<br/><small>class · 33 dòng</small>"]
+    ModSpiderTargetGoal["ModSpiderTargetGoal<br/><small>class · 33 dòng</small>"]
   end
   subgraph pkg_network["network"]
     ClientboundDungeonSeedPacket["ClientboundDungeonSeedPacket<br/><small>class · 44 dòng</small>"]
@@ -173,7 +178,7 @@ flowchart LR
   end
   subgraph pkg_stat["stat"]
     EntityResources["EntityResources<br/><small>class · 162 dòng</small>"]
-    MonsterStats["MonsterStats<br/><small>enum · 106 dòng</small>"]
+    MonsterStats["MonsterStats<br/><small>enum · 131 dòng</small>"]
   end
   subgraph pkg_util["util"]
     LogUtil["LogUtil<br/><small>class · 36 dòng</small>"]
@@ -297,10 +302,18 @@ flowchart LR
   DungeonLayout --> DungeonParams
   DungeonLayout --> RoomPreset
   DungeonLayout --> WorldRandom
+  DungeonMobGameTests --> CombatDamage
+  DungeonMobGameTests --> ModAttributesRegistry
+  DungeonMobGameTests --> ModEntitiesRegistry
+  DungeonMobGameTests --> MonsterStats
+  DungeonMobGameTests --> RoomMob
+  DungeonMobGameTests --> RoomTag
   DungeonParams --> DungeonLayout
   DungeonParams --> RoomPreset
   DungeonPots --> DungeonBuilder
   DungeonPots --> ModAttributesRegistry
+  DungeonPots --> PropEntity
+  DungeonPots --> RoomTag
   DungeonPots --> Susu609Mod
   DungeonSavedData --> RoomState
   DungeonService --> DungeonBuilder
@@ -377,6 +390,7 @@ flowchart LR
   ModEntityRenderersRegistry --> ModEntitiesRegistry
   ModEntityRenderersRegistry --> PedestalModel
   ModEntityRenderersRegistry --> PedestalRenderer
+  ModEntityRenderersRegistry --> SmallSpiderRenderer
   ModEntityRenderersRegistry --> TargetDummyModel
   ModEntityRenderersRegistry --> TargetDummyRenderer
   ModItem --> TorchBurn
@@ -395,7 +409,14 @@ flowchart LR
   ModParticleProviders --> Susu609Mod
   ModParticlesRegistry --> Susu609Mod
   ModPlayer --> CombatDamage
+  ModSlime --> CombatDamage
+  ModSlime --> DerivedStatHandler
   ModSlime --> DungeonPots
+  ModSlime --> RoomMob
+  ModSlime --> RoomTag
+  ModSpider --> RoomTag
+  ModSpiderAttackGoal --> RoomTag
+  ModSpiderTargetGoal --> RoomTag
   ModTitleScreen --> CharacterCreation
   ModTitleScreen --> CharacterScreen
   ModTitleScreen --> PendingCharacter
@@ -462,6 +483,7 @@ flowchart LR
   RoomEntry --> RoomCombat
   RoomEntry --> RoomState
   RoomEntry --> Susu609Mod
+  RoomMob --> DerivedStatHandler
   RoomMob --> GraveKnight
   RoomMob --> MobAccessor
   RoomMob --> ModEntitiesRegistry
@@ -658,6 +680,7 @@ flowchart LR
 | `GraveKnightRenderer` | class | 27 | GraveKnight, GraveKnightModel | - |
 | `PedestalRenderer` | class | 42 | PedestalEntity, PedestalModel | - |
 | `PropRenderer` | class | 40 | PropEntity | - |
+| `SmallSpiderRenderer` | class | 31 | - | - |
 | `TargetDummyRenderer` | class | 102 | FloatingDamageRenderer, TargetDummyEntity, TargetDummyModel | - |
 
 ### datagen
@@ -682,20 +705,20 @@ flowchart LR
 | `DungeonInspector` | class | 185 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
 | `DungeonLayout` | class | 416 | DungeonParams, RoomPreset, WorldRandom | - |
 | `DungeonParams` | record | 60 | DungeonLayout, RoomPreset | - |
-| `DungeonPots` | class | 209 | DungeonBuilder, ModAttributesRegistry, Susu609Mod | BlockEvent, BlockEvent.BreakEvent, LivingDropsEvent, LivingExperienceDropEvent |
+| `DungeonPots` | class | 271 | DungeonBuilder, ModAttributesRegistry, PropEntity, RoomTag, Susu609Mod | BlockEvent, BlockEvent.BreakEvent, ExplosionEvent, ExplosionEvent.Detonate, LivingDropsEvent, LivingExperienceDropEvent |
 | `DungeonSavedData` | class | 80 | RoomState | - |
 | `DungeonService` | class | 47 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomState, WorldRandom | - |
 | `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
 | `DungeonView` | record | 55 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
-| `MobPool` | enum | 66 | DungeonLayout, RoomMob | - |
-| `RoomClear` | class | 35 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
+| `MobPool` | enum | 87 | DungeonLayout, RoomMob | - |
+| `RoomClear` | class | 41 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
 | `RoomCombat` | class | 93 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
 | `RoomEntry` | class | 37 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
-| `RoomMob` | enum | 158 | GraveKnight, MobAccessor, ModEntitiesRegistry, MonsterStats, Susu609Mod | - |
+| `RoomMob` | enum | 211 | DerivedStatHandler, GraveKnight, MobAccessor, ModEntitiesRegistry, MonsterStats, Susu609Mod | - |
 | `RoomObstacles` | class | 390 | DungeonLayout, RoomPreset, WorldRandom | - |
 | `RoomPreset` | enum | 40 | - | - |
 | `RoomState` | enum | 4 | - | - |
-| `RoomTag` | class | 44 | DungeonLayout | - |
+| `RoomTag` | class | 52 | DungeonLayout | - |
 
 ### effect
 
@@ -720,6 +743,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `DoorCrossingGameTests` | class | 118 | DungeonBuilder, DungeonLayout | - |
+| `DungeonMobGameTests` | class | 243 | CombatDamage, ModAttributesRegistry, ModEntitiesRegistry, MonsterStats, RoomMob, RoomTag | - |
 | `LootGameTests` | class | 293 | ModEntitiesRegistry, RoomMob | - |
 | `OnHitGameTests` | class | 183 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
@@ -733,8 +757,8 @@ flowchart LR
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
-| `ModEntitiesRegistry` | class | 53 | GateEntity, GraveKnight, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
-| `ModEntityRenderersRegistry` | class | 49 | GateModel, GateRenderer, GraveKnightRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
+| `ModEntitiesRegistry` | class | 73 | GateEntity, GraveKnight, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
+| `ModEntityRenderersRegistry` | class | 50 | GateModel, GateRenderer, GraveKnightRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, SmallSpiderRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
 | `ModItemsRegistry` | class | 49 | ModBlocksRegistry, RuneItem, Susu609Mod | BuildCreativeModeTabContentsEvent |
 | `ModMobEffectsRegistry` | class | 66 | BurnVisuals, ModParticlesRegistry, StackingMobEffect, Susu609Mod | - |
 | `ModParticlesRegistry` | class | 50 | Susu609Mod | - |
@@ -755,7 +779,10 @@ flowchart LR
 | `ModMob` | class | 25 | CombatDamage | - |
 | `ModMushroomBlock` | class | 52 | DungeonPots | - |
 | `ModPlayer` | class | 25 | CombatDamage | - |
-| `ModSlime` | class | 31 | DungeonPots | - |
+| `ModSlime` | class | 105 | CombatDamage, DerivedStatHandler, DungeonPots, RoomMob, RoomTag | - |
+| `ModSpider` | class | 44 | RoomTag | - |
+| `ModSpiderAttackGoal` | class | 33 | RoomTag | - |
+| `ModSpiderTargetGoal` | class | 33 | RoomTag | - |
 
 ### network
 
@@ -786,7 +813,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `EntityResources` | class | 162 | ModAttributesRegistry | - |
-| `MonsterStats` | enum | 106 | ModAttributesRegistry, ModEntitiesRegistry | - |
+| `MonsterStats` | enum | 131 | ModAttributesRegistry, ModEntitiesRegistry | - |
 
 ### util
 
@@ -871,7 +898,10 @@ flowchart LR
 - `data/susu609/loot_tables/blocks/torch_off.json`
 - `data/susu609/loot_tables/blocks/wall_torch_dim.json`
 - `data/susu609/loot_tables/blocks/wall_torch_off.json`
+- `data/susu609/loot_tables/entities/dungeon/creeper.json`
 - `data/susu609/loot_tables/entities/dungeon/skeleton.json`
+- `data/susu609/loot_tables/entities/dungeon/slime.json`
+- `data/susu609/loot_tables/entities/dungeon/small_spider.json`
 - `data/susu609/loot_tables/entities/dungeon/zombie.json`
 - `data/susu609/loot_tables/gameplay/dungeon_pot.json`
 - `data/susu609/loot_tables/gameplay/pot/currency.json`
