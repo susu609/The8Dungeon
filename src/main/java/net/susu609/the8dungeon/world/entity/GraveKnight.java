@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -102,12 +101,18 @@ public class GraveKnight extends Zombie implements Charger {
         return super.doHurtTarget(target);
     }
 
-    @Override
-    public boolean hurt(@NotNull DamageSource src, float amount) {
-        if (level().isClientSide)
-            return super.hurt(src, amount);   // client không có goal nên dash == null
-        if (isCharging() && dash != null) dash.provoke();           // đang gồng thì lao sớm
-        return super.hurt(src, amount);
+    /**
+     * A player swung a direct melee attack at
+     * this knight (server side, from
+     * AttackEntityEvent). Provokes an early
+     * dash while winding up. Damage itself
+     * (Burn, Poison, arrows, environment)
+     * never provokes; see CombatEvent.
+     */
+    public void onPlayerAttack() {
+        if (level().isClientSide) return;
+        if (isCharging() && dash != null)
+            dash.provoke();
     }
 
     @Override

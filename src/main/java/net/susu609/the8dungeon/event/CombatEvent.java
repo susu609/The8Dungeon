@@ -24,6 +24,7 @@ import net.susu609.the8dungeon.effect.StackingMobEffect;
 import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
 import net.susu609.the8dungeon.stat.EntityResources;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
+import net.susu609.the8dungeon.world.entity.GraveKnight;
 import net.susu609.the8dungeon.world.torch.TorchBurn;
 
 import java.util.HashSet;
@@ -59,18 +60,27 @@ public class CombatEvent {
         // dungeon.
         recordSwing(player, target);
 
-        if (!DungeonView.isPlaying(player)) return;
+        if (DungeonView.isPlaying(player)) {
+            float cost =
+                    CombatDamage.attackStaminaCost(
+                            player,
+                            getAttackCost(
+                                    player.getMainHandItem()));
 
-        float cost =
-                CombatDamage.attackStaminaCost(
-                        player, getAttackCost(
-                                player.getMainHandItem()));
-
-        if (!EntityResources.consumeStamina(player, cost)) {
-            event.setCanceled(true);
-            SWINGS.remove(player);
+            if (!EntityResources.consumeStamina(
+                    player, cost)) {
+                event.setCanceled(true);
+                SWINGS.remove(player);
+                return;   // no swing happened
+            }
         }
 
+        // A real direct swing, even if it is
+        // later blocked or deals 0 damage.
+        // DoT/indirect damage never gets here.
+        if (target instanceof GraveKnight knight) {
+            knight.onPlayerAttack();
+        }
     }
 
     @SubscribeEvent
