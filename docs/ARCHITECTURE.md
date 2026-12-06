@@ -3,14 +3,14 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 125 class/kiểu Java, 14277 dòng, 316 phụ thuộc nội bộ
+- 128 class/kiểu Java, 14705 dòng, 320 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
 ```mermaid
 flowchart LR
   subgraph pkg__g_c_["(gốc)"]
-    Susu609Mod(["Susu609Mod<br/><small>class · 114 dòng</small>"])
+    Susu609Mod(["Susu609Mod<br/><small>class · 117 dòng</small>"])
   end
   subgraph pkg_character["character"]
     CharacterApply["CharacterApply<br/><small>class · 135 dòng</small>"]
@@ -47,6 +47,10 @@ flowchart LR
     CharacterTheme["CharacterTheme<br/><small>class · 213 dòng</small>"]
     ItemSlotWidget["ItemSlotWidget<br/><small>class · 57 dòng</small>"]
     TraitWidget["TraitWidget<br/><small>class · 64 dòng</small>"]
+  end
+  subgraph pkg_client_light["client.light"]
+    DynamicLightMath["DynamicLightMath<br/><small>class · 95 dòng</small>"]
+    DynamicLights["DynamicLights<br/><small>class · 280 dòng</small>"]
   end
   subgraph pkg_client_model["client.model"]
     GateModel["GateModel<br/><small>class · 70 dòng</small>"]
@@ -89,7 +93,7 @@ flowchart LR
     RoomClear["RoomClear<br/><small>class · 35 dòng</small>"]
     RoomCombat["RoomCombat<br/><small>class · 93 dòng</small>"]
     RoomEntry["RoomEntry<br/><small>class · 37 dòng</small>"]
-    RoomMob["RoomMob<br/><small>enum · 157 dòng</small>"]
+    RoomMob["RoomMob<br/><small>enum · 158 dòng</small>"]
     RoomObstacles["RoomObstacles<br/><small>class · 390 dòng</small>"]
     RoomPreset["RoomPreset<br/><small>enum · 40 dòng</small>"]
     RoomState["RoomState<br/><small>enum · 4 dòng</small>"]
@@ -131,6 +135,7 @@ flowchart LR
     ModBushBlock["ModBushBlock<br/><small>class · 34 dòng</small>"]
     ModEnderMan["ModEnderMan<br/><small>class · 124 dòng</small>"]
     ModItem["ModItem<br/><small>class · 66 dòng</small>"]
+    ModLevelRenderer["ModLevelRenderer<br/><small>class · 49 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
     ModMushroomBlock["ModMushroomBlock<br/><small>class · 52 dòng</small>"]
     ModPlayer["ModPlayer<br/><small>class · 25 dòng</small>"]
@@ -292,6 +297,8 @@ flowchart LR
   DungeonView --> DungeonLayout
   DungeonView --> DungeonSavedData
   DungeonView --> DungeonService
+  DynamicLights --> DynamicLightMath
+  DynamicLights --> Susu609Mod
   EntityResources --> ModAttributesRegistry
   GateEntity --> PropEntity
   GateModel --> GateAnimation
@@ -350,6 +357,7 @@ flowchart LR
   ModItemsRegistry --> ModBlocksRegistry
   ModItemsRegistry --> RuneItem
   ModItemsRegistry --> Susu609Mod
+  ModLevelRenderer --> DynamicLights
   ModMob --> CombatDamage
   ModMobEffectsRegistry --> StackingMobEffect
   ModMobEffectsRegistry --> Susu609Mod
@@ -483,6 +491,7 @@ flowchart LR
   StackingEffectGameTests --> ModMobEffectsRegistry
   StackingEffectGameTests --> StackingMobEffect
   StackingMobEffect --> Susu609Mod
+  Susu609Mod --> DynamicLights
   Susu609Mod --> ModAttributesRegistry
   Susu609Mod --> ModBlockEntitiesRegistry
   Susu609Mod --> ModBlocksRegistry
@@ -514,7 +523,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `Susu609Mod` | class | 114 | ModAttributesRegistry, ModBlockEntitiesRegistry, ModBlocksRegistry, ModCreativeTabsRegistry, ModEntitiesRegistry, ModEntityRenderersRegistry, ModItemsRegistry, ModMobEffectsRegistry | NetworkEvent, NetworkEvent.Context, TickEvent, TickEvent.Phase, TickEvent.ServerTickEvent |
+| `Susu609Mod` | class | 117 | DynamicLights, ModAttributesRegistry, ModBlockEntitiesRegistry, ModBlocksRegistry, ModCreativeTabsRegistry, ModEntitiesRegistry, ModEntityRenderersRegistry, ModItemsRegistry, ModMobEffectsRegistry | NetworkEvent, NetworkEvent.Context, TickEvent, TickEvent.Phase, TickEvent.ServerTickEvent |
 
 ### character
 
@@ -569,6 +578,13 @@ flowchart LR
 | `CharacterTheme` | class | 213 | - | - |
 | `ItemSlotWidget` | class | 57 | CharacterChoiceWidget, CharacterTheme | - |
 | `TraitWidget` | class | 64 | CharacterChoiceWidget, CharacterTheme | - |
+
+### client.light
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `DynamicLightMath` | class | 95 | - | - |
+| `DynamicLights` | class | 280 | DynamicLightMath, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.RenderTickEvent |
 
 ### client.model
 
@@ -626,7 +642,7 @@ flowchart LR
 | `RoomClear` | class | 35 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
 | `RoomCombat` | class | 93 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
 | `RoomEntry` | class | 37 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
-| `RoomMob` | enum | 157 | GraveKnight, MobAccessor, ModEntitiesRegistry, MonsterStats, Susu609Mod | - |
+| `RoomMob` | enum | 158 | GraveKnight, MobAccessor, ModEntitiesRegistry, MonsterStats, Susu609Mod | - |
 | `RoomObstacles` | class | 390 | DungeonLayout, RoomPreset, WorldRandom | - |
 | `RoomPreset` | enum | 40 | - | - |
 | `RoomState` | enum | 4 | - | - |
@@ -683,6 +699,7 @@ flowchart LR
 | `ModBushBlock` | class | 34 | DungeonPots | - |
 | `ModEnderMan` | class | 124 | RoomTag | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `ModItem` | class | 66 | TorchBurn | - |
+| `ModLevelRenderer` | class | 49 | DynamicLights | - |
 | `ModMob` | class | 25 | CombatDamage | - |
 | `ModMushroomBlock` | class | 52 | DungeonPots | - |
 | `ModPlayer` | class | 25 | CombatDamage | - |
