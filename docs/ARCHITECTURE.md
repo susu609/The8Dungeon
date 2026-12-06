@@ -3,14 +3,14 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 118 class/kiểu Java, 12303 dòng, 295 phụ thuộc nội bộ
+- 121 class/kiểu Java, 12535 dòng, 301 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
 ```mermaid
 flowchart LR
   subgraph pkg__g_c_["(gốc)"]
-    Susu609Mod(["Susu609Mod<br/><small>class · 113 dòng</small>"])
+    Susu609Mod(["Susu609Mod<br/><small>class · 114 dòng</small>"])
   end
   subgraph pkg_character["character"]
     CharacterApply["CharacterApply<br/><small>class · 135 dòng</small>"]
@@ -95,6 +95,9 @@ flowchart LR
     RoomState["RoomState<br/><small>enum · 4 dòng</small>"]
     RoomTag["RoomTag<br/><small>class · 44 dòng</small>"]
   end
+  subgraph pkg_effect["effect"]
+    StackingMobEffect["StackingMobEffect<br/><small>class · 128 dòng</small>"]
+  end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
     CombatEvent["CombatEvent<br/><small>class · 79 dòng</small>"]
@@ -106,6 +109,7 @@ flowchart LR
   end
   subgraph pkg_gametest["gametest"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
+    StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 72 dòng</small>"]
   end
   subgraph pkg_init["init"]
     ModAttributesRegistry["ModAttributesRegistry<br/><small>class · 66 dòng</small>"]
@@ -115,6 +119,7 @@ flowchart LR
     ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 53 dòng</small>"]
     ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 49 dòng</small>"]
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 49 dòng</small>"]
+    ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 31 dòng</small>"]
   end
   subgraph pkg_mixin["mixin"]
     ModAttributeMap["ModAttributeMap<br/><small>class · 76 dòng</small>"]
@@ -335,6 +340,8 @@ flowchart LR
   ModItemsRegistry --> RuneItem
   ModItemsRegistry --> Susu609Mod
   ModMob --> CombatDamage
+  ModMobEffectsRegistry --> StackingMobEffect
+  ModMobEffectsRegistry --> Susu609Mod
   ModMushroomBlock --> DungeonPots
   ModPlayer --> CombatDamage
   ModSlime --> DungeonPots
@@ -455,6 +462,9 @@ flowchart LR
   ServerboundCharacterPacket --> CharacterTrait
   ServerboundCharacterPacket --> StarterItem
   ServerboundCharacterPacket --> Susu609Mod
+  StackingEffectGameTests --> ModMobEffectsRegistry
+  StackingEffectGameTests --> StackingMobEffect
+  StackingMobEffect --> Susu609Mod
   Susu609Mod --> ModAttributesRegistry
   Susu609Mod --> ModBlockEntitiesRegistry
   Susu609Mod --> ModBlocksRegistry
@@ -462,6 +472,7 @@ flowchart LR
   Susu609Mod --> ModEntitiesRegistry
   Susu609Mod --> ModEntityRenderersRegistry
   Susu609Mod --> ModItemsRegistry
+  Susu609Mod --> ModMobEffectsRegistry
   TargetDummyEntity --> Susu609Mod
   TargetDummyModel --> Susu609Mod
   TargetDummyModel --> TargetDummyAnimation
@@ -484,7 +495,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `Susu609Mod` | class | 113 | ModAttributesRegistry, ModBlockEntitiesRegistry, ModBlocksRegistry, ModCreativeTabsRegistry, ModEntitiesRegistry, ModEntityRenderersRegistry, ModItemsRegistry | NetworkEvent, NetworkEvent.Context, TickEvent, TickEvent.Phase, TickEvent.ServerTickEvent |
+| `Susu609Mod` | class | 114 | ModAttributesRegistry, ModBlockEntitiesRegistry, ModBlocksRegistry, ModCreativeTabsRegistry, ModEntitiesRegistry, ModEntityRenderersRegistry, ModItemsRegistry, ModMobEffectsRegistry | NetworkEvent, NetworkEvent.Context, TickEvent, TickEvent.Phase, TickEvent.ServerTickEvent |
 
 ### character
 
@@ -602,6 +613,12 @@ flowchart LR
 | `RoomState` | enum | 4 | - | - |
 | `RoomTag` | class | 44 | DungeonLayout | - |
 
+### effect
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `StackingMobEffect` | class | 128 | Susu609Mod | LivingEvent, LivingEvent.LivingTickEvent, MobEffectEvent, MobEffectEvent.Applicable |
+
 ### event
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
@@ -619,6 +636,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
+| `StackingEffectGameTests` | class | 72 | ModMobEffectsRegistry, StackingMobEffect | - |
 
 ### init
 
@@ -631,6 +649,7 @@ flowchart LR
 | `ModEntitiesRegistry` | class | 53 | GateEntity, GraveKnight, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
 | `ModEntityRenderersRegistry` | class | 49 | GateModel, GateRenderer, GraveKnightRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
 | `ModItemsRegistry` | class | 49 | ModBlocksRegistry, RuneItem, Susu609Mod | BuildCreativeModeTabContentsEvent |
+| `ModMobEffectsRegistry` | class | 31 | StackingMobEffect, Susu609Mod | - |
 
 ### mixin
 
