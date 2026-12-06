@@ -3,14 +3,14 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 142 class/kiểu Java, 16433 dòng, 359 phụ thuộc nội bộ
+- 150 class/kiểu Java, 18515 dòng, 401 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
 ```mermaid
 flowchart LR
   subgraph pkg__g_c_["(gốc)"]
-    Susu609Mod(["Susu609Mod<br/><small>class · 119 dòng</small>"])
+    Susu609Mod(["Susu609Mod<br/><small>class · 121 dòng</small>"])
   end
   subgraph pkg_character["character"]
     CharacterApply["CharacterApply<br/><small>class · 135 dòng</small>"]
@@ -41,6 +41,7 @@ flowchart LR
   subgraph pkg_client_gui_screens["client.gui.screens"]
     CharacterScreen["CharacterScreen<br/><small>class · 973 dòng</small>"]
     ModTitleScreen["ModTitleScreen<br/><small>class · 491 dòng</small>"]
+    ShopSellScreen["ShopSellScreen<br/><small>class · 200 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
   end
@@ -73,6 +74,7 @@ flowchart LR
   subgraph pkg_client_renderer_entity["client.renderer.entity"]
     GateRenderer["GateRenderer<br/><small>class · 46 dòng</small>"]
     GraveKnightRenderer["GraveKnightRenderer<br/><small>class · 27 dòng</small>"]
+    MerchantRenderer["MerchantRenderer<br/><small>class · 41 dòng</small>"]
     PedestalRenderer["PedestalRenderer<br/><small>class · 42 dòng</small>"]
     PropRenderer["PropRenderer<br/><small>class · 40 dòng</small>"]
     SmallSpiderRenderer["SmallSpiderRenderer<br/><small>class · 31 dòng</small>"]
@@ -88,7 +90,7 @@ flowchart LR
   end
   subgraph pkg_dungeon["dungeon"]
     DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 54 dòng</small>"]
-    DungeonBuilder["DungeonBuilder<br/><small>class · 543 dòng</small>"]
+    DungeonBuilder["DungeonBuilder<br/><small>class · 551 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
     DungeonInspector["DungeonInspector<br/><small>class · 185 dòng</small>"]
@@ -97,6 +99,7 @@ flowchart LR
     DungeonPots["DungeonPots<br/><small>class · 271 dòng</small>"]
     DungeonSavedData["DungeonSavedData<br/><small>class · 80 dòng</small>"]
     DungeonService["DungeonService<br/><small>class · 47 dòng</small>"]
+    DungeonShop["DungeonShop<br/><small>class · 823 dòng</small>"]
     DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
     DungeonView["DungeonView<br/><small>record · 55 dòng</small>"]
     MobPool["MobPool<br/><small>enum · 87 dòng</small>"]
@@ -108,6 +111,7 @@ flowchart LR
     RoomPreset["RoomPreset<br/><small>enum · 40 dòng</small>"]
     RoomState["RoomState<br/><small>enum · 4 dòng</small>"]
     RoomTag["RoomTag<br/><small>class · 52 dòng</small>"]
+    ShopPrices["ShopPrices<br/><small>class · 232 dòng</small>"]
   end
   subgraph pkg_effect["effect"]
     StackingMobEffect["StackingMobEffect<br/><small>class · 251 dòng</small>"]
@@ -127,6 +131,7 @@ flowchart LR
     LootGameTests["LootGameTests<br/><small>class · 293 dòng</small>"]
     OnHitGameTests["OnHitGameTests<br/><small>class · 183 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
+    ShopGameTests["ShopGameTests<br/><small>class · 458 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
   end
   subgraph pkg_init["init"]
@@ -134,9 +139,10 @@ flowchart LR
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
-    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 73 dòng</small>"]
-    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 50 dòng</small>"]
+    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 86 dòng</small>"]
+    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 54 dòng</small>"]
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 49 dòng</small>"]
+    ModMenusRegistry["ModMenusRegistry<br/><small>class · 33 dòng</small>"]
     ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 66 dòng</small>"]
     ModParticlesRegistry["ModParticlesRegistry<br/><small>class · 50 dòng</small>"]
   end
@@ -192,12 +198,16 @@ flowchart LR
   end
   subgraph pkg_world_entity["world.entity"]
     GraveKnight["GraveKnight<br/><small>class · 197 dòng</small>"]
+    MerchantEntity["MerchantEntity<br/><small>class · 122 dòng</small>"]
     TargetDummyEntity["TargetDummyEntity<br/><small>class · 174 dòng</small>"]
   end
   subgraph pkg_world_entity_ai["world.entity.ai"]
     Charger["Charger<br/><small>interface · 15 dòng</small>"]
     DashGoal["DashGoal<br/><small>class · 168 dòng</small>"]
     DashSettings["DashSettings<br/><small>record · 15 dòng</small>"]
+  end
+  subgraph pkg_world_inventory["world.inventory"]
+    ShopSellMenu["ShopSellMenu<br/><small>class · 146 dòng</small>"]
   end
   subgraph pkg_world_item["world.item"]
     RuneItem["RuneItem<br/><small>class · 73 dòng</small>"]
@@ -273,6 +283,7 @@ flowchart LR
   DungeonAutoBuild --> Susu609Mod
   DungeonBuilder --> DungeonLayout
   DungeonBuilder --> DungeonParams
+  DungeonBuilder --> DungeonShop
   DungeonBuilder --> GateEntity
   DungeonBuilder --> MobPool
   DungeonBuilder --> ModBlocksRegistry
@@ -323,6 +334,19 @@ flowchart LR
   DungeonService --> DungeonSavedData
   DungeonService --> RoomState
   DungeonService --> WorldRandom
+  DungeonShop --> DungeonLayout
+  DungeonShop --> MerchantEntity
+  DungeonShop --> ModEntitiesRegistry
+  DungeonShop --> ModItemsRegistry
+  DungeonShop --> PlayerRunes
+  DungeonShop --> RoomPreset
+  DungeonShop --> RuneDefinition
+  DungeonShop --> RuneDescriber
+  DungeonShop --> RuneItem
+  DungeonShop --> RuneRegistry
+  DungeonShop --> ShopPrices
+  DungeonShop --> Susu609Mod
+  DungeonShop --> WorldRandom
   DungeonSync --> ClientboundDungeonSeedPacket
   DungeonSync --> ClientboundVisitedRoomsPacket
   DungeonSync --> DungeonSavedData
@@ -355,6 +379,8 @@ flowchart LR
   ItemSlotWidget --> CharacterTheme
   LootGameTests --> ModEntitiesRegistry
   LootGameTests --> RoomMob
+  MerchantEntity --> ShopSellMenu
+  MerchantRenderer --> MerchantEntity
   MiniMapOverlay --> DungeonClientState
   MiniMapOverlay --> DungeonLayout
   MiniMapOverlay --> Susu609Mod
@@ -381,6 +407,7 @@ flowchart LR
   ModEnderMan --> RoomTag
   ModEntitiesRegistry --> GateEntity
   ModEntitiesRegistry --> GraveKnight
+  ModEntitiesRegistry --> MerchantEntity
   ModEntitiesRegistry --> PedestalEntity
   ModEntitiesRegistry --> Susu609Mod
   ModEntitiesRegistry --> TargetDummyEntity
@@ -388,6 +415,7 @@ flowchart LR
   ModEntityRenderersRegistry --> GateModel
   ModEntityRenderersRegistry --> GateRenderer
   ModEntityRenderersRegistry --> GraveKnightRenderer
+  ModEntityRenderersRegistry --> MerchantRenderer
   ModEntityRenderersRegistry --> ModEntitiesRegistry
   ModEntityRenderersRegistry --> PedestalModel
   ModEntityRenderersRegistry --> PedestalRenderer
@@ -399,6 +427,8 @@ flowchart LR
   ModItemsRegistry --> RuneItem
   ModItemsRegistry --> Susu609Mod
   ModLevelRenderer --> DynamicLights
+  ModMenusRegistry --> ShopSellMenu
+  ModMenusRegistry --> Susu609Mod
   ModMob --> CombatDamage
   ModMobEffectsRegistry --> BurnVisuals
   ModMobEffectsRegistry --> ModParticlesRegistry
@@ -543,6 +573,27 @@ flowchart LR
   ServerboundCharacterPacket --> CharacterTrait
   ServerboundCharacterPacket --> StarterItem
   ServerboundCharacterPacket --> Susu609Mod
+  ShopGameTests --> DungeonLayout
+  ShopGameTests --> DungeonShop
+  ShopGameTests --> MerchantEntity
+  ShopGameTests --> ModEntitiesRegistry
+  ShopGameTests --> ModItemsRegistry
+  ShopGameTests --> PlayerRunes
+  ShopGameTests --> RoomPreset
+  ShopGameTests --> RoomTag
+  ShopGameTests --> RuneItem
+  ShopGameTests --> ShopPrices
+  ShopGameTests --> ShopSellMenu
+  ShopGameTests --> TorchBurn
+  ShopGameTests --> WorldRandom
+  ShopPrices --> ModItemsRegistry
+  ShopPrices --> TorchBurn
+  ShopSellMenu --> ModMenusRegistry
+  ShopSellMenu --> ShopPrices
+  ShopSellScreen --> ModMenusRegistry
+  ShopSellScreen --> ShopPrices
+  ShopSellScreen --> ShopSellMenu
+  ShopSellScreen --> Susu609Mod
   StackingEffectGameTests --> ModMobEffectsRegistry
   StackingEffectGameTests --> StackingMobEffect
   StackingMobEffect --> ClientboundEffectStacksPacket
@@ -555,6 +606,7 @@ flowchart LR
   Susu609Mod --> ModEntitiesRegistry
   Susu609Mod --> ModEntityRenderersRegistry
   Susu609Mod --> ModItemsRegistry
+  Susu609Mod --> ModMenusRegistry
   Susu609Mod --> ModMobEffectsRegistry
   Susu609Mod --> ModParticlesRegistry
   TargetDummyEntity --> Susu609Mod
@@ -580,7 +632,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `Susu609Mod` | class | 119 | DynamicLights, ModAttributesRegistry, ModBlockEntitiesRegistry, ModBlocksRegistry, ModCreativeTabsRegistry, ModEntitiesRegistry, ModEntityRenderersRegistry, ModItemsRegistry, ModMobEffectsRegistry, ModParticlesRegistry | NetworkEvent, NetworkEvent.Context, TickEvent, TickEvent.Phase, TickEvent.ServerTickEvent |
+| `Susu609Mod` | class | 121 | DynamicLights, ModAttributesRegistry, ModBlockEntitiesRegistry, ModBlocksRegistry, ModCreativeTabsRegistry, ModEntitiesRegistry, ModEntityRenderersRegistry, ModItemsRegistry, ModMenusRegistry, ModMobEffectsRegistry, ModParticlesRegistry | NetworkEvent, NetworkEvent.Context, TickEvent, TickEvent.Phase, TickEvent.ServerTickEvent |
 
 ### character
 
@@ -629,6 +681,7 @@ flowchart LR
 |---|---|---|---|---|
 | `CharacterScreen` | class | 973 | CharacterClass, CharacterCreation, CharacterPreview, CharacterTheme, CharacterTrait, ItemSlotWidget, ScreenUtil, StarterItem, TraitWidget | - |
 | `ModTitleScreen` | class | 491 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
+| `ShopSellScreen` | class | 200 | ModMenusRegistry, ShopPrices, ShopSellMenu, Susu609Mod | FMLClientSetupEvent |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
 
@@ -679,6 +732,7 @@ flowchart LR
 |---|---|---|---|---|
 | `GateRenderer` | class | 46 | GateEntity, GateModel | - |
 | `GraveKnightRenderer` | class | 27 | GraveKnight, GraveKnightModel | - |
+| `MerchantRenderer` | class | 41 | MerchantEntity | - |
 | `PedestalRenderer` | class | 42 | PedestalEntity, PedestalModel | - |
 | `PropRenderer` | class | 40 | PropEntity | - |
 | `SmallSpiderRenderer` | class | 31 | - | - |
@@ -700,7 +754,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `DungeonAutoBuild` | class | 54 | DungeonSavedData, DungeonService, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent, ServerStartedEvent |
-| `DungeonBuilder` | class | 543 | DungeonLayout, DungeonParams, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
+| `DungeonBuilder` | class | 551 | DungeonLayout, DungeonParams, DungeonShop, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
 | `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
 | `DungeonInspector` | class | 185 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
@@ -709,6 +763,7 @@ flowchart LR
 | `DungeonPots` | class | 271 | DungeonBuilder, ModAttributesRegistry, PropEntity, RoomTag, Susu609Mod | BlockEvent, BlockEvent.BreakEvent, ExplosionEvent, ExplosionEvent.Detonate, LivingDropsEvent, LivingExperienceDropEvent |
 | `DungeonSavedData` | class | 80 | RoomState | - |
 | `DungeonService` | class | 47 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomState, WorldRandom | - |
+| `DungeonShop` | class | 823 | DungeonLayout, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RuneDefinition, RuneDescriber, RuneItem, RuneRegistry, ShopPrices, Susu609Mod, WorldRandom | PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
 | `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
 | `DungeonView` | record | 55 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
 | `MobPool` | enum | 87 | DungeonLayout, RoomMob | - |
@@ -720,6 +775,7 @@ flowchart LR
 | `RoomPreset` | enum | 40 | - | - |
 | `RoomState` | enum | 4 | - | - |
 | `RoomTag` | class | 52 | DungeonLayout | - |
+| `ShopPrices` | class | 232 | ModItemsRegistry, TorchBurn | - |
 
 ### effect
 
@@ -748,6 +804,7 @@ flowchart LR
 | `LootGameTests` | class | 293 | ModEntitiesRegistry, RoomMob | - |
 | `OnHitGameTests` | class | 183 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
+| `ShopGameTests` | class | 458 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
 
 ### init
@@ -758,9 +815,10 @@ flowchart LR
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
-| `ModEntitiesRegistry` | class | 73 | GateEntity, GraveKnight, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
-| `ModEntityRenderersRegistry` | class | 50 | GateModel, GateRenderer, GraveKnightRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, SmallSpiderRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
+| `ModEntitiesRegistry` | class | 86 | GateEntity, GraveKnight, MerchantEntity, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
+| `ModEntityRenderersRegistry` | class | 54 | GateModel, GateRenderer, GraveKnightRenderer, MerchantRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, SmallSpiderRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
 | `ModItemsRegistry` | class | 49 | ModBlocksRegistry, RuneItem, Susu609Mod | BuildCreativeModeTabContentsEvent |
+| `ModMenusRegistry` | class | 33 | ShopSellMenu, Susu609Mod | - |
 | `ModMobEffectsRegistry` | class | 66 | BurnVisuals, ModParticlesRegistry, StackingMobEffect, Susu609Mod | - |
 | `ModParticlesRegistry` | class | 50 | Susu609Mod | - |
 
@@ -840,6 +898,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `GraveKnight` | class | 197 | Charger, DashGoal, DashSettings, RoomMob | BossEvent, BossEvent.BossBarColor, BossEvent.BossBarOverlay, ServerBossEvent |
+| `MerchantEntity` | class | 122 | ShopSellMenu | - |
 | `TargetDummyEntity` | class | 174 | Susu609Mod | LivingDamageEvent |
 
 ### world.entity.ai
@@ -849,6 +908,12 @@ flowchart LR
 | `Charger` | interface | 15 | - | - |
 | `DashGoal` | class | 168 | Charger, DashSettings | - |
 | `DashSettings` | record | 15 | - | SoundEvent |
+
+### world.inventory
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `ShopSellMenu` | class | 146 | ModMenusRegistry, ShopPrices | - |
 
 ### world.item
 
