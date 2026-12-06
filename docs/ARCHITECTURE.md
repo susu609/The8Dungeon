@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 123 class/kiểu Java, 13855 dòng, 310 phụ thuộc nội bộ
+- 125 class/kiểu Java, 14277 dòng, 316 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -89,7 +89,7 @@ flowchart LR
     RoomClear["RoomClear<br/><small>class · 35 dòng</small>"]
     RoomCombat["RoomCombat<br/><small>class · 93 dòng</small>"]
     RoomEntry["RoomEntry<br/><small>class · 37 dòng</small>"]
-    RoomMob["RoomMob<br/><small>enum · 80 dòng</small>"]
+    RoomMob["RoomMob<br/><small>enum · 157 dòng</small>"]
     RoomObstacles["RoomObstacles<br/><small>class · 390 dòng</small>"]
     RoomPreset["RoomPreset<br/><small>enum · 40 dòng</small>"]
     RoomState["RoomState<br/><small>enum · 4 dòng</small>"]
@@ -108,6 +108,7 @@ flowchart LR
     TorchPickupHandler["TorchPickupHandler<br/><small>class · 49 dòng</small>"]
   end
   subgraph pkg_gametest["gametest"]
+    LootGameTests["LootGameTests<br/><small>class · 293 dòng</small>"]
     OnHitGameTests["OnHitGameTests<br/><small>class · 183 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
@@ -123,6 +124,7 @@ flowchart LR
     ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 44 dòng</small>"]
   end
   subgraph pkg_mixin["mixin"]
+    MobAccessor["MobAccessor<br/><small>interface · 19 dòng</small>"]
     ModAttributeMap["ModAttributeMap<br/><small>class · 76 dòng</small>"]
     ModBlockBehaviour["ModBlockBehaviour<br/><small>class · 46 dòng</small>"]
     ModBlockItem["ModBlockItem<br/><small>class · 54 dòng</small>"]
@@ -166,7 +168,7 @@ flowchart LR
     CombatDamage["CombatDamage<br/><small>class · 79 dòng</small>"]
   end
   subgraph pkg_world_entity["world.entity"]
-    GraveKnight["GraveKnight<br/><small>class · 159 dòng</small>"]
+    GraveKnight["GraveKnight<br/><small>class · 192 dòng</small>"]
     TargetDummyEntity["TargetDummyEntity<br/><small>class · 174 dòng</small>"]
   end
   subgraph pkg_world_entity_ai["world.entity.ai"]
@@ -299,11 +301,14 @@ flowchart LR
   GraveKnight --> Charger
   GraveKnight --> DashGoal
   GraveKnight --> DashSettings
+  GraveKnight --> RoomMob
   GraveKnightModel --> GraveKnight
   GraveKnightRenderer --> GraveKnight
   GraveKnightRenderer --> GraveKnightModel
   ItemSlotWidget --> CharacterChoiceWidget
   ItemSlotWidget --> CharacterTheme
+  LootGameTests --> ModEntitiesRegistry
+  LootGameTests --> RoomMob
   MiniMapOverlay --> DungeonClientState
   MiniMapOverlay --> DungeonLayout
   MiniMapOverlay --> Susu609Mod
@@ -417,8 +422,11 @@ flowchart LR
   RoomEntry --> RoomCombat
   RoomEntry --> RoomState
   RoomEntry --> Susu609Mod
+  RoomMob --> GraveKnight
+  RoomMob --> MobAccessor
   RoomMob --> ModEntitiesRegistry
   RoomMob --> MonsterStats
+  RoomMob --> Susu609Mod
   RoomObstacles --> DungeonLayout
   RoomObstacles --> RoomPreset
   RoomObstacles --> WorldRandom
@@ -618,7 +626,7 @@ flowchart LR
 | `RoomClear` | class | 35 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
 | `RoomCombat` | class | 93 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
 | `RoomEntry` | class | 37 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
-| `RoomMob` | enum | 80 | ModEntitiesRegistry, MonsterStats | - |
+| `RoomMob` | enum | 157 | GraveKnight, MobAccessor, ModEntitiesRegistry, MonsterStats, Susu609Mod | - |
 | `RoomObstacles` | class | 390 | DungeonLayout, RoomPreset, WorldRandom | - |
 | `RoomPreset` | enum | 40 | - | - |
 | `RoomState` | enum | 4 | - | - |
@@ -646,6 +654,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `LootGameTests` | class | 293 | ModEntitiesRegistry, RoomMob | - |
 | `OnHitGameTests` | class | 183 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
@@ -667,6 +676,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `MobAccessor` | interface | 19 | - | - |
 | `ModAttributeMap` | class | 76 | DerivedStatHandler, ModAttributesRegistry, RuneEffects, Susu609Mod | - |
 | `ModBlockBehaviour` | class | 46 | ModBlocksRegistry, TorchBurn | - |
 | `ModBlockItem` | class | 54 | TorchBurn | - |
@@ -731,7 +741,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `GraveKnight` | class | 159 | Charger, DashGoal, DashSettings | BossEvent, BossEvent.BossBarColor, BossEvent.BossBarOverlay, ServerBossEvent |
+| `GraveKnight` | class | 192 | Charger, DashGoal, DashSettings, RoomMob | BossEvent, BossEvent.BossBarColor, BossEvent.BossBarOverlay, ServerBossEvent |
 | `TargetDummyEntity` | class | 174 | Susu609Mod | LivingDamageEvent |
 
 ### world.entity.ai
@@ -786,6 +796,8 @@ flowchart LR
 - `data/susu609/loot_tables/blocks/torch_off.json`
 - `data/susu609/loot_tables/blocks/wall_torch_dim.json`
 - `data/susu609/loot_tables/blocks/wall_torch_off.json`
+- `data/susu609/loot_tables/entities/dungeon/skeleton.json`
+- `data/susu609/loot_tables/entities/dungeon/zombie.json`
 - `data/susu609/loot_tables/gameplay/dungeon_pot.json`
 - `data/susu609/loot_tables/gameplay/pot/currency.json`
 - `data/susu609/loot_tables/gameplay/pot/material.json`
