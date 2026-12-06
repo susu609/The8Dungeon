@@ -1,15 +1,19 @@
 package net.susu609.the8dungeon.effect;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.network.ClientboundEffectStacksPacket;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,16 +71,53 @@ public class StackingMobEffect extends MobEffect {
                 getStacks(entity, effect) + amount);
     }
 
+    /**
+     * True while setStacks swaps the
+     * instance (its Remove is not a real
+     * removal).
+     */
+    private static boolean settingStacks;
+
     /** Sets the stack count; 0 or less removes the effect. */
     public static void setStacks(LivingEntity entity,
                                  StackingMobEffect effect, int stacks) {
         if (entity.level().isClientSide) return;
         stacks = Math.min(stacks, effect.maxStacks);
+        int before = getStacks(entity, effect);
         // remove first, so the Applicable check below sees no old
         // instance and the re-add is not merged again
-        entity.removeEffect(effect);
-        if (stacks > 0)
-            entity.addEffect(effect.instance(stacks));
+        settingStacks = true;
+        try {
+            entity.removeEffect(effect);
+            if (stacks > 0)
+                entity.addEffect(
+                        effect.instance(
+                                stacks));
+        } finally {
+            settingStacks = false;
+        }
+        int after = getStacks(entity, effect);
+        if (after != before)
+            sync(entity, effect, after);
+    }
+
+    /**
+     * Sends the stack count to every player
+     * tracking the entity (and the
+     * entity itself), so client visuals can
+     * scale with it. Vanilla does
+     * not sync effects of non-player entities.
+     */
+    private static void sync(
+            LivingEntity entity,
+            StackingMobEffect effect,
+            int stacks) {
+        Susu609Mod.PACKET_HANDLER.send(
+                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(
+                        () -> entity),
+                new ClientboundEffectStacksPacket(
+                        entity.getId(), effect,
+                        stacks));
     }
 
     private MobEffectInstance instance(int stacks) {
@@ -86,6 +127,65 @@ public class StackingMobEffect extends MobEffect {
     }
 
     // ---- events ----
+
+    /**
+     * Milk, /effect clear, etc.: tell
+     * clients the stacks are gone.
+     */
+    @SubscribeEvent
+    public static void onRemove(
+            MobEffectEvent.Remove e) {
+        LivingEntity entity = e.getEntity();
+        if (settingStacks ||
+                entity.level().isClientSide
+                ||
+                !(e.getEffect() instanceof StackingMobEffect effect))
+            return;
+        sync(entity, effect, 0);
+    }
+
+    /**
+     * First addEffect (no instance yet) does
+     * not go through setStacks.
+     */
+    @SubscribeEvent
+    public static void onAdded(
+            MobEffectEvent.Added e) {
+        LivingEntity entity = e.getEntity();
+        if (settingStacks ||
+                entity.level().isClientSide
+                || !(e.getEffectInstance()
+                .getEffect() instanceof StackingMobEffect effect))
+            return;
+        sync(entity, effect,
+                e.getEffectInstance()
+                        .getAmplifier() + 1);
+    }
+
+    /**
+     * A player starts seeing an entity: send
+     * its current stacks.
+     */
+    @SubscribeEvent
+    public static void onStartTracking(
+            PlayerEvent.StartTracking e) {
+        if (!(e.getTarget() instanceof LivingEntity living)
+                ||
+                !(e.getEntity() instanceof ServerPlayer player))
+            return;
+        for (MobEffectInstance inst :
+                living.getActiveEffects()) {
+            if (inst.getEffect() instanceof StackingMobEffect effect)
+                Susu609Mod.PACKET_HANDLER.send(
+                        PacketDistributor.PLAYER.with(
+                                () -> player),
+                        new ClientboundEffectStacksPacket(
+                                living.getId(),
+                                effect,
+                                inst.getAmplifier() +
+                                        1));
+        }
+    }
 
     /** Turns a second addEffect (potion, command, mob attack...) into a stack add. */
     @SubscribeEvent

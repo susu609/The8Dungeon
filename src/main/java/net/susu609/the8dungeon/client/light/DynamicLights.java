@@ -16,6 +16,9 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.client.effect.ClientEffectStacks;
+import net.susu609.the8dungeon.client.particle.BurnVisuals;
+import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
 
 /**
  * Client-only dynamic light for entities
@@ -254,10 +257,17 @@ public final class DynamicLights {
             return itemLight(item.getItem());
         }
         if (e instanceof LivingEntity living) {
-            return Math.max(itemLight(
+            int held = Math.max(itemLight(
                             living.getMainHandItem()),
                     itemLight(
                             living.getOffhandItem()));
+            // Burn glow: brightest source wins
+            int burn = BurnVisuals.lightLevel(
+                    ClientEffectStacks.get(
+                            living,
+                            ModMobEffectsRegistry
+                                    .BURN.get()));
+            return Math.max(held, burn);
         }
         return 0;
     }

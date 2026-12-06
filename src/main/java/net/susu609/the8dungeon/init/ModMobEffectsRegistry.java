@@ -1,5 +1,6 @@
 package net.susu609.the8dungeon.init;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -8,6 +9,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.client.particle.BurnVisuals;
 import net.susu609.the8dungeon.effect.StackingMobEffect;
 
 public class ModMobEffectsRegistry {
@@ -34,6 +36,25 @@ public class ModMobEffectsRegistry {
                 @Override
                 protected void onDecayTick(LivingEntity entity, int stacks) {
                     entity.hurt(entity.damageSources().onFire(), 0.4F * stacks);
+                    // visual only: Burn
+                    // Spark burst, spawned
+                    // on clients
+                    if (entity.level() instanceof ServerLevel server)
+                        server.sendParticles(
+                                ModParticlesRegistry.BURN_SPARK.get(),
+                                entity.getX(),
+                                entity.getY(
+                                        0.5),
+                                entity.getZ(),
+                                BurnVisuals.sparksPerHit(
+                                        stacks),
+                                entity.getBbWidth() *
+                                        0.3,
+                                entity.getBbHeight() *
+                                        0.25,
+                                entity.getBbWidth() *
+                                        0.3,
+                                0.12);
                 }
             });
 
