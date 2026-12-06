@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
@@ -117,19 +118,45 @@ public final class BurnEffectVisuals {
         int n = BurnVisuals.spawnCount(carry,
                 perSecond);
         RandomSource r = level.random;
-        double w = entity.getBbWidth();
+        double radius =
+                entity.getBbWidth() * 0.5;
+        double h = entity.getBbHeight();
+        Vec3 move = entity.getDeltaMovement();
+        boolean moving =
+                move.horizontalDistanceSqr() >
+                        0.0025;
         for (int i = 0; i < n; i++) {
-            level.addParticle(type,
-                    entity.getX() +
-                            (r.nextDouble() -
-                                    0.5) * w,
-                    entity.getY() +
-                            r.nextDouble() *
-                                    entity.getBbHeight(),
-                    entity.getZ() +
-                            (r.nextDouble() -
-                                    0.5) * w,
-                    0, 0, 0);
+            // on the body surface (edge of the
+            // hitbox cylinder), biased to the
+            // lower body: r^1.6 favours
+            // small values
+            double a =
+                    r.nextDouble() * Math.PI *
+                            2;
+            double d = radius * (0.75 +
+                    r.nextDouble() * 0.25);
+            double y = h * 0.85 *
+                    Math.pow(r.nextDouble(),
+                            1.6);
+            double x = entity.getX() +
+                    Math.cos(a) * d;
+            double z = entity.getZ() +
+                    Math.sin(a) * d;
+            double vx = 0;
+            double vz = 0;
+            if (moving && r.nextBoolean()) {
+                // short trail: spawn a bit
+                // behind
+                // and drift backwards
+                double back = r.nextDouble();
+                x -= move.x * (1 + back * 2);
+                z -= move.z * (1 + back * 2);
+                vx = -move.x * 0.15;
+                vz = -move.z * 0.15;
+            }
+            level.addParticle(type, x,
+                    entity.getY() + y, z, vx, 0,
+                    vz);
         }
         return BurnVisuals.carryAfter(carry,
                 perSecond);

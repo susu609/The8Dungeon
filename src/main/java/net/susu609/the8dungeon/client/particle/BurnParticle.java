@@ -22,6 +22,11 @@ public class BurnParticle
     private final Kind kind;
     private final SpriteSet sprites;
     private final float startSize;
+    /**
+     * EMBER only: random phase of the
+     * sideways wobble.
+     */
+    private float wobblePhase;
     protected BurnParticle(ClientLevel level,
                            double x, double y,
                            double z,
@@ -35,24 +40,30 @@ public class BurnParticle
         this.hasPhysics = false;
         switch (kind) {
             case EMBER -> {
-                // slow upward drift with a
-                // little sideways wobble
+                // hot gas rises: upward speed
+                // 0.035..0.075 block/tick,
+                // small
+                // sideways push (wobble is
+                // added
+                // in tick)
                 this.xd = vx +
                         (random.nextDouble() -
-                                0.5) * 0.02;
-                this.yd = vy + 0.03 +
+                                0.5) * 0.01;
+                this.yd = vy + 0.035 +
                         random.nextDouble() *
-                                0.03;
+                                0.04;
                 this.zd = vz +
                         (random.nextDouble() -
-                                0.5) * 0.02;
-                this.friction = 0.94F;
-                this.gravity = -0.01F;
+                                0.5) * 0.01;
+                this.friction = 0.96F;
+                this.gravity = 0F;
                 this.lifetime =
-                        18 + random.nextInt(14);
-                this.quadSize = 0.06F +
+                        12 + random.nextInt(13);
+                this.quadSize = 0.07F +
                         random.nextFloat() *
-                                0.04F;
+                                0.05F;
+                this.wobblePhase =
+                        random.nextFloat() * Mth.TWO_PI;
             }
             case SPARK -> {
                 // velocity comes from
@@ -98,6 +109,12 @@ public class BurnParticle
         if (removed) return;
         setSpriteFromAge(sprites);
         float t = (float) age / lifetime;
+        if (kind == Kind.EMBER) {
+            // light turbulence, not chaos
+            float w = wobblePhase + age * 0.6F;
+            xd += Mth.sin(w) * 0.004F;
+            zd += Mth.cos(w) * 0.004F;
+        }
         if (kind == Kind.ASH) {
             alpha = 0.55F * (1F - t);
             quadSize =

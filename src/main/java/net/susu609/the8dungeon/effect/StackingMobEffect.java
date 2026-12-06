@@ -43,6 +43,27 @@ public class StackingMobEffect extends MobEffect {
         this.decayTicks = Math.max(1, decayTicks);
     }
 
+    /**
+     * Vanilla swirl particles of this effect
+     * . Effects with their own
+     * visuals (Burn) turn them off; the HUD
+     * icon always stays.
+     */
+    private boolean vanillaParticles = true;
+
+    /**
+     * Hides vanilla potion particles for
+     * this effect only.
+     */
+    public StackingMobEffect hideVanillaParticles() {
+        this.vanillaParticles = false;
+        return this;
+    }
+
+    public boolean showsVanillaParticles() {
+        return vanillaParticles;
+    }
+
     public int maxStacks() {
         return maxStacks;
     }
@@ -122,8 +143,10 @@ public class StackingMobEffect extends MobEffect {
 
     private MobEffectInstance instance(int stacks) {
         // +1: the instance is replaced when 1 tick is left (see onLivingTick)
-        return new MobEffectInstance(this, decayTicks + 1,
-                stacks - 1, false, true, true);
+        return new MobEffectInstance(this, decayTicks +
+                1,
+                stacks - 1, false,
+                vanillaParticles, true);
     }
 
     // ---- events ----

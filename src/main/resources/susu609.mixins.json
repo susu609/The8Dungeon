@@ -18,6 +18,7 @@
     "ModSlime"
   ],
   "client": [
+    "ModEntityRenderer",
     "ModLevelRenderer"
   ],
   "injectors": {

@@ -56,7 +56,8 @@ public class ModMobEffectsRegistry {
                                         0.3,
                                 0.12);
                 }
-            });
+            }.hideVanillaParticles());
+            // own visuals: BurnEffectVisuals
 
     public static void register(IEventBus bus) {
         EFFECTS.register(bus);
