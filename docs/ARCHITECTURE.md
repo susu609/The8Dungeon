@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 135 class/kiểu Java, 15451 dòng, 338 phụ thuộc nội bộ
+- 136 class/kiểu Java, 15563 dòng, 339 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -62,8 +62,8 @@ flowchart LR
     TargetDummyModel["TargetDummyModel<br/><small>class · 90 dòng</small>"]
   end
   subgraph pkg_client_particle["client.particle"]
-    BurnEffectVisuals["BurnEffectVisuals<br/><small>class · 146 dòng</small>"]
-    BurnParticle["BurnParticle<br/><small>class · 149 dòng</small>"]
+    BurnEffectVisuals["BurnEffectVisuals<br/><small>class · 173 dòng</small>"]
+    BurnParticle["BurnParticle<br/><small>class · 166 dòng</small>"]
     BurnVisuals["BurnVisuals<br/><small>class · 105 dòng</small>"]
     ModParticleProviders["ModParticleProviders<br/><small>class · 38 dòng</small>"]
   end
@@ -109,7 +109,7 @@ flowchart LR
     RoomTag["RoomTag<br/><small>class · 44 dòng</small>"]
   end
   subgraph pkg_effect["effect"]
-    StackingMobEffect["StackingMobEffect<br/><small>class · 228 dòng</small>"]
+    StackingMobEffect["StackingMobEffect<br/><small>class · 251 dòng</small>"]
   end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
@@ -134,7 +134,7 @@ flowchart LR
     ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 53 dòng</small>"]
     ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 49 dòng</small>"]
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 49 dòng</small>"]
-    ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 65 dòng</small>"]
+    ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 66 dòng</small>"]
     ModParticlesRegistry["ModParticlesRegistry<br/><small>class · 50 dòng</small>"]
   end
   subgraph pkg_mixin["mixin"]
@@ -144,6 +144,7 @@ flowchart LR
     ModBlockItem["ModBlockItem<br/><small>class · 54 dòng</small>"]
     ModBushBlock["ModBushBlock<br/><small>class · 34 dòng</small>"]
     ModEnderMan["ModEnderMan<br/><small>class · 124 dòng</small>"]
+    ModEntityRenderer["ModEntityRenderer<br/><small>class · 44 dòng</small>"]
     ModItem["ModItem<br/><small>class · 66 dòng</small>"]
     ModLevelRenderer["ModLevelRenderer<br/><small>class · 49 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
@@ -366,6 +367,7 @@ flowchart LR
   ModEntitiesRegistry --> PedestalEntity
   ModEntitiesRegistry --> Susu609Mod
   ModEntitiesRegistry --> TargetDummyEntity
+  ModEntityRenderer --> DynamicLights
   ModEntityRenderersRegistry --> GateModel
   ModEntityRenderersRegistry --> GateRenderer
   ModEntityRenderersRegistry --> GraveKnightRenderer
@@ -634,8 +636,8 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `BurnEffectVisuals` | class | 146 | BurnVisuals, ClientEffectStacks, ModMobEffectsRegistry, ModParticlesRegistry, Susu609Mod | ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingOut, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
-| `BurnParticle` | class | 149 | - | - |
+| `BurnEffectVisuals` | class | 173 | BurnVisuals, ClientEffectStacks, ModMobEffectsRegistry, ModParticlesRegistry, Susu609Mod | ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingOut, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
+| `BurnParticle` | class | 166 | - | - |
 | `BurnVisuals` | class | 105 | - | - |
 | `ModParticleProviders` | class | 38 | BurnParticle, ModParticlesRegistry, Susu609Mod | RegisterParticleProvidersEvent |
 
@@ -696,7 +698,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `StackingMobEffect` | class | 228 | ClientboundEffectStacksPacket, Susu609Mod | LivingEvent, LivingEvent.LivingTickEvent, MobEffectEvent, MobEffectEvent.Added, MobEffectEvent.Applicable, MobEffectEvent.Remove, PlayerEvent, PlayerEvent.StartTracking |
+| `StackingMobEffect` | class | 251 | ClientboundEffectStacksPacket, Susu609Mod | LivingEvent, LivingEvent.LivingTickEvent, MobEffectEvent, MobEffectEvent.Added, MobEffectEvent.Applicable, MobEffectEvent.Remove, PlayerEvent, PlayerEvent.StartTracking |
 
 ### event
 
@@ -730,7 +732,7 @@ flowchart LR
 | `ModEntitiesRegistry` | class | 53 | GateEntity, GraveKnight, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
 | `ModEntityRenderersRegistry` | class | 49 | GateModel, GateRenderer, GraveKnightRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
 | `ModItemsRegistry` | class | 49 | ModBlocksRegistry, RuneItem, Susu609Mod | BuildCreativeModeTabContentsEvent |
-| `ModMobEffectsRegistry` | class | 65 | BurnVisuals, ModParticlesRegistry, StackingMobEffect, Susu609Mod | - |
+| `ModMobEffectsRegistry` | class | 66 | BurnVisuals, ModParticlesRegistry, StackingMobEffect, Susu609Mod | - |
 | `ModParticlesRegistry` | class | 50 | Susu609Mod | - |
 
 ### mixin
@@ -743,6 +745,7 @@ flowchart LR
 | `ModBlockItem` | class | 54 | TorchBurn | - |
 | `ModBushBlock` | class | 34 | DungeonPots | - |
 | `ModEnderMan` | class | 124 | RoomTag | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
+| `ModEntityRenderer` | class | 44 | DynamicLights | - |
 | `ModItem` | class | 66 | TorchBurn | - |
 | `ModLevelRenderer` | class | 49 | DynamicLights | - |
 | `ModMob` | class | 25 | CombatDamage | - |
@@ -859,7 +862,6 @@ flowchart LR
 - `assets/susu609/textures/gui/title/mod_title.png`
 - `assets/susu609/textures/map/minimap_icons.png`
 - `assets/susu609/textures/particle/burn_ash.png`
-- `assets/susu609/textures/particle/burn_ember.png`
 - `assets/susu609/textures/particle/burn_spark.png`
 - `data/susu609/loot_tables/blocks/torch_dim.json`
 - `data/susu609/loot_tables/blocks/torch_off.json`
