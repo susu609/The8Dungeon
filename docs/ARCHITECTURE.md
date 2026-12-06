@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 137 class/kiểu Java, 15763 dòng, 341 phụ thuộc nội bộ
+- 137 class/kiểu Java, 15764 dòng, 341 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -98,7 +98,7 @@ flowchart LR
     DungeonService["DungeonService<br/><small>class · 47 dòng</small>"]
     DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
     DungeonView["DungeonView<br/><small>record · 55 dòng</small>"]
-    MobPool["MobPool<br/><small>enum · 65 dòng</small>"]
+    MobPool["MobPool<br/><small>enum · 66 dòng</small>"]
     RoomClear["RoomClear<br/><small>class · 35 dòng</small>"]
     RoomCombat["RoomCombat<br/><small>class · 93 dòng</small>"]
     RoomEntry["RoomEntry<br/><small>class · 37 dòng</small>"]
@@ -687,7 +687,7 @@ flowchart LR
 | `DungeonService` | class | 47 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomState, WorldRandom | - |
 | `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
 | `DungeonView` | record | 55 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
-| `MobPool` | enum | 65 | DungeonLayout, RoomMob | - |
+| `MobPool` | enum | 66 | DungeonLayout, RoomMob | - |
 | `RoomClear` | class | 35 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
 | `RoomCombat` | class | 93 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
 | `RoomEntry` | class | 37 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
