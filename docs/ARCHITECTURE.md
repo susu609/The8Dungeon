@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 121 class/kiểu Java, 12564 dòng, 301 phụ thuộc nội bộ
+- 123 class/kiểu Java, 13156 dòng, 309 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -100,7 +100,7 @@ flowchart LR
   end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
-    CombatEvent["CombatEvent<br/><small>class · 79 dòng</small>"]
+    CombatEvent["CombatEvent<br/><small>class · 223 dòng</small>"]
     DerivedStatHandler["DerivedStatHandler<br/><small>class · 83 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 30 dòng</small>"]
@@ -108,6 +108,7 @@ flowchart LR
     TorchPickupHandler["TorchPickupHandler<br/><small>class · 49 dòng</small>"]
   end
   subgraph pkg_gametest["gametest"]
+    OnHitGameTests["OnHitGameTests<br/><small>class · 183 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
   end
@@ -124,9 +125,10 @@ flowchart LR
   subgraph pkg_mixin["mixin"]
     ModAttributeMap["ModAttributeMap<br/><small>class · 76 dòng</small>"]
     ModBlockBehaviour["ModBlockBehaviour<br/><small>class · 46 dòng</small>"]
-    ModBlockItem["ModBlockItem<br/><small>class · 32 dòng</small>"]
+    ModBlockItem["ModBlockItem<br/><small>class · 54 dòng</small>"]
     ModBushBlock["ModBushBlock<br/><small>class · 34 dòng</small>"]
     ModEnderMan["ModEnderMan<br/><small>class · 124 dòng</small>"]
+    ModItem["ModItem<br/><small>class · 66 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
     ModMushroomBlock["ModMushroomBlock<br/><small>class · 52 dòng</small>"]
     ModPlayer["ModPlayer<br/><small>class · 25 dòng</small>"]
@@ -184,7 +186,7 @@ flowchart LR
   subgraph pkg_world_torch["world.torch"]
     ModUnlitTorchBlock["ModUnlitTorchBlock<br/><small>class · 22 dòng</small>"]
     ModUnlitWallTorchBlock["ModUnlitWallTorchBlock<br/><small>class · 22 dòng</small>"]
-    TorchBurn["TorchBurn<br/><small>class · 132 dòng</small>"]
+    TorchBurn["TorchBurn<br/><small>class · 309 dòng</small>"]
   end
   AttackSlow --> DungeonClientState
   AttackSlow --> Susu609Mod
@@ -221,6 +223,9 @@ flowchart LR
   CombatEvent --> CombatDamage
   CombatEvent --> DungeonView
   CombatEvent --> EntityResources
+  CombatEvent --> ModMobEffectsRegistry
+  CombatEvent --> StackingMobEffect
+  CombatEvent --> TorchBurn
   DashGoal --> Charger
   DashGoal --> DashSettings
   DerivedStatHandler --> ModAttributesRegistry
@@ -336,6 +341,7 @@ flowchart LR
   ModEntityRenderersRegistry --> PedestalRenderer
   ModEntityRenderersRegistry --> TargetDummyModel
   ModEntityRenderersRegistry --> TargetDummyRenderer
+  ModItem --> TorchBurn
   ModItemsRegistry --> ModBlocksRegistry
   ModItemsRegistry --> RuneItem
   ModItemsRegistry --> Susu609Mod
@@ -358,6 +364,10 @@ flowchart LR
   OnEntityTeleport --> DungeonView
   OnEntityTeleport --> RoomTag
   OnEntityTeleport --> Susu609Mod
+  OnHitGameTests --> ModItemsRegistry
+  OnHitGameTests --> ModMobEffectsRegistry
+  OnHitGameTests --> StackingMobEffect
+  OnHitGameTests --> TorchBurn
   OnPlayerEventBreakSpeedEvent --> DungeonPots
   PedestalEntity --> ModItemsRegistry
   PedestalEntity --> PlayerRunes
@@ -624,7 +634,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `BowHandler` | class | 42 | ModAttributesRegistry, Susu609Mod | ArrowLooseEvent |
-| `CombatEvent` | class | 79 | CombatDamage, DungeonView, EntityResources | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingKnockBackEvent |
+| `CombatEvent` | class | 223 | CombatDamage, DungeonView, EntityResources, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingDamageEvent, LivingKnockBackEvent |
 | `DerivedStatHandler` | class | 83 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 30 | DungeonPots | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
@@ -635,6 +645,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `OnHitGameTests` | class | 183 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
 
@@ -657,9 +668,10 @@ flowchart LR
 |---|---|---|---|---|
 | `ModAttributeMap` | class | 76 | DerivedStatHandler, ModAttributesRegistry, RuneEffects, Susu609Mod | - |
 | `ModBlockBehaviour` | class | 46 | ModBlocksRegistry, TorchBurn | - |
-| `ModBlockItem` | class | 32 | TorchBurn | - |
+| `ModBlockItem` | class | 54 | TorchBurn | - |
 | `ModBushBlock` | class | 34 | DungeonPots | - |
 | `ModEnderMan` | class | 124 | RoomTag | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
+| `ModItem` | class | 66 | TorchBurn | - |
 | `ModMob` | class | 25 | CombatDamage | - |
 | `ModMushroomBlock` | class | 52 | DungeonPots | - |
 | `ModPlayer` | class | 25 | CombatDamage | - |
@@ -750,7 +762,7 @@ flowchart LR
 |---|---|---|---|---|
 | `ModUnlitTorchBlock` | class | 22 | - | - |
 | `ModUnlitWallTorchBlock` | class | 22 | - | - |
-| `TorchBurn` | class | 132 | ModBlocksRegistry, ModItemsRegistry | - |
+| `TorchBurn` | class | 309 | ModBlocksRegistry, ModItemsRegistry | - |
 
 ## Tài nguyên
 
