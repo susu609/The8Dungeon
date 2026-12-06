@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_8",
   "refmap": "susu609.refmap.json",
   "mixins": [
+    "MobAccessor",
     "ModAttributeMap",
     "ModBlockBehaviour",
     "ModBlockItem",

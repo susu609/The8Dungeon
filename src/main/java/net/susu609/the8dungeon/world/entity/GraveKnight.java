@@ -6,7 +6,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -14,9 +16,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.susu609.the8dungeon.dungeon.RoomMob;
 import net.susu609.the8dungeon.world.entity.ai.Charger;
 import net.susu609.the8dungeon.world.entity.ai.DashGoal;
 import net.susu609.the8dungeon.world.entity.ai.DashSettings;
@@ -45,12 +47,43 @@ public class GraveKnight extends Zombie implements Charger {
 
     public GraveKnight(EntityType<? extends Zombie> type, Level level) {
         super(type, level);
-        setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CHAINMAIL_HELMET));
-        setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.CHAINMAIL_CHESTPLATE));
-        setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.CHAINMAIL_LEGGINGS));
-        setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.CHAINMAIL_BOOTS));
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-        for (EquipmentSlot s : EquipmentSlot.values()) setDropChance(s, 0F);   // không rơi đồ
+        // No gear here: the constructor also
+        // runs when loading from NBT, which
+        // then restores the saved gear.
+    }
+
+    /**
+     * Chainmail + iron sword, badly worn.
+     * Called once at generation: by
+     * RoomMob.equip (rooms) or finalizeSpawn
+     * (summon / spawn egg).
+     */
+    public void equipGear() {
+        RoomMob.wear(this, EquipmentSlot.HEAD,
+                Items.CHAINMAIL_HELMET);
+        RoomMob.wear(this, EquipmentSlot.CHEST,
+                Items.CHAINMAIL_CHESTPLATE);
+        RoomMob.wear(this, EquipmentSlot.LEGS,
+                Items.CHAINMAIL_LEGGINGS);
+        RoomMob.wear(this, EquipmentSlot.FEET,
+                Items.CHAINMAIL_BOOTS);
+        RoomMob.wear(this,
+                EquipmentSlot.MAINHAND,
+                Items.IRON_SWORD);
+        for (EquipmentSlot s :
+                EquipmentSlot.values())
+            setGuaranteedDrop(s);
+    }
+
+    /**
+     * Zombie.finalizeSpawn may add random
+     * gear/pickup; replace it with ours.
+     */
+    @Override
+    protected void populateDefaultEquipmentSlots(
+            @NotNull RandomSource random,
+            @NotNull DifficultyInstance difficulty) {
+        equipGear();
     }
 
     public static AttributeSupplier.@NotNull Builder createAttributes() {

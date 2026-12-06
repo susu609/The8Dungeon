@@ -23,7 +23,7 @@ public enum MonsterStats {
     // (type = null): applied per mob via
     // applyTo().
     SKELETON_ARCHER(null, 3, 8, 5, 3, 5, 1, 4),
-    SKELETON_MELEE(null, 6, 5, 6, 2, 5, 1, 4),
+    SKELETON_MELEE(null, 5, 5, 6, 2, 5, 1, 4),
 
     GRAVE_KNIGHT(ModEntitiesRegistry.GRAVE_KNIGHT, 12, 4, 25, 3, 6, 2, 5),
 
