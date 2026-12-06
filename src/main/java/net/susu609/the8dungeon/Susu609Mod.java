@@ -73,6 +73,9 @@ public class Susu609Mod {
         net.susu609.the8dungeon.init.ModCreativeTabsRegistry.register(bus);
         net.susu609.the8dungeon.init.ModAttributesRegistry.register(bus);
         net.susu609.the8dungeon.init.ModMobEffectsRegistry.register(bus);
+        context.registerConfig(
+                net.minecraftforge.fml.config.ModConfig.Type.CLIENT,
+                net.susu609.the8dungeon.client.light.DynamicLights.SPEC);
         // End of user code block mod init
 
     }

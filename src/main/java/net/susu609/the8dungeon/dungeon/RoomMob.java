@@ -35,7 +35,8 @@ public enum RoomMob {
             MonsterStats.SKELETON_MELEE,
             "skeleton"),
     ENDERMAN(() -> EntityType.ENDERMAN),
-    GRAVE_KNIGHT(() -> ModEntitiesRegistry.GRAVE_KNIGHT.get());
+    GRAVE_KNIGHT(
+            ModEntitiesRegistry.GRAVE_KNIGHT::get);
 
     /**
      * Remaining durability of generated
