@@ -5,9 +5,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Clickable equipment tile using the actual vanilla item renderer.
+ * Equipment card built around a vanilla
+ * 18x18 inventory slot and the real item
+ * renderer.
  */
 public final class ItemSlotWidget extends CharacterChoiceWidget {
+    public static final int HEIGHT = 46;
     private ItemStack stack = ItemStack.EMPTY;
 
     public ItemSlotWidget(Font font, int x, int y, int width, int height, Runnable action) {
@@ -20,14 +23,34 @@ public final class ItemSlotWidget extends CharacterChoiceWidget {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        drawFrame(g, GOLD);
+        float hover = drawFrame(g);
         int x = getX(), y = getY(), w = getWidth(), center = x + w / 2;
-        g.fill(center - 10, y + 3, center + 10, y + 23, 0xFF1B1916);
-        g.renderItem(stack, center - 8, y + 5);
-        g.renderItemDecorations(font, stack, center - 8, y + 5);
-        g.drawString(font, selected ? "x" : active ? "+" : "!", x + 4, y+4,
-                selected ? GREEN : active ? MUTED : RED);
-        g.drawCenteredString(font, fit(label, w - 6), center, y + 25, textColor());
-        g.drawCenteredString(font, fit(price, w - 6), center, y + 36, priceColor());
+        int sx = center - 9, sy = y + 4;
+        CharacterTheme.recessed(g, sx, sy, 18,
+                18, CharacterTheme.SLOT);
+        g.renderItem(stack, sx + 1, sy + 1);
+        g.renderItemDecorations(font, stack,
+                sx + 1, sy + 1);
+        if (!active && !selected) {
+            // Muted item, like a locked
+            // slot; the tooltip explains why.
+            g.fill(sx + 1, sy + 1, sx + 17,
+                    sy + 17, 300,
+                    CharacterTheme.DISABLED_OVERLAY);
+        } else if (hover > 0.5f) {
+            g.fill(sx + 1, sy + 1, sx + 17,
+                    sy + 17, 300,
+                    CharacterTheme.SLOT_HOVER_OVERLAY);
+        }
+        int labelWidth =
+                font.width(fit(label, w - 6));
+        text(g, fit(label, w - 6),
+                center - labelWidth / 2, y + 25,
+                textColor());
+        int priceWidth =
+                font.width(fit(price, w - 6));
+        text(g, fit(price, w - 6),
+                center - priceWidth / 2, y + 35,
+                priceColor());
     }
 }
