@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 155 class/kiểu Java, 19570 dòng, 411 phụ thuộc nội bộ
+- 155 class/kiểu Java, 19644 dòng, 411 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -131,7 +131,7 @@ flowchart LR
     DoorCrossingGameTests["DoorCrossingGameTests<br/><small>class · 118 dòng</small>"]
     DungeonMobGameTests["DungeonMobGameTests<br/><small>class · 282 dòng</small>"]
     LootGameTests["LootGameTests<br/><small>class · 372 dòng</small>"]
-    OnHitGameTests["OnHitGameTests<br/><small>class · 183 dòng</small>"]
+    OnHitGameTests["OnHitGameTests<br/><small>class · 244 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
     ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
@@ -226,7 +226,7 @@ flowchart LR
   subgraph pkg_world_torch["world.torch"]
     ModUnlitTorchBlock["ModUnlitTorchBlock<br/><small>class · 22 dòng</small>"]
     ModUnlitWallTorchBlock["ModUnlitWallTorchBlock<br/><small>class · 22 dòng</small>"]
-    TorchBurn["TorchBurn<br/><small>class · 309 dòng</small>"]
+    TorchBurn["TorchBurn<br/><small>class · 322 dòng</small>"]
   end
   AttackSlow --> DungeonClientState
   AttackSlow --> Susu609Mod
@@ -819,7 +819,7 @@ flowchart LR
 | `DoorCrossingGameTests` | class | 118 | DungeonBuilder, DungeonLayout | - |
 | `DungeonMobGameTests` | class | 282 | CombatDamage, DungeonArcherGoal, ModAttributesRegistry, ModEntitiesRegistry, MonsterStats, RoomMob, RoomTag | - |
 | `LootGameTests` | class | 372 | ModEntitiesRegistry, RoomMob | - |
-| `OnHitGameTests` | class | 183 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
+| `OnHitGameTests` | class | 244 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
 | `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
@@ -956,7 +956,7 @@ flowchart LR
 |---|---|---|---|---|
 | `ModUnlitTorchBlock` | class | 22 | - | - |
 | `ModUnlitWallTorchBlock` | class | 22 | - | - |
-| `TorchBurn` | class | 309 | ModBlocksRegistry, ModItemsRegistry | - |
+| `TorchBurn` | class | 322 | ModBlocksRegistry, ModItemsRegistry | - |
 
 ## Tài nguyên
 
