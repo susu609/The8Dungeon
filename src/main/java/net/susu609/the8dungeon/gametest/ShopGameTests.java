@@ -314,46 +314,49 @@ public class ShopGameTests {
                 Items.DIRT, 64));            // refused
         inv.setItem(8, new ItemStack(
                 Items.BONE, 10));            // held
-        ShopSellMenu menu = new ShopSellMenu(1,
-                inv, m);
-        // Dirt and the held slot refused.
-        check(h, !menu.clickMenuButton(p, 4) &&
-                        !menu.clickMenuButton(p, 8),
-                "refused slot accepted");
-        // Second bone stack joins the group.
         inv.setItem(5, new ItemStack(
                 Items.BONE, 3));
-        menu.clickMenuButton(p, 2);
-        check(h, menu.quantity() == 1,
-                "qty " + menu.quantity());
-        menu.clickMenuButton(p,
-                ShopSellMenu.DEC);
-        check(h, menu.quantity() == 1,
-                "qty below 1");
-        menu.clickMenuButton(p,
-                ShopSellMenu.MAX);
-        ShopSellMenu.Group g =
-                menu.selectedGroup();
-        check(h, g != null && g.owned() == 7 &&
-                        menu.quantity() == g.maxLots(),
-                "max");
+        ShopSellMenu menu = new ShopSellMenu(1,
+                inv, m);
+        // Dirt refused by the box slot.
+        check(h, !menu.box().canPlaceItem(0,
+                        new ItemStack(Items.DIRT)) ||
+                        !menu.slots.get(0).mayPlace(
+                                new ItemStack(Items.DIRT)),
+                "dirt accepted");
+        menu.clickMenuButton(p, ShopSellMenu.ALL);
+        check(h, inv.getItem(4).getCount() == 64 &&
+                        inv.getItem(8).getCount() == 10 &&
+                        inv.getItem(1).isEmpty() &&
+                        inv.getItem(5).isEmpty(),
+                "ALL moved wrong items");
+        // 7 flesh -> 2 G, 7 bones (split 4+3)
+        // -> 3 G, 2 gunpowder -> 2 G.
         int want = menu.total();
-        int left =
-                7 - g.maxLots() * g.lotSize();
+        check(h, want == 7, "total " + want);
         menu.clickMenuButton(p, ShopSellMenu.SELL);
-        check(h, want > 0 &&
-                        DungeonShop.gold(inv) == want,
+        check(h, DungeonShop.gold(inv) == want,
                 "gold " + DungeonShop.gold(inv));
-        check(h, inv.countItem(Items.BONE) ==
-                        10 + left &&
-                        inv.getItem(1).getCount() ==
-                                7 &&
-                        inv.getItem(4).getCount() == 64,
-                "wrong items taken");
+        // Remainders stay in the box.
+        int flesh = 0, bone = 0;
+        for (int i = 0; i < ShopSellMenu.SIZE; i++) {
+            ItemStack s = menu.box().getItem(i);
+            if (s.is(Items.ROTTEN_FLESH))
+                flesh += s.getCount();
+            if (s.is(Items.BONE)) bone += s.getCount();
+        }
+        check(h, flesh == 1 && bone == 1,
+                "left " + flesh + "/" + bone);
         // Selling again cannot pay twice.
         menu.clickMenuButton(p, ShopSellMenu.SELL);
         check(h, DungeonShop.gold(inv) == want,
                 "sold twice");
+        // Closing gives the rest back.
+        menu.removed(p);
+        check(h, inv.countItem(Items.BONE) == 11 &&
+                        inv.countItem(
+                                Items.ROTTEN_FLESH) == 1,
+                "not returned");
         m.discard();
         p.discard();
         h.succeed();
