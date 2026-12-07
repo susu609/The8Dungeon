@@ -99,7 +99,7 @@ public final class TorchBurn {
     /**
      * Hits a torch survives as a weapon.
      */
-    public static final int MAX_DURABILITY = 32;
+    public static final int MAX_DURABILITY = 8;
     /**
      * NBT key: hits taken so far (0.
      * .MAX_DURABILITY-1). Missing = 0.
@@ -177,10 +177,22 @@ public final class TorchBurn {
                         ModItemsRegistry.TORCH_OFF.get());
     }
 
+    /**
+     * Wear clamped to 0..MAX_DURABILITY-1.
+     * Torches saved when the max was 32 may
+     * carry a larger value: they read as one
+     * hit left instead of breaking or showing
+     * a negative bar.
+     */
     public static int wearOf(ItemStack stack) {
         CompoundTag tag = stack.getTag();
         return tag == null ? 0 :
-                tag.getInt(TAG_WEAR);
+                clampWear(tag.getInt(TAG_WEAR));
+    }
+
+    private static int clampWear(int wear) {
+        return Math.max(0, Math.min(wear,
+                MAX_DURABILITY - 1));
     }
 
     /**
@@ -189,6 +201,7 @@ public final class TorchBurn {
      */
     public static void setWear(ItemStack stack,
                                int wear) {
+        wear = clampWear(wear);
         if (wear > 0) {
             stack.getOrCreateTag()
                     .putInt(TAG_WEAR, wear);

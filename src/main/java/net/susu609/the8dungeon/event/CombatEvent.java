@@ -39,7 +39,7 @@ public class CombatEvent {
      * valid on-hit.
      */
     private static final int TORCH_BURN_STACKS =
-            2;
+            1;
     private static final Map<Player, Swing>
             SWINGS = new WeakHashMap<>();
 

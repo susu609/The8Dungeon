@@ -89,14 +89,14 @@ public class OnHitGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void chargedLitTorchAddsTwoBurnAndWear(
+    public static void chargedLitTorchAddsOneBurnAndWear(
             GameTestHelper h) {
         Cow cow = cow(h);
         ServerPlayer p = player(h,
                 new ItemStack(Items.TORCH, 3));
         cooldown(p, true);
         p.attack(cow);
-        expect(h, 2, burn(cow),
+        expect(h, 1, burn(cow),
                 "burn after charged hit");
         expect(h, 1, TorchBurn.wearOf(
                 p.getMainHandItem()), "wear");
@@ -177,6 +177,67 @@ public class OnHitGameTests {
         if (stack.hasTag())
             h.fail("worn tag left on " +
                     "remaining torch");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void twoChargedSwingsAddTwoBurn(
+            GameTestHelper h) {
+        Cow cow = cow(h);
+        ServerPlayer p = player(h,
+                new ItemStack(Items.TORCH));
+        cooldown(p, true);
+        p.attack(cow);
+        cow.invulnerableTime = 0;
+        cooldown(p, true);
+        p.attack(cow);
+        expect(h, 2, burn(cow),
+                "burn after two swings");
+        expect(h, 2, TorchBurn.wearOf(
+                p.getMainHandItem()), "wear");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void offhandTorchNoBurn(
+            GameTestHelper h) {
+        Cow cow = cow(h);
+        ServerPlayer p = player(h,
+                ItemStack.EMPTY);
+        p.setItemInHand(
+                InteractionHand.OFF_HAND,
+                new ItemStack(Items.TORCH));
+        cooldown(p, true);
+        p.attack(cow);
+        expect(h, 0, burn(cow),
+                "burn from offhand torch");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void legacyWearIsClamped(
+            GameTestHelper h) {
+        ItemStack stack =
+                new ItemStack(Items.TORCH);
+        stack.getOrCreateTag().putInt(
+                TorchBurn.TAG_WEAR, 20); // max 32 era
+        expect(h, TorchBurn.MAX_DURABILITY - 1,
+                TorchBurn.wearOf(stack), "wear");
+        if (!TorchBurn.wearOnHit(stack))
+            h.fail("legacy torch did not break");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void torchBreaksAfterEightHits(
+            GameTestHelper h) {
+        ItemStack stack =
+                new ItemStack(Items.TORCH);
+        for (int i = 1; i < 8; i++)
+            if (TorchBurn.wearOnHit(stack))
+                h.fail("broke at hit " + i);
+        if (!TorchBurn.wearOnHit(stack))
+            h.fail("did not break at hit 8");
         h.succeed();
     }
 }
