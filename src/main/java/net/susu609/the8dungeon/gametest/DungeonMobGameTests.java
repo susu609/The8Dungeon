@@ -3,6 +3,7 @@ package net.susu609.the8dungeon.gametest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.susu609.the8dungeon.dungeon.DungeonArcherGoal;
 import net.susu609.the8dungeon.dungeon.RoomMob;
 import net.susu609.the8dungeon.dungeon.RoomTag;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
@@ -237,6 +239,43 @@ public class DungeonMobGameTests {
                 wall);
         h.assertBlockNotPresent(
                 Blocks.DECORATED_POT, pot);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void archerHasLimitedSavedArrows(
+            GameTestHelper h) {
+        for (int i = 0; i < 30; i++) {
+            Mob m = EntityType.SKELETON.create(
+                    h.getLevel());
+            RoomMob.SKELETON_ARCHER.equip(m);
+            int n = DungeonArcherGoal.arrows(m);
+            if (n < DungeonArcherGoal.MIN_ARROWS
+                    || n > DungeonArcherGoal
+                    .MAX_ARROWS)
+                h.fail("arrows " + n);
+            m.getOffhandItem().shrink(3);
+            Mob copy = EntityType.SKELETON
+                    .create(h.getLevel());
+            copy.load(m.saveWithoutId(
+                    new CompoundTag()));
+            if (DungeonArcherGoal.arrows(copy)
+                    != n - 3
+                    || !DungeonArcherGoal
+                    .isArcher(copy))
+                h.fail("not saved");
+        }
+        Mob melee = EntityType.SKELETON.create(
+                h.getLevel());
+        RoomMob.SKELETON_MELEE.equip(melee);
+        Mob vanilla = EntityType.SKELETON
+                .create(h.getLevel());
+        if (DungeonArcherGoal.isArcher(melee)
+                || DungeonArcherGoal
+                .isArcher(vanilla)
+                || DungeonArcherGoal
+                .arrows(melee) != 0)
+            h.fail("non-archer marked");
         h.succeed();
     }
 }

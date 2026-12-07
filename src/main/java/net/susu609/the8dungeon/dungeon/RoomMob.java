@@ -49,8 +49,12 @@ public enum RoomMob {
             () -> Items.BOW,
             MonsterStats.SKELETON_ARCHER,
             "skeleton"),
+    /**
+     * Unarmed on purpose (design since
+     * 180c090): fists only, no armor.
+     */
     SKELETON_MELEE(() -> EntityType.SKELETON,
-            () -> Items.STONE_SWORD,
+            null,
             MonsterStats.SKELETON_MELEE,
             "skeleton"),
     ENDERMAN(() -> EntityType.ENDERMAN),
@@ -176,9 +180,26 @@ public enum RoomMob {
      * addFreshEntity().
      * Skeletons pick their goal from the
      * held item: a bow means ranged,
-     * anything else means melee.
+     * anything else means melee. Archers
+     * also get limited off-hand arrows (see
+     * DungeonArcherGoal). Room mobs never go
+     * through finalizeSpawn, so vanilla
+     * populateDefaultEquipmentSlots (random
+     * bow, armor) never runs.
      */
     public void equip(Mob mob) {
+        // The variant alone decides the gear:
+        // wipe whatever the entity already
+        // carries before giving the designed
+        // items (must run before arm(), or the
+        // archer's arrows are wiped too).
+        for (EquipmentSlot s :
+                EquipmentSlot.values())
+            mob.setItemSlot(s, ItemStack.EMPTY);
+        // Before the bow: the bow's setItemSlot
+        // then picks the dungeon archer goals.
+        if (this == SKELETON_ARCHER)
+            DungeonArcherGoal.arm(mob);
         if (mainHand != null)
             wear(mob, EquipmentSlot.MAINHAND,
                     mainHand.get());

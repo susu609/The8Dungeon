@@ -128,11 +128,16 @@ public class LootGameTests {
         ItemStack bow = m.getMainHandItem()
                 .copy();
         assertWorn(h, bow);
+        int arrows = m.getOffhandItem()
+                .getCount();
         m.kill();   // environmental death
         List<ItemStack> d = drops(h);
         assertOne(h, d, bow);
-        if (count(d, Items.ARROW) > 0)
-            h.fail("arrows dropped");
+        // owned ammo drops as-is
+        if (count(d, Items.ARROW) != arrows)
+            h.fail("arrows dropped: " +
+                    count(d, Items.ARROW) +
+                    " of " + arrows);
         h.succeed();
     }
 
@@ -287,6 +292,80 @@ public class LootGameTests {
         if (m.getMainHandItem().getDamageValue()
                 != 0)
             h.fail("vanilla gear worn");
+        h.succeed();
+    }
+
+    /**
+     * Regression: melee came back with a
+     * stone sword.
+     */
+    @GameTest(template = "empty")
+    public static void skeletonGearFollowsVariant(
+            GameTestHelper h) {
+        Mob melee = room(h, EntityType.SKELETON,
+                RoomMob.SKELETON_MELEE);
+        Mob archer =
+                room(h, EntityType.SKELETON,
+                        RoomMob.SKELETON_ARCHER);
+        for (EquipmentSlot s :
+                EquipmentSlot.values()) {
+            if (!melee.getItemBySlot(s)
+                    .isEmpty())
+                h.fail("melee has " + s + " " +
+                        melee.getItemBySlot(s));
+            ItemStack a =
+                    archer.getItemBySlot(s);
+            boolean ok = switch (s) {
+                case MAINHAND ->
+                        a.is(Items.BOW);
+                // limited ammo,
+                // DungeonArcherGoal
+                case OFFHAND ->
+                        a.is(Items.ARROW);
+                default -> a.isEmpty();
+            };
+            if (!ok)
+                h.fail("archer has " + s + " " +
+                        a);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Old gear on the entity is replaced,
+     * not kept.
+     */
+    @GameTest(template = "empty")
+    public static void equipReplacesExistingGear(
+            GameTestHelper h) {
+        Mob m = EntityType.SKELETON.create(
+                h.getLevel());
+        m.setItemSlot(EquipmentSlot.MAINHAND,
+                new ItemStack(
+                        Items.STONE_SWORD));
+        m.setItemSlot(EquipmentSlot.HEAD,
+                new ItemStack(
+                        Items.IRON_HELMET));
+        RoomMob.SKELETON_MELEE.equip(m);
+        for (EquipmentSlot s :
+                EquipmentSlot.values())
+            if (!m.getItemBySlot(s).isEmpty())
+                h.fail("kept " + s);
+        h.succeed();
+    }
+
+    /**
+     * Unarmed melee drops bones only.
+     */
+    @GameTest(template = "empty")
+    public static void meleeSkeletonDropsNoSword(
+            GameTestHelper h) {
+        Mob m = room(h, EntityType.SKELETON,
+                RoomMob.SKELETON_MELEE);
+        m.kill();
+        for (ItemStack s : drops(h))
+            if (!s.is(Items.BONE))
+                h.fail("unexpected drop " + s);
         h.succeed();
     }
 }

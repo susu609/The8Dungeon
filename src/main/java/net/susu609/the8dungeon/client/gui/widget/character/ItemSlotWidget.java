@@ -5,16 +5,21 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Equipment card built around a vanilla
- * 18x18 inventory slot and the real item
- * renderer.
+ * A bare vanilla 18x18 inventory slot.
+ * Name, price and hints live in the
+ * tooltip, like a real container slot.
  */
 public final class ItemSlotWidget extends CharacterChoiceWidget {
-    public static final int HEIGHT = 46;
+    /**
+     * Vanilla slot pitch (inventory.png).
+     */
+    public static final int SIZE = 18;
     private ItemStack stack = ItemStack.EMPTY;
 
-    public ItemSlotWidget(Font font, int x, int y, int width, int height, Runnable action) {
-        super(font, x, y, width, height, action);
+    public ItemSlotWidget(Font font, int x,
+                          int y,
+                          Runnable action) {
+        super(font, x, y, SIZE, SIZE, action);
     }
 
     public void setStack(ItemStack stack) {
@@ -23,34 +28,29 @@ public final class ItemSlotWidget extends CharacterChoiceWidget {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        float hover = drawFrame(g);
-        int x = getX(), y = getY(), w = getWidth(), center = x + w / 2;
-        int sx = center - 9, sy = y + 4;
-        CharacterTheme.recessed(g, sx, sy, 18,
-                18, CharacterTheme.SLOT);
-        g.renderItem(stack, sx + 1, sy + 1);
+        int x = getX(), y = getY();
+        CharacterTheme.recessed(g, x, y, SIZE,
+                SIZE, CharacterTheme.SLOT);
+        g.renderItem(stack, x + 1, y + 1);
         g.renderItemDecorations(font, stack,
-                sx + 1, sy + 1);
+                x + 1, y + 1);
+        // Overlays sit above the item (z 300),
+        // as in AbstractContainerScreen.
         if (!active && !selected) {
-            // Muted item, like a locked
-            // slot; the tooltip explains why.
-            g.fill(sx + 1, sy + 1, sx + 17,
-                    sy + 17, 300,
+            g.fill(x + 1, y + 1, x + 17,
+                    y + 17, 300,
                     CharacterTheme.DISABLED_OVERLAY);
-        } else if (hover > 0.5f) {
-            g.fill(sx + 1, sy + 1, sx + 17,
-                    sy + 17, 300,
+        } else if (isHoveredOrFocused()) {
+            g.fill(x + 1, y + 1, x + 17,
+                    y + 17, 300,
                     CharacterTheme.SLOT_HOVER_OVERLAY);
         }
-        int labelWidth =
-                font.width(fit(label, w - 6));
-        text(g, fit(label, w - 6),
-                center - labelWidth / 2, y + 25,
-                textColor());
-        int priceWidth =
-                font.width(fit(price, w - 6));
-        text(g, fit(price, w - 6),
-                center - priceWidth / 2, y + 35,
-                priceColor());
+        if (selected) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 300);
+            CharacterTheme.check(g, x + 10,
+                    y + 1);
+            g.pose().popPose();
+        }
     }
 }

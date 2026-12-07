@@ -16,7 +16,6 @@ public abstract class CharacterChoiceWidget extends AbstractButton {
     protected String price = "";
     protected String label = "";
     private float hoverBlend;
-    private long lastFrame;
 
     protected CharacterChoiceWidget(Font font, int x, int y, int width, int height,
                                     Runnable action) {
@@ -46,19 +45,19 @@ public abstract class CharacterChoiceWidget extends AbstractButton {
 
     /**
      * Vanilla-style card. Hover brightens
-     * the face, selection adds a framed
-     * border and a
+     * the face and adds a white outline,
+     * selection adds a framed border and a
      * check mark, disabled cards are
-     * flattened. Returns the eased hover
-     * amount (0..1).
+     * flattened. Returns 1 when hovered.
      */
     protected float drawFrame(GuiGraphics g) {
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-        long now = System.nanoTime();
-        float elapsed = lastFrame == 0 ? 0 : Math.min(0.1f, (now - lastFrame) / 1_000_000_000f);
-        lastFrame = now;
-        float target = active && isHoveredOrFocused() ? 1 : 0;
-        hoverBlend += (target - hoverBlend) * Math.min(1f, elapsed * 15f);
+        // Vanilla widgets switch state
+        // instantly:
+        // no eased hover.
+        hoverBlend =
+                active && isHoveredOrFocused() ?
+                        1 : 0;
         if (!active && !selected) {
             g.fill(x, y, x + w, y + h,
                     0xFFB0B0B0);
@@ -76,13 +75,10 @@ public abstract class CharacterChoiceWidget extends AbstractButton {
                     h);
             CharacterTheme.check(g, x + w - 10,
                     y + 3);
-        } else if (hoverBlend > 0.05f) {
+        } else if (hoverBlend > 0) {
             CharacterTheme.outline(g, x, y, w,
                     h,
-                    CharacterTheme.mix(
-                            CharacterTheme.SHADOW,
-                            CharacterTheme.HOVER,
-                            hoverBlend));
+                    CharacterTheme.HIGHLIGHT);
         }
         // Keyboard focus keeps the vanilla
         // white focus outline.

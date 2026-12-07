@@ -74,6 +74,138 @@ public class RuneTextureProvider
                 });
     }
 
+    /**
+     * Trial: only this Rune uses the two-layer
+     * model. Remove the check to roll it out.
+     */
+    static final String TWO_LAYER_TRIAL =
+            "might";
+
+    /**
+     * forge:composite with two children that
+     * share the item centre (z = 8):
+     * - "core": forge:item_layers, extruded
+     * like item/generated (z 7.5..8.5).
+     * - "halo": one flat quad pair at z = 8,
+     * translucent, full-bright, unshaded.
+     * Must not have parent item/generated:
+     * ModelBakery would then run
+     * ItemModelGenerator and ignore the loader,
+     * so the item/generated display transforms
+     * are copied here instead.
+     */
+    private static JsonObject twoLayerModel(
+            String haloTex, String coreTex) {
+        JsonObject m = new JsonObject();
+        m.addProperty("loader",
+                "forge:composite");
+        m.addProperty("gui_light", "front");
+        JsonObject tex = new JsonObject();
+        tex.addProperty("particle", coreTex);
+        m.add("textures", tex);
+
+        JsonObject core = new JsonObject();
+        core.addProperty("loader",
+                "forge:item_layers");
+        JsonObject coreT = new JsonObject();
+        coreT.addProperty("layer0", coreTex);
+        core.add("textures", coreT);
+
+        JsonObject haloM = new JsonObject();
+        haloM.addProperty("render_type",
+                "minecraft:translucent");
+        JsonObject haloT = new JsonObject();
+        haloT.addProperty("halo", haloTex);
+        haloT.addProperty("particle", haloTex);
+        haloM.add("textures", haloT);
+        JsonObject el = new JsonObject();
+        el.add("from", vec(0, 0, 8));
+        el.add("to", vec(16, 16, 8));
+        el.addProperty("shade", false);
+        JsonObject light = new JsonObject();
+        light.addProperty("block_light", 15);
+        light.addProperty("sky_light", 15);
+        el.add("forge_data", light);
+        JsonObject faces = new JsonObject();
+        faces.add("south", face(0, 16));
+        faces.add("north", face(16, 0));
+        el.add("faces", faces);
+        JsonArray els = new JsonArray();
+        els.add(el);
+        haloM.add("elements", els);
+
+        JsonObject children = new JsonObject();
+        children.add("halo", haloM);
+        children.add("core", core);
+        m.add("children", children);
+        JsonArray order = new JsonArray();
+        order.add("core");
+        order.add("halo");
+        m.add("item_render_order", order);
+        m.add("display", generatedDisplay());
+        return m;
+    }
+
+    private static JsonObject face(int u0,
+                                   int u1) {
+        JsonObject f = new JsonObject();
+        JsonArray uv = new JsonArray();
+        uv.add(u0);
+        uv.add(0);
+        uv.add(u1);
+        uv.add(16);
+        f.add("uv", uv);
+        f.addProperty("texture", "#halo");
+        return f;
+    }
+
+    private static JsonArray vec(double x,
+                                 double y,
+                                 double z) {
+        JsonArray a = new JsonArray();
+        a.add(x);
+        a.add(y);
+        a.add(z);
+        return a;
+    }
+
+    private static JsonObject transform(
+            double[] r, double[] t, double s) {
+        JsonObject o = new JsonObject();
+        o.add("rotation",
+                vec(r[0], r[1], r[2]));
+        o.add("translation",
+                vec(t[0], t[1], t[2]));
+        o.add("scale", vec(s, s, s));
+        return o;
+    }
+
+    /**
+     * Same values as minecraft:item/generated.
+     */
+    private static JsonObject generatedDisplay() {
+        double[] zero = {0, 0, 0};
+        JsonObject d = new JsonObject();
+        d.add("ground", transform(zero,
+                new double[]{0, 2, 0}, 0.5));
+        d.add("head", transform(
+                new double[]{0, 180, 0},
+                new double[]{0, 13, 7}, 1));
+        d.add("thirdperson_righthand",
+                transform(zero,
+                        new double[]{0, 3, 1},
+                        0.55));
+        d.add("firstperson_righthand",
+                transform(new double[]{0, -90,
+                                25},
+                        new double[]{1.13, 3.2,
+                                1.13}, 0.68));
+        d.add("fixed", transform(
+                new double[]{0, 180, 0}, zero,
+                1));
+        return d;
+    }
+
     private void generate(CachedOutput cache)
             throws IOException {
         Path assets = output.getOutputFolder(
@@ -128,19 +260,27 @@ public class RuneTextureProvider
 
             String halo = d.effect().halo.name()
                     .toLowerCase(Locale.ROOT);
-            JsonObject model = new JsonObject(),
-                    tex = new JsonObject();
-            model.addProperty("parent",
-                    "item/generated");
-            tex.addProperty("layer0",
-                    Susu609Mod.MODID +
-                            ":item/rune/halo/" +
-                            halo);
-            tex.addProperty("layer1",
-                    Susu609Mod.MODID +
-                            ":item/rune/" + id +
-                            "_core");
-            model.add("textures", tex);
+            String haloTex = Susu609Mod.MODID +
+                    ":item/rune/halo/" + halo;
+            String coreTex = Susu609Mod.MODID +
+                    ":item/rune/" + id +
+                    "_core";
+            JsonObject model;
+            if (id.equals(TWO_LAYER_TRIAL)) {
+                model = twoLayerModel(haloTex,
+                        coreTex);
+            } else {
+                JsonObject tex =
+                        new JsonObject();
+                model = new JsonObject();
+                model.addProperty("parent",
+                        "item/generated");
+                tex.addProperty("layer0",
+                        haloTex);
+                tex.addProperty("layer1",
+                        coreTex);
+                model.add("textures", tex);
+            }
             json(cache, assets.resolve(
                     "models/item/rune/" + id +
                             ".json"), model);

@@ -78,7 +78,7 @@ public class CharacterScreen extends Screen {
         choicesX = panelX + PAD + 1;
         choicesWidth = Math.max(1,
                 panelWidth - 2 * PAD - 2);
-        bottom = height - 40;
+        bottom = height - 32;
         innerBottom = bottom - PAD;
         // Tabs sit on the panel's top edge;
         // the active one merges into the panel.
@@ -188,17 +188,20 @@ public class CharacterScreen extends Screen {
         columns = switch (tab) {
             case CLASS -> choicesWidth >= 330 ?
                     2 : 1;
+            // Bare slots on the vanilla 18px
+            // grid, max 9 like a hotbar row.
             case EQUIPMENT -> Math.max(1,
-                    Math.min(8,
-                            choicesWidth / 48));
+                    Math.min(9, choicesWidth
+                            /
+                            ItemSlotWidget.SIZE));
             case TRAITS -> choicesWidth >= 260 ? 2 : 1;
         };
         rowHeight = switch (tab) {
             case CLASS -> 22;
             case EQUIPMENT ->
-                    ItemSlotWidget.HEIGHT + 3;
+                    ItemSlotWidget.SIZE;
             case TRAITS -> TraitWidget.HEIGHT +
-                    3;
+                    2;
         };
         rowsTop = PANEL_TOP + PAD + 2 +
                 (tab == Tab.TRAITS ? 12 : 0);
@@ -245,7 +248,9 @@ public class CharacterScreen extends Screen {
         visibleRows = Math.min(visibleRows, Math.max(1, rows));
         maxScroll = Math.max(0, rows - visibleRows);
         firstRow = Math.max(0, Math.min(firstRow, maxScroll));
-        int cellWidth = choicesWidth / columns;
+        int cellWidth = tab == Tab.EQUIPMENT ?
+                ItemSlotWidget.SIZE :
+                choicesWidth / columns;
         for (int i = 0; i < visibleRows * columns; i++) {
             final int index = i;
             int x = choicesX + (i % columns) * cellWidth;
@@ -265,15 +270,13 @@ public class CharacterScreen extends Screen {
                         addRenderableWidget(
                                 new ItemSlotWidget(
                                         font, x,
-                                        y, w,
-                                        ItemSlotWidget.HEIGHT,
+                                        y,
                                         () -> choose(index)));
                 case TRAITS ->
                         addRenderableWidget(
                                 new TraitWidget(
                                         font, x,
                                         y, w,
-                                        TraitWidget.HEIGHT,
                                         () -> choose(index)));
             };
             slots.add(new Slot(button, i));
@@ -403,7 +406,7 @@ public class CharacterScreen extends Screen {
             } else if (button instanceof TraitWidget traitWidget) {
                 traitWidget.setChoice(traitName(c.trait()), points(c), selected, button.active,
                         reason(c));
-                traitWidget.setTrait(traitDescription(c.trait()), reason(c),
+                traitWidget.setPositive(
                         c.trait().isPositive());
             } else {
                 // Selection is drawn as a
@@ -760,34 +763,9 @@ public class CharacterScreen extends Screen {
                     CharacterTheme.TEXT_MUTED
                     , false);
         }
-        if (tab == Tab.CLASS &&
-                maxScroll == 0) {
-            int y = rowsTop +
-                    visibleRows * rowHeight + 3;
-            CharacterTheme.separator(g,
-                    choicesX, y, choicesWidth);
-            y += 6;
-            Component description = Component.translatable(
-                    "class.susu609." + creation.getSelectedClass().id + ".desc");
-            for (FormattedCharSequence line : font.split(
-                    description,
-                    Math.max(1, choicesWidth -
-                            4))) {
-                if (y + 9 > innerBottom) break;
-                g.drawString(font, line,
-                        choicesX + 2, y,
-                        CharacterTheme.TEXT_MUTED, false);
-                y += 10;
-            }
-        }
-        Component status = resetArmed ? tr("reset_warning") :
-                creation.isValid() ? tr("ready") : validationMessage();
-        g.drawCenteredString(font, fit(status.getString(), width - 16),
-                width / 2, height - 36,
-                resetArmed ?
-                        CharacterTheme.GOLD :
-                        creation.isValid() ?
-                                CharacterTheme.GREEN : CharacterTheme.RED);
+        // Class description, validation and
+        // reset warning are tooltips now
+        // (renderHover), not screen text.
         super.render(g, mouseX, mouseY, partialTick);
         renderChoiceDecorations(g);
         renderHover(g, mouseX, mouseY);
@@ -848,6 +826,15 @@ public class CharacterScreen extends Screen {
             if (!over(mx, my, h.x(), h.y(), h.w(), h.h())) continue;
             if (!h.item().isEmpty()) g.renderTooltip(font, h.item(), mx, my);
             else tooltip(g, List.of(h.text()), mx, my);
+            return;
+        }
+        if (resetArmed &&
+                over(mx, my, reset.getX(),
+                        reset.getY(),
+                        reset.getWidth(),
+                        reset.getHeight())) {
+            tooltip(g, List.of(tr(
+                    "reset_warning")), mx, my);
             return;
         }
         if (!start.active &&

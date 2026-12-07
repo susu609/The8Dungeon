@@ -14,14 +14,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.susu609.the8dungeon.dungeon.DungeonLayout;
-import net.susu609.the8dungeon.dungeon.DungeonShop;
+import net.susu609.the8dungeon.dungeon.*;
 import net.susu609.the8dungeon.dungeon.DungeonShop.BuyResult;
 import net.susu609.the8dungeon.dungeon.DungeonShop.Kind;
 import net.susu609.the8dungeon.dungeon.DungeonShop.Offer;
-import net.susu609.the8dungeon.dungeon.RoomPreset;
-import net.susu609.the8dungeon.dungeon.RoomTag;
-import net.susu609.the8dungeon.dungeon.ShopPrices;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.susu609.the8dungeon.rune.PlayerRunes;
@@ -320,20 +316,43 @@ public class ShopGameTests {
                 Items.BONE, 10));            // held
         ShopSellMenu menu = new ShopSellMenu(1,
                 inv, m);
-        for (int s : new int[]{1, 2, 3, 4, 8})
-            menu.clickMenuButton(p, s);
-        check(h, menu.total() == 6,
-                "total " + menu.total());
+        // Dirt and the held slot refused.
+        check(h, !menu.clickMenuButton(p, 4) &&
+                        !menu.clickMenuButton(p, 8),
+                "refused slot accepted");
+        // Second bone stack joins the group.
+        inv.setItem(5, new ItemStack(
+                Items.BONE, 3));
+        menu.clickMenuButton(p, 2);
+        check(h, menu.quantity() == 1,
+                "qty " + menu.quantity());
+        menu.clickMenuButton(p,
+                ShopSellMenu.DEC);
+        check(h, menu.quantity() == 1,
+                "qty below 1");
+        menu.clickMenuButton(p,
+                ShopSellMenu.MAX);
+        ShopSellMenu.Group g =
+                menu.selectedGroup();
+        check(h, g != null && g.owned() == 7 &&
+                        menu.quantity() == g.maxLots(),
+                "max");
+        int want = menu.total();
+        int left =
+                7 - g.maxLots() * g.lotSize();
         menu.clickMenuButton(p, ShopSellMenu.SELL);
-        check(h, DungeonShop.gold(inv) == 6,
+        check(h, want > 0 &&
+                        DungeonShop.gold(inv) == want,
                 "gold " + DungeonShop.gold(inv));
-        check(h, inv.getItem(1).getCount() == 1 &&
-                        inv.getItem(4).getCount() == 64 &&
-                        inv.getItem(8).getCount() == 10,
+        check(h, inv.countItem(Items.BONE) ==
+                        10 + left &&
+                        inv.getItem(1).getCount() ==
+                                7 &&
+                        inv.getItem(4).getCount() == 64,
                 "wrong items taken");
-        // Selling again sells nothing.
+        // Selling again cannot pay twice.
         menu.clickMenuButton(p, ShopSellMenu.SELL);
-        check(h, DungeonShop.gold(inv) == 6,
+        check(h, DungeonShop.gold(inv) == want,
                 "sold twice");
         m.discard();
         p.discard();
