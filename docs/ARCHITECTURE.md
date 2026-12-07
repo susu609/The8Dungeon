@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 153 class/kiểu Java, 19524 dòng, 405 phụ thuộc nội bộ
+- 153 class/kiểu Java, 19320 dòng, 406 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -41,7 +41,7 @@ flowchart LR
   subgraph pkg_client_gui_screens["client.gui.screens"]
     CharacterScreen["CharacterScreen<br/><small>class · 960 dòng</small>"]
     ModTitleScreen["ModTitleScreen<br/><small>class · 491 dòng</small>"]
-    ShopSellScreen["ShopSellScreen<br/><small>class · 271 dòng</small>"]
+    ShopSellScreen["ShopSellScreen<br/><small>class · 148 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
   end
@@ -132,7 +132,7 @@ flowchart LR
     LootGameTests["LootGameTests<br/><small>class · 372 dòng</small>"]
     OnHitGameTests["OnHitGameTests<br/><small>class · 183 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
-    ShopGameTests["ShopGameTests<br/><small>class · 477 dòng</small>"]
+    ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
   end
   subgraph pkg_init["init"]
@@ -210,7 +210,7 @@ flowchart LR
     DashSettings["DashSettings<br/><small>record · 15 dòng</small>"]
   end
   subgraph pkg_world_inventory["world.inventory"]
-    ShopSellMenu["ShopSellMenu<br/><small>class · 301 dòng</small>"]
+    ShopSellMenu["ShopSellMenu<br/><small>class · 217 dòng</small>"]
   end
   subgraph pkg_world_item["world.item"]
     RuneItem["RuneItem<br/><small>class · 73 dòng</small>"]
@@ -599,6 +599,7 @@ flowchart LR
   ShopSellMenu --> ModMenusRegistry
   ShopSellMenu --> ShopPrices
   ShopSellScreen --> ModMenusRegistry
+  ShopSellScreen --> ShopPrices
   ShopSellScreen --> ShopSellMenu
   ShopSellScreen --> Susu609Mod
   StackingEffectGameTests --> ModMobEffectsRegistry
@@ -688,7 +689,7 @@ flowchart LR
 |---|---|---|---|---|
 | `CharacterScreen` | class | 960 | CharacterClass, CharacterCreation, CharacterPreview, CharacterTheme, CharacterTrait, ItemSlotWidget, ScreenUtil, StarterItem, TraitWidget | - |
 | `ModTitleScreen` | class | 491 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
-| `ShopSellScreen` | class | 271 | ModMenusRegistry, ShopSellMenu, Susu609Mod | FMLClientSetupEvent |
+| `ShopSellScreen` | class | 148 | ModMenusRegistry, ShopPrices, ShopSellMenu, Susu609Mod | FMLClientSetupEvent |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
 
@@ -812,7 +813,7 @@ flowchart LR
 | `LootGameTests` | class | 372 | ModEntitiesRegistry, RoomMob | - |
 | `OnHitGameTests` | class | 183 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
-| `ShopGameTests` | class | 477 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
+| `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
 
 ### init
@@ -923,7 +924,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ShopSellMenu` | class | 301 | ModMenusRegistry, ShopPrices | - |
+| `ShopSellMenu` | class | 217 | ModMenusRegistry, ShopPrices | - |
 
 ### world.item
 
