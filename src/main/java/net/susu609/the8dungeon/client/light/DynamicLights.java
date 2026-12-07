@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
@@ -58,6 +59,8 @@ public final class DynamicLights {
             last =
             new Int2ObjectOpenHashMap<>();
     private static long lastUpdateMs;
+    /** Level the cached sources belong to. */
+    private static ClientLevel trackedLevel;
 
     static {
         ForgeConfigSpec.Builder b =
@@ -113,7 +116,17 @@ public final class DynamicLights {
         }
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || !ENABLED.get()) {
+        if (level != trackedLevel) {
+            // World unloaded or dimension
+            // changed: old sections are gone,
+            // so drop state without dirtying.
+            reset();
+            trackedLevel = level;
+        }
+        if (level == null) {
+            return;
+        }
+        if (!ENABLED.get()) {
             if (!last.isEmpty()) {
                 clear(mc.levelRenderer);
             }
@@ -210,17 +223,50 @@ public final class DynamicLights {
         last = next;
     }
 
+    /**
+     * Client world unload (disconnect,
+     * dimension change, shutdown): forget
+     * all sources of that world.
+     */
+    @SubscribeEvent
+    public static void onLevelUnload(
+            LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            reset();
+            trackedLevel = null;
+        }
+    }
+
+    /**
+     * Drops cached light state only; never
+     * touches render sections.
+     */
+    private static void reset() {
+        active = NONE;
+        last = new Int2ObjectOpenHashMap<>();
+        lastUpdateMs = 0;
+    }
+
+    /**
+     * Gameplay removal: drop sources and
+     * re-mesh the sections they lit.
+     */
     private static void clear(
             LevelRenderer lr) {
-        active = NONE;
-        for (Source s : last.values()) {
+        Int2ObjectOpenHashMap<Source> old =
+                last;
+        reset();
+        for (Source s : old.values()) {
             markDirty(lr, s);
         }
-        last = new Int2ObjectOpenHashMap<>();
     }
 
     private static void markDirty(
             LevelRenderer lr, Source s) {
+        if (!((DynamicLightRenderer) lr)
+                .susu609$sectionsReady()) {
+            return; // no ViewArea yet/anymore
+        }
         int x0 =
                 DynamicLightMath.minSection(s.x,
                         s.lum);

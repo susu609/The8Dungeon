@@ -2,11 +2,14 @@ package net.susu609.the8dungeon.mixin;
 
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.susu609.the8dungeon.client.light.DynamicLightRenderer;
 import net.susu609.the8dungeon.client.light.DynamicLights;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -19,7 +22,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * static light is untouched.
  */
 @Mixin(LevelRenderer.class)
-public abstract class ModLevelRenderer {
+public abstract class ModLevelRenderer
+        implements DynamicLightRenderer {
+    @Shadow
+    private ViewArea viewArea;
+
+    @Override
+    public boolean susu609$sectionsReady() {
+        return viewArea != null;
+    }
+
     @Inject(method = "getLightColor" +
             "(Lnet/minecraft/world/level" +
             "/BlockAndTintGetter;" +
