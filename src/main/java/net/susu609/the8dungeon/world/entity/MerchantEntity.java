@@ -70,8 +70,8 @@ public class MerchantEntity extends PathfinderMob {
                             (id, inv, p) ->
                                     new ShopSellMenu(id,
                                             inv, this),
-                            Component.literal(
-                                    "Thương nhân")),
+                            Component.translatable(
+                                    "entity.susu609.merchant")),
                     buf -> buf.writeVarInt(getId()));
         return InteractionResult.sidedSuccess(
                 level().isClientSide);

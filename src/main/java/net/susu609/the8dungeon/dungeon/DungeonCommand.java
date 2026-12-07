@@ -34,14 +34,14 @@ public final class DungeonCommand {
     private static int run(CommandSourceStack source, long seed) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         if (source.getLevel().dimension() != Level.OVERWORLD) {
-            source.sendFailure(Component.literal("Chỉ dựng được dungeon ở Overworld."));
+            source.sendFailure(Component.translatable("commands.susu609.dungeon.overworld_only"));
             return 0;
         }
         DungeonLayout layout;
         try {
             layout = DungeonService.build(source.getLevel(), seed);
         } catch (IllegalStateException | IllegalArgumentException e) {
-            source.sendFailure(Component.literal("Không dựng được dungeon: " + e.getMessage()));
+            source.sendFailure(Component.translatable("commands.susu609.dungeon.failed", e.getMessage()));
             return 0;
         }
 
@@ -53,7 +53,7 @@ public final class DungeonCommand {
         Vec3 p = DungeonService.startPos(layout);
         player.teleportTo(p.x, p.y, p.z);
 
-        source.sendSuccess(() -> Component.literal("Dungeon seed " + seed + ": " + layout.rooms().size() + " phòng, " + layout.deadEndCount() + " phòng cụt"), true);
+        source.sendSuccess(() -> Component.translatable("commands.susu609.dungeon.built", seed, layout.rooms().size(), layout.deadEndCount()), true);
         return 1;
     }
 }

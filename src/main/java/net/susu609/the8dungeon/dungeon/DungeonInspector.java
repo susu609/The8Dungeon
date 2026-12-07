@@ -156,9 +156,11 @@ public final class DungeonInspector {
             enabled = !enabled;
 
             mc.player.displayClientMessage(
-                    Component.literal(
-                            "Dungeon Inspector: "
-                                    + (enabled ? "ON" : "OFF")
+                    Component.translatable(
+                            "message.susu609.dungeon_inspector",
+                            Component.translatable(enabled
+                                    ? "options.on"
+                                    : "options.off")
                     ),
                     true
             );

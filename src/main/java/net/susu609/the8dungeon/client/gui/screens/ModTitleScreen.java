@@ -202,14 +202,14 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
         // Bước 3: cột nút chính (hàng 0..MAIN_BUTTON_COUNT-1)
         addMainButton(
                 0,
-                Component.literal("New Game"),
+                Component.translatable("screen.susu609.title.new_game"),
                 b -> ScreenUtil.open(
                         new CharacterScreen(this, this::onNewGame)
                 )
         );
         // Continue chỉ bấm được khi world đã tồn tại. init() chạy lại mỗi lần quay về
         // màn hình tiêu đề nên trạng thái này luôn mới.
-        Button continueButton = addMainButton(1, Component.literal("Continue"), b -> onContinue());
+        Button continueButton = addMainButton(1, Component.translatable("screen.susu609.title.continue"), b -> onContinue());
         continueButton.active = mc.getLevelSource().levelExists(WORLD_NAME);
 
         // [Forge] Nút Mods: giữ kết quả để gắn chấm cập nhật.
@@ -313,9 +313,10 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
                 mc.setScreen(this);
             }
 
-        }, Component.literal("Bắt đầu lại?"),
-                Component.literal(
-                        "World hiện tại sẽ bị xóa vĩnh viễn."
+        }, Component.translatable(
+                "screen.susu609.title.restart"),
+                Component.translatable(
+                        "screen.susu609.title.restart_warning"
                 )));
     }
 

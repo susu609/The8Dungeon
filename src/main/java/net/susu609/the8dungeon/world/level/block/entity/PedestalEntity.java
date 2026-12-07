@@ -103,14 +103,13 @@ public class PedestalEntity extends PropEntity {
             // công: trùng hoặc id lạ -> Rune
             // vẫn nằm trên bệ.
             player.displayClientMessage(
-                    Component.literal(result ==
+                    result ==
                             PlayerRunes.AddResult.DUPLICATE
-                            ?
-                            "Bạn đã có Rune " +
-                                    "này" :
-                            "Rune không hợp " +
-                                    "lệ: " +
-                                    runeId),
+                            ? Component.translatable(
+                            "rune.susu609.pickup.owned")
+                            : Component.translatable(
+                            "rune.susu609.pickup.invalid",
+                            runeId),
                     true);
             return;
         }

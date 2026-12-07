@@ -598,17 +598,22 @@ public final class DungeonShop {
                         " G")
                 .withStyle(ChatFormatting.GOLD));
         if (o.stack.isDamageableItem())
-            c.append(Component.literal(
-                    "\nĐộ bền " + Math.round(100 *
+            c.append(Component.literal("\n").append(
+                    Component.translatable(
+                    "shop.susu609.durability",
+                    Math.round(100 *
                             ShopPrices.durability(
-                                    o.stack)) + "%")
+                                    o.stack))))
                     .withStyle(ChatFormatting.GRAY));
         RuneDefinition d =
                 RuneRegistry.get(o.runeId);
         if (d != null)
-            c.append(Component.literal("\n" +
-                            RuneDescriber.describe(d,
-                                    false))
+            c.append(Component.literal("\n").append(
+                            Component.translatableWithFallback(
+                                    "rune." + Susu609Mod.MODID +
+                                            "." + d.id() + ".tooltip",
+                                    RuneDescriber.describe(d,
+                                            false)))
                     .withStyle(ChatFormatting.AQUA));
         return c;
     }
@@ -675,8 +680,7 @@ public final class DungeonShop {
             res = BuyResult.FULL;
         else res = BuyResult.BOUGHT;
         if (res != BuyResult.BOUGHT) {
-            p.displayClientMessage(Component.literal(
-                    message(res, o)), true);
+            p.displayClientMessage(message(res, o), true);
             return res;
         }
         // Deliver first for runes: add() can
@@ -684,8 +688,7 @@ public final class DungeonShop {
         if (o.kind == Kind.RUNE &&
                 PlayerRunes.add(p, o.runeId) !=
                         PlayerRunes.AddResult.ADDED) {
-            p.displayClientMessage(Component.literal(
-                    message(BuyResult.OWNED, o)),
+            p.displayClientMessage(message(BuyResult.OWNED, o),
                     true);
             return BuyResult.OWNED;
         }
@@ -709,16 +712,22 @@ public final class DungeonShop {
         return res;
     }
 
-    private static String message(BuyResult r,
-                                  @Nullable Offer o) {
+    private static Component message(BuyResult r,
+                                     @Nullable Offer o) {
+        String k = "shop.susu609.buy.";
         return switch (r) {
-            case NO_OFFER -> "Món này đã bán";
-            case TOO_FAR -> "Đứng gần hơn để mua";
-            case NO_GOLD -> "Cần " + (o == null ?
-                    0 : o.price) + " vàng vụn";
-            case OWNED -> "Bạn đã có Rune này";
-            case FULL -> "Túi đồ đã đầy";
-            case BOUGHT -> "";
+            case NO_OFFER ->
+                    Component.translatable(k + "sold");
+            case TOO_FAR ->
+                    Component.translatable(k + "too_far");
+            case NO_GOLD -> Component.translatable(
+                    k + "no_gold", o == null ? 0 :
+                            o.price);
+            case OWNED ->
+                    Component.translatable(k + "owned");
+            case FULL ->
+                    Component.translatable(k + "full");
+            case BOUGHT -> Component.empty();
         };
     }
 
