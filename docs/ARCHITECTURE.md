@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 154 class/kiểu Java, 19498 dòng, 409 phụ thuộc nội bộ
+- 155 class/kiểu Java, 19570 dòng, 411 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -54,7 +54,8 @@ flowchart LR
   end
   subgraph pkg_client_light["client.light"]
     DynamicLightMath["DynamicLightMath<br/><small>class · 95 dòng</small>"]
-    DynamicLights["DynamicLights<br/><small>class · 290 dòng</small>"]
+    DynamicLightRenderer["DynamicLightRenderer<br/><small>interface · 14 dòng</small>"]
+    DynamicLights["DynamicLights<br/><small>class · 336 dòng</small>"]
   end
   subgraph pkg_client_model["client.model"]
     GateModel["GateModel<br/><small>class · 70 dòng</small>"]
@@ -158,7 +159,7 @@ flowchart LR
     ModEntityRenderDispatcher["ModEntityRenderDispatcher<br/><small>class · 147 dòng</small>"]
     ModEntityRenderer["ModEntityRenderer<br/><small>class · 44 dòng</small>"]
     ModItem["ModItem<br/><small>class · 66 dòng</small>"]
-    ModLevelRenderer["ModLevelRenderer<br/><small>class · 49 dòng</small>"]
+    ModLevelRenderer["ModLevelRenderer<br/><small>class · 61 dòng</small>"]
     ModMeleeAttackGoal["ModMeleeAttackGoal<br/><small>class · 210 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
     ModMushroomBlock["ModMushroomBlock<br/><small>class · 52 dòng</small>"]
@@ -365,6 +366,7 @@ flowchart LR
   DynamicLights --> BurnVisuals
   DynamicLights --> ClientEffectStacks
   DynamicLights --> DynamicLightMath
+  DynamicLights --> DynamicLightRenderer
   DynamicLights --> ModMobEffectsRegistry
   DynamicLights --> Susu609Mod
   EntityResources --> ModAttributesRegistry
@@ -435,6 +437,7 @@ flowchart LR
   ModItemsRegistry --> ModBlocksRegistry
   ModItemsRegistry --> RuneItem
   ModItemsRegistry --> Susu609Mod
+  ModLevelRenderer --> DynamicLightRenderer
   ModLevelRenderer --> DynamicLights
   ModMeleeAttackGoal --> Charger
   ModMeleeAttackGoal --> RoomTag
@@ -712,7 +715,8 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `DynamicLightMath` | class | 95 | - | - |
-| `DynamicLights` | class | 290 | BurnVisuals, ClientEffectStacks, DynamicLightMath, ModMobEffectsRegistry, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.RenderTickEvent |
+| `DynamicLightRenderer` | interface | 14 | - | - |
+| `DynamicLights` | class | 336 | BurnVisuals, ClientEffectStacks, DynamicLightMath, DynamicLightRenderer, ModMobEffectsRegistry, Susu609Mod | LevelEvent, LevelEvent.Unload, TickEvent, TickEvent.Phase, TickEvent.RenderTickEvent |
 
 ### client.model
 
@@ -849,7 +853,7 @@ flowchart LR
 | `ModEntityRenderDispatcher` | class | 147 | BurnVisuals, ClientEffectStacks, ModMobEffectsRegistry | - |
 | `ModEntityRenderer` | class | 44 | DynamicLights | - |
 | `ModItem` | class | 66 | TorchBurn | - |
-| `ModLevelRenderer` | class | 49 | DynamicLights | - |
+| `ModLevelRenderer` | class | 61 | DynamicLightRenderer, DynamicLights | - |
 | `ModMeleeAttackGoal` | class | 210 | Charger, RoomTag | - |
 | `ModMob` | class | 25 | CombatDamage | - |
 | `ModMushroomBlock` | class | 52 | DungeonPots | - |
