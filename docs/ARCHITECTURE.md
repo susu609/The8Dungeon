@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 153 class/kiểu Java, 19320 dòng, 406 phụ thuộc nội bộ
+- 153 class/kiểu Java, 19331 dòng, 406 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -40,7 +40,7 @@ flowchart LR
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
     CharacterScreen["CharacterScreen<br/><small>class · 960 dòng</small>"]
-    ModTitleScreen["ModTitleScreen<br/><small>class · 491 dòng</small>"]
+    ModTitleScreen["ModTitleScreen<br/><small>class · 492 dòng</small>"]
     ShopSellScreen["ShopSellScreen<br/><small>class · 148 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
     TitleScreenInterface["TitleScreenInterface<br/><small>interface · 13 dòng</small>"]
@@ -94,13 +94,13 @@ flowchart LR
     DungeonBuilder["DungeonBuilder<br/><small>class · 551 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
-    DungeonInspector["DungeonInspector<br/><small>class · 185 dòng</small>"]
+    DungeonInspector["DungeonInspector<br/><small>class · 187 dòng</small>"]
     DungeonLayout["DungeonLayout<br/><small>class · 416 dòng</small>"]
     DungeonParams["DungeonParams<br/><small>record · 60 dòng</small>"]
     DungeonPots["DungeonPots<br/><small>class · 271 dòng</small>"]
     DungeonSavedData["DungeonSavedData<br/><small>class · 80 dòng</small>"]
     DungeonService["DungeonService<br/><small>class · 47 dòng</small>"]
-    DungeonShop["DungeonShop<br/><small>class · 823 dòng</small>"]
+    DungeonShop["DungeonShop<br/><small>class · 832 dòng</small>"]
     DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
     DungeonView["DungeonView<br/><small>record · 55 dòng</small>"]
     MobPool["MobPool<br/><small>enum · 87 dòng</small>"]
@@ -217,7 +217,7 @@ flowchart LR
   end
   subgraph pkg_world_level_block_entity["world.level.block.entity"]
     GateEntity["GateEntity<br/><small>class · 116 dòng</small>"]
-    PedestalEntity["PedestalEntity<br/><small>class · 156 dòng</small>"]
+    PedestalEntity["PedestalEntity<br/><small>class · 155 dòng</small>"]
     PropEntity["PropEntity<br/><small>class · 94 dòng</small>"]
     RunePickupHandler["RunePickupHandler<br/><small>class · 42 dòng</small>"]
   end
@@ -688,7 +688,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `CharacterScreen` | class | 960 | CharacterClass, CharacterCreation, CharacterPreview, CharacterTheme, CharacterTrait, ItemSlotWidget, ScreenUtil, StarterItem, TraitWidget | - |
-| `ModTitleScreen` | class | 491 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
+| `ModTitleScreen` | class | 492 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
 | `ShopSellScreen` | class | 148 | ModMenusRegistry, ShopPrices, ShopSellMenu, Susu609Mod | FMLClientSetupEvent |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
 | `TitleScreenInterface` | interface | 13 | - | - |
@@ -766,13 +766,13 @@ flowchart LR
 | `DungeonBuilder` | class | 551 | DungeonLayout, DungeonParams, DungeonShop, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
 | `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
-| `DungeonInspector` | class | 185 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
+| `DungeonInspector` | class | 187 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
 | `DungeonLayout` | class | 416 | DungeonParams, RoomPreset, WorldRandom | - |
 | `DungeonParams` | record | 60 | DungeonLayout, RoomPreset | - |
 | `DungeonPots` | class | 271 | DungeonBuilder, ModAttributesRegistry, PropEntity, RoomTag, Susu609Mod | BlockEvent, BlockEvent.BreakEvent, ExplosionEvent, ExplosionEvent.Detonate, LivingDropsEvent, LivingExperienceDropEvent |
 | `DungeonSavedData` | class | 80 | RoomState | - |
 | `DungeonService` | class | 47 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomState, WorldRandom | - |
-| `DungeonShop` | class | 823 | DungeonLayout, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RuneDefinition, RuneDescriber, RuneItem, RuneRegistry, ShopPrices, Susu609Mod, WorldRandom | PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
+| `DungeonShop` | class | 832 | DungeonLayout, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RuneDefinition, RuneDescriber, RuneItem, RuneRegistry, ShopPrices, Susu609Mod, WorldRandom | PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
 | `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
 | `DungeonView` | record | 55 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
 | `MobPool` | enum | 87 | DungeonLayout, RoomMob | - |
@@ -937,7 +937,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `GateEntity` | class | 116 | PropEntity | - |
-| `PedestalEntity` | class | 156 | ModItemsRegistry, PlayerRunes, PropEntity, RuneItem | - |
+| `PedestalEntity` | class | 155 | ModItemsRegistry, PlayerRunes, PropEntity, RuneItem | - |
 | `PropEntity` | class | 94 | - | - |
 | `RunePickupHandler` | class | 42 | PedestalEntity, Susu609Mod | AttackEntityEvent |
 
