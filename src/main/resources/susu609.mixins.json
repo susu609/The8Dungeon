@@ -23,6 +23,7 @@
     "ModSpiderTargetGoal"
   ],
   "client": [
+    "ModEntityRenderDispatcher",
     "ModEntityRenderer",
     "ModLevelRenderer"
   ],

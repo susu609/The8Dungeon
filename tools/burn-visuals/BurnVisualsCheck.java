@@ -18,11 +18,17 @@ public final class BurnVisualsCheck {
         eq("light 256", 15, BurnVisuals.lightLevel(256));
         eq("ash 10", 0, BurnVisuals.ashPerSecond(10));
         eq("ash 5", 0, BurnVisuals.ashPerSecond(5));
-        eq("total 20", 40, BurnVisuals.embersPerSecond(20)
+        eq("total 20", 24, BurnVisuals.embersPerSecond(20)
                 + BurnVisuals.ashPerSecond(20));
-        eq("total 200 capped", 40, BurnVisuals.embersPerSecond(200)
+        eq("total 200 capped", 24, BurnVisuals.embersPerSecond(200)
                 + BurnVisuals.ashPerSecond(200));
-        eq("embers 3", 6, BurnVisuals.embersPerSecond(3));
+        eq("embers 3", 3, BurnVisuals.embersPerSecond(3));
+        eq("cover 0", 0, BurnVisuals.flameCoverage(0));
+        eq("cover 20", 1, BurnVisuals.flameCoverage(20));
+        for (int s = 0; s < 300; s++) {
+            if (BurnVisuals.flameCoverage(s + 1) < BurnVisuals.flameCoverage(s))
+                eq("cover monotonic " + s, 0, 1);
+        }
         eq("sparks 0", 0, BurnVisuals.sparksPerHit(0));
         eq("sparks 1", 3, BurnVisuals.sparksPerHit(1));
         eq("sparks 99", 9, BurnVisuals.sparksPerHit(99));

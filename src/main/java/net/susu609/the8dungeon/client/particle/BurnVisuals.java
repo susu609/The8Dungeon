@@ -15,7 +15,7 @@ public final class BurnVisuals {
     public static final int VISUAL_CAP_STACKS =
             20;
     public static final double
-            MAX_EMBERS_PER_SECOND = 32.0;
+            MAX_EMBERS_PER_SECOND = 16.0;
     public static final double
             MAX_ASH_PER_SECOND = 8.0;
     /**
@@ -51,12 +51,32 @@ public final class BurnVisuals {
     }
 
     /**
-     * Embers per second: 2 per stack, max 32.
+     * Embers per second: 1 per stack, max 16
+     * (the body flame is the main effect now,
+     * embers are only detail).
      */
     public static double embersPerSecond(
             int stacks) {
         return Math.min(MAX_EMBERS_PER_SECOND,
-                2.0 * visualStacks(stacks));
+                1.0 * visualStacks(stacks));
+    }
+
+    /**
+     * Burn V3: height of the body flame as a
+     * share of the vanilla entity-fire height
+     * (which reaches above the head), 0..1.
+     * 1-2 feet, 3-5 legs, 6-10 torso,
+     * 11-19 almost all, 20+ whole body.
+     */
+    public static float flameCoverage(
+            int stacks) {
+        if (stacks <= 0) return 0f;
+        if (stacks <= 2) return 0.2f;
+        if (stacks <= 5) return 0.35f;
+        if (stacks <= 10) return 0.55f;
+        if (stacks < VISUAL_CAP_STACKS)
+            return 0.75f;
+        return 1f;
     }
 
     /**
