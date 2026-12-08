@@ -6,6 +6,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -131,11 +134,11 @@ public final class TorchBurn {
     // wear lives in our own NBT key.
     // Missing key = unworn: a fresh torch
     // stays tag-free and still stacks.
-    // A stack shares one wear value (like a
-    // stack of one weapon): when it breaks,
-    // one torch
-    // is consumed and the rest of the stack
-    // starts unworn again.
+    // Only unworn torches stack: a worn
+    // torch has max stack size 1 (mixin
+    // ModItemStack). Hitting with a stack
+    // splits one torch off first, so the
+    // rest stays unworn.
 
     /** Builds the item for a torch block being picked up, with its state in NBT. */
     public static ItemStack toItem(ServerLevel level, BlockPos pos, BlockState state) {
@@ -218,6 +221,78 @@ public final class TorchBurn {
      * torch broke (one item consumed).
      * Server side only: the stack syncs to
      * the client through the inventory.
+     */
+    public static boolean wearOnHit(
+            Player player) {
+        ItemStack held =
+                player.getMainHandItem();
+        if (held.getCount() <= 1)
+            return wearOnHit(held);
+        // Split one torch off. Copies keep the
+        // burn/lit NBT. Wear the single torch
+        // BEFORE giving the rest back, so the
+        // rest cannot merge into the hand slot
+        // while it is still unworn.
+        ItemStack one = held.copyWithCount(1);
+        ItemStack rest = held.copyWithCount(
+                held.getCount() - 1);
+        boolean broke = wearOnHit(one);
+        player.setItemInHand(
+                InteractionHand.MAIN_HAND,
+                one.isEmpty() ? ItemStack.EMPTY
+                        : one);
+        giveOrDrop(player, rest);
+        return broke;
+    }
+
+    /**
+     * Torch with wear > 0: max stack size 1
+     * (mixin ModItemStack).
+     */
+    public static boolean isWornTorch(
+            ItemStack stack) {
+        return isTorchItem(stack) &&
+                wearOf(stack) > 0;
+    }
+
+    /**
+     * Splits torch stacks that are larger
+     * than their max stack size (worn stacks
+     * saved before this rule). The slot keeps
+     * the max; the extra goes to free slots
+     * or is dropped. Nothing is lost or
+     * duplicated: each item moves once.
+     */
+    public static void splitOversized(
+            Player player) {
+        Inventory inv = player.getInventory();
+        for (int i = 0;
+             i < inv.getContainerSize();
+             i++) {
+            ItemStack s = inv.getItem(i);
+            if (!isTorchItem(s)) continue;
+            int max = s.getMaxStackSize();
+            if (s.getCount() <= max) continue;
+            ItemStack extra = s.split(
+                    s.getCount() - max);
+            giveOrDrop(player, extra);
+        }
+    }
+
+    /**
+     * Inventory first; what does not fit
+     * drops at the player's feet.
+     */
+    private static void giveOrDrop(
+            Player player, ItemStack stack) {
+        player.getInventory().add(stack);
+        if (!stack.isEmpty())
+            player.drop(stack, false);
+    }
+
+    /**
+     * Wear of one torch (stack of 1). Use
+     * wearOnHit(Player) for a held stack.
      */
     public static boolean wearOnHit(
             ItemStack stack) {

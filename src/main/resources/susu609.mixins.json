@@ -13,6 +13,7 @@
     "ModBushBlock",
     "ModEnderMan",
     "ModItem",
+    "ModItemStack",
     "ModMeleeAttackGoal",
     "ModMob",
     "ModMushroomBlock",

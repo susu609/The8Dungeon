@@ -165,18 +165,142 @@ public class OnHitGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void torchBreaksAtMaxAndStackResets(
+    public static void torchBreaksAtMax(
             GameTestHelper h) {
         ItemStack stack =
-                new ItemStack(Items.TORCH, 2);
+                new ItemStack(Items.TORCH);
         TorchBurn.setWear(stack,
                 TorchBurn.MAX_DURABILITY - 1);
         if (!TorchBurn.wearOnHit(stack))
             h.fail("did not break");
-        expect(h, 1, stack.getCount(), "count");
-        if (stack.hasTag())
-            h.fail("worn tag left on " +
-                    "remaining torch");
+        expect(h, 0, stack.getCount(), "count");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void wornTorchStacksToOne(
+            GameTestHelper h) {
+        ItemStack fresh =
+                new ItemStack(Items.TORCH);
+        expect(h, 64, fresh.getMaxStackSize(),
+                "unworn max");
+        ItemStack worn = fresh.copy();
+        TorchBurn.setWear(worn, 1);
+        expect(h, 1, worn.getMaxStackSize(),
+                "worn max");
+        TorchBurn.setWear(worn, 0);
+        expect(h, 64, worn.getMaxStackSize(),
+                "repaired max");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void hitSplitsOneTorchKeepsBurnNbt(
+            GameTestHelper h) {
+        Cow cow = cow(h);
+        ItemStack held =
+                new ItemStack(Items.TORCH, 5);
+        held.getOrCreateTag().putBoolean(
+                TorchBurn.TAG_LIT, true);
+        held.getOrCreateTag().putInt(
+                TorchBurn.TAG_BURN, 500);
+        ServerPlayer p = player(h, held);
+        cooldown(p, true);
+        p.attack(cow);
+        ItemStack hand = p.getMainHandItem();
+        expect(h, 1, hand.getCount(),
+                "hand count");
+        expect(h, 1, TorchBurn.wearOf(hand),
+                "hand wear");
+        expect(h, 500,
+                TorchBurn.burnTicksOf(hand),
+                "hand burn");
+        int unworn = 0;
+        for (ItemStack s :
+                p.getInventory().items) {
+            if (s == hand || !s.is(Items.TORCH))
+                continue;
+            if (TorchBurn.wearOf(s) != 0 ||
+                    TorchBurn.burnTicksOf(s) !=
+                            500)
+                h.fail("rest changed: " +
+                        s.getTag());
+            unworn += s.getCount();
+        }
+        expect(h, 4, unworn, "rest count");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void hitWithFullInventoryDropsRest(
+            GameTestHelper h) {
+        Cow cow = cow(h);
+        ServerPlayer p = player(h,
+                new ItemStack(Items.TORCH, 3));
+        for (int i = 0;
+             i < p.getInventory().items.size();
+             i++)
+            if (i != p.getInventory().selected)
+                p.getInventory().items.set(i,
+                        new ItemStack(
+                                Items.STONE,
+                                64));
+        cooldown(p, true);
+        p.attack(cow);
+        expect(h, 1,
+                p.getMainHandItem().getCount(),
+                "hand count");
+        int dropped = 0;
+        for (net.minecraft.world.entity.item.ItemEntity e :
+                h.getLevel().getEntitiesOfClass(
+                        net.minecraft.world.entity.item.ItemEntity.class,
+                        p.getBoundingBox()
+                                .inflate(4)))
+            if (e.getItem().is(Items.TORCH))
+                dropped +=
+                        e.getItem().getCount();
+        expect(h, 2, dropped,
+                "dropped torches");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void oversizedWornStackIsSplitSafely(
+            GameTestHelper h) {
+        ItemStack bad =
+                new ItemStack(Items.TORCH, 3);
+        TorchBurn.setWear(bad, 2);
+        ServerPlayer p = player(h, bad);
+        TorchBurn.splitOversized(p);
+        int total = 0, slots = 0;
+        for (ItemStack s :
+                p.getInventory().items) {
+            if (!s.is(Items.TORCH)) continue;
+            expect(h, 1, s.getCount(),
+                    "slot count");
+            expect(h, 2, TorchBurn.wearOf(s),
+                    "wear");
+            total += s.getCount();
+            slots++;
+        }
+        expect(h, 3, total, "total");
+        expect(h, 3, slots, "slots");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void wornTorchDoesNotMergeOnPickup(
+            GameTestHelper h) {
+        ItemStack a =
+                new ItemStack(Items.TORCH);
+        TorchBurn.setWear(a, 3);
+        ServerPlayer p = player(h, a);
+        ItemStack b = a.copy();
+        p.getInventory().add(b);
+        if (!b.isEmpty()) h.fail("not added");
+        expect(h, 1,
+                p.getMainHandItem().getCount(),
+                "hand count");
         h.succeed();
     }
 

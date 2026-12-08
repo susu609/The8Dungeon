@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -44,5 +45,22 @@ public class TorchPickupHandler {
         level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.5F, 1.2F);
 
         player.setItemInHand(InteractionHand.MAIN_HAND, item);
+    }
+
+    /**
+     * Once a second, split worn torch stacks
+     * above their max size (old saves, or
+     * stacks taken from a container).
+     */
+    @SubscribeEvent
+    public static void onPlayerTick(
+            TickEvent.PlayerTickEvent event) {
+        if (event.phase !=
+                TickEvent.Phase.END ||
+                event.player.level().isClientSide ||
+                event.player.tickCount % 20 !=
+                        0)
+            return;
+        TorchBurn.splitOversized(event.player);
     }
 }

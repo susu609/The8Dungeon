@@ -172,7 +172,7 @@ public class CombatEvent {
                 TorchBurn.isTorchItem(weapon)
                 &&
                 !player.getAbilities().instabuild &&
-                TorchBurn.wearOnHit(weapon)) {
+                TorchBurn.wearOnHit(player)) {
             player.level().playSound(null,
                     player.blockPosition(),
                     SoundEvents.ITEM_BREAK,
