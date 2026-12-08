@@ -80,6 +80,7 @@
   "shop.susu609.buy.no_gold": "Cần %s vàng vụn",
   "shop.susu609.buy.owned": "Bạn đã có Rune này",
   "shop.susu609.buy.full": "Túi đồ đã đầy",
+  "rune.susu609.pickup.cooldown": "Có thể nhận Rune tiếp sau %s giây",
   "rune.susu609.pickup.owned": "Bạn đã có Rune này",
   "rune.susu609.pickup.invalid": "Rune không hợp lệ: %s",
   "screen.susu609.shop.max": "MAX",

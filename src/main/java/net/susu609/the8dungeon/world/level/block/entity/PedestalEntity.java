@@ -20,7 +20,7 @@ import java.util.UUID;
 /**
  * Bệ đỡ giữ id Rune (nguồn thật).
  * ItemDisplay phía trên chỉ để nhìn.
- * Chuột TRÁI vào Rune (hitbox là một
+ * Chuột PHẢI vào Rune (hitbox là một
  * Interaction entity vô hình) -> Rune vào
  * danh sách của người chơi.
  */
@@ -72,7 +72,8 @@ public class PedestalEntity extends PropEntity {
 
         // Display không có hitbox -> thêm
         // Interaction vô hình cùng chỗ để
-        // bắt chuột trái.
+        // bắt chuột phải. response=true:
+        // client vung tay khi tương tác.
         Interaction hit =
                 EntityType.INTERACTION.create(level);
         if (hit == null) return;
@@ -80,6 +81,7 @@ public class PedestalEntity extends PropEntity {
                 new CompoundTag());
         h.putFloat("width", 0.7F);
         h.putFloat("height", 0.8F);
+        h.putBoolean("response", true);
         hit.load(h);
         hit.setPos(getX(),
                 getY() + getBbHeight() + 0.15
@@ -89,19 +91,52 @@ public class PedestalEntity extends PropEntity {
         this.hitboxId = hit.getUUID();
     }
 
-    /** Gọi khi người chơi đánh (chuột trái)
-     * vào Interaction của bệ này. */
-    public void takeRune(ServerPlayer player) {
+    public enum PickupResult {
+        ADDED, DUPLICATE, INVALID, COOLDOWN,
+        EMPTY
+    }
+
+    /** Gọi khi người chơi chuột phải vào
+     * Interaction của bệ này. */
+    public PickupResult takeRune(
+            ServerPlayer player) {
+        return takeRune(player,
+                PlayerRunes.isCoop(player));
+    }
+
+    /**
+     * Thứ tự: hợp lệ/trùng -> cooldown ->
+     * thêm. Chỉ nhận thành công mới xoá
+     * display và (Co-op) bắt đầu cooldown.
+     */
+    public PickupResult takeRune(
+            ServerPlayer player, boolean coop) {
         if (runeId.isEmpty() ||
                 !(level() instanceof ServerLevel sl))
-            return;
+            return PickupResult.EMPTY;
+        PlayerRunes.AddResult check =
+                PlayerRunes.check(player, runeId);
+        if (check == PlayerRunes.AddResult.ADDED
+                && coop) {
+            int left =
+                    PlayerRunes.cooldownLeft(player);
+            if (left > 0) {
+                player.displayClientMessage(
+                        Component.translatable(
+                                "rune.susu609.pickup.cooldown",
+                                (left + 19) / 20),
+                        true);
+                return PickupResult.COOLDOWN;
+            }
+        }
         PlayerRunes.AddResult result =
-                PlayerRunes.add(player, runeId);
+                check == PlayerRunes.AddResult.ADDED
+                        ? PlayerRunes.add(player,
+                        runeId) : check;
         if (result !=
                 PlayerRunes.AddResult.ADDED) {
-            // Chỉ tiêu thụ khi nhận thành
-            // công: trùng hoặc id lạ -> Rune
-            // vẫn nằm trên bệ.
+            // Trùng hoặc id lạ -> Rune vẫn
+            // nằm trên bệ, không cooldown.
             player.displayClientMessage(
                     result ==
                             PlayerRunes.AddResult.DUPLICATE
@@ -111,8 +146,12 @@ public class PedestalEntity extends PropEntity {
                             "rune.susu609.pickup.invalid",
                             runeId),
                     true);
-            return;
+            return result ==
+                    PlayerRunes.AddResult.DUPLICATE
+                    ? PickupResult.DUPLICATE
+                    : PickupResult.INVALID;
         }
+        if (coop) PlayerRunes.startCooldown(player);
         for (UUID id : new UUID[]{displayId,
                 hitboxId}) {
             Entity e = id == null ? null :
@@ -124,7 +163,12 @@ public class PedestalEntity extends PropEntity {
         sl.playSound(null, blockPosition(),
                 SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, 1F, 1.2F);
+        return PickupResult.ADDED;
     }
+
+    public String runeId() { return runeId; }
+
+    public UUID hitboxId() { return hitboxId; }
 
     public boolean ownsHitbox(UUID id) {
         return id.equals(hitboxId); }

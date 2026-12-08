@@ -12,6 +12,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.dungeon.DungeonView;
 import net.susu609.the8dungeon.network.ClientboundRuneListPacket;
 
 import java.util.*;
@@ -41,6 +42,80 @@ public final class PlayerRunes {
     }
 
     private PlayerRunes() {
+    }
+
+    // ---- Co-op pickup cooldown ----------
+
+    /** Co-op: ticks between two successful
+     * Rune pickups of one player. */
+    public static final int COOP_COOLDOWN_TICKS =
+            200;
+    /** Absolute Overworld game time at which
+     * the player may pick the next Rune.
+     * Absolute time -> survives reconnect,
+     * dimension change and death (Clone). */
+    private static final String READY_AT =
+            Susu609Mod.MODID + ":rune_ready_at";
+
+    /** Overworld game time: one clock for
+     * every dimension, saved with the world,
+     * not changed by /time set. */
+    private static long now(ServerPlayer p) {
+        return p.server.overworld()
+                .getGameTime();
+    }
+
+    /** Ticks left before the next pickup;
+     * 0 = allowed. Clamped to the cooldown
+     * length in case the stored value is
+     * from another world. */
+    public static int cooldownLeft(
+            ServerPlayer p) {
+        long left = p.getPersistentData()
+                .getLong(READY_AT) - now(p);
+        return (int) Math.max(0, Math.min(left,
+                COOP_COOLDOWN_TICKS));
+    }
+
+    /** Only called after a SUCCESSFUL Co-op
+     * pickup. */
+    public static void startCooldown(
+            ServerPlayer p) {
+        p.getPersistentData().putLong(READY_AT,
+                now(p) + COOP_COOLDOWN_TICKS);
+    }
+
+    /**
+     * Co-op = at least one OTHER player is
+     * currently inside the dungeon too.
+     * The repo has no party/participant list
+     * and only one dungeon per world, so
+     * "participant" = DungeonView.isPlaying
+     * (survival/adventure player standing in
+     * a dungeon room). Players elsewhere on
+     * the server do not count.
+     */
+    public static boolean isCoop(ServerPlayer p) {
+        if (!DungeonView.isPlaying(p))
+            return false;
+        for (ServerPlayer o : p.server
+                .getPlayerList().getPlayers())
+            if (o != p && DungeonView.isPlaying(o))
+                return true;
+        return false;
+    }
+
+    /** Same checks as add() without changing
+     * anything. */
+    public static AddResult check(Player p,
+                                  String runeId) {
+        RuneDefinition d =
+                RuneRegistry.get(runeId);
+        if (d == null) return AddResult.INVALID;
+        return Collections.frequency(get(p),
+                runeId) >= maxCopies(d)
+                ? AddResult.DUPLICATE
+                : AddResult.ADDED;
     }
 
     /**
@@ -75,12 +150,8 @@ public final class PlayerRunes {
 
     public static AddResult add(ServerPlayer p,
                                 String runeId) {
-        RuneDefinition d =
-                RuneRegistry.get(runeId);
-        if (d == null) return AddResult.INVALID;
-        if (Collections.frequency(get(p),
-                runeId) >= maxCopies(d))
-            return AddResult.DUPLICATE;
+        AddResult r = check(p, runeId);
+        if (r != AddResult.ADDED) return r;
         ListTag list =
                 p.getPersistentData().getList(KEY, Tag.TAG_STRING);
         list.add(StringTag.valueOf(runeId));
@@ -156,6 +227,10 @@ public final class PlayerRunes {
                     .put(KEY, old.getList(KEY,
                                     Tag.TAG_STRING)
                             .copy());
+        if (old.contains(READY_AT))
+            e.getEntity().getPersistentData()
+                    .putLong(READY_AT,
+                            old.getLong(READY_AT));
     }
 
     // HIGH: dọn NBT trước khi RuneEffects

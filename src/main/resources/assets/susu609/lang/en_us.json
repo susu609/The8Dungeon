@@ -84,6 +84,7 @@
   "shop.susu609.buy.no_gold": "Need %s gold scraps",
   "shop.susu609.buy.owned": "You already have this Rune",
   "shop.susu609.buy.full": "Your inventory is full",
+  "rune.susu609.pickup.cooldown": "You can take another Rune in %ss",
   "rune.susu609.pickup.owned": "You already have this Rune",
   "rune.susu609.pickup.invalid": "Invalid Rune: %s",
   "screen.susu609.shop.max": "MAX",
