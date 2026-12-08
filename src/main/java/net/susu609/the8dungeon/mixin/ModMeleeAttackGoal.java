@@ -7,8 +7,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.player.Player;
 import net.susu609.the8dungeon.dungeon.RoomTag;
 import net.susu609.the8dungeon.world.entity.ai.Charger;
+import net.susu609.the8dungeon.world.entity.ai.PacedMelee;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Attack rhythm for dungeon room melee mobs:
@@ -35,7 +38,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * GraveKnight) keep vanilla behaviour.
  */
 @Mixin(MeleeAttackGoal.class)
-public abstract class ModMeleeAttackGoal {
+public abstract class ModMeleeAttackGoal
+        implements PacedMelee {
 
     // Ticks. Skeletons hold a weapon, so a
     // slower, more readable swing.
@@ -168,6 +172,45 @@ public abstract class ModMeleeAttackGoal {
                     mob.getEyeY() + 0.4D,
                     mob.getZ(), 6, 0.2D, 0.1D,
                     0.2D, 0.05D);
+    }
+
+    /**
+     * Keeps the goal alive while windup or
+     * recovery runs. hold() stops navigation,
+     * and vanilla canContinueToUse() (when
+     * followingTargetEvenIfNotSeen is false)
+     * returns !navigation.isDone(), so the goal
+     * stopped on the next check, stop() reset
+     * windup and the strike never came.
+     * The target must still be valid: dead,
+     * gone, spectator or creative cancels it.
+     */
+    @Inject(method = "canContinueToUse",
+            at = @At("HEAD"),
+            cancellable = true)
+    private void susu609$keepDuringPhase(
+            CallbackInfoReturnable<Boolean> cir) {
+        if (susu609$windup <= 0
+                && susu609$recovery <= 0)
+            return;
+        LivingEntity target = mob.getTarget();
+        boolean valid = target != null
+                && target.isAlive()
+                && !target.isRemoved()
+                && !(target instanceof Player p
+                && (p.isSpectator()
+                || p.isCreative()));
+        cir.setReturnValue(valid);
+    }
+
+    @Override
+    public int susu609$windupTicks() {
+        return susu609$windup;
+    }
+
+    @Override
+    public int susu609$recoveryTicks() {
+        return susu609$recovery;
     }
 
     @Inject(method = "stop", at = @At("TAIL"))
