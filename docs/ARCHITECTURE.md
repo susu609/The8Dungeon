@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 155 class/kiểu Java, 19644 dòng, 411 phụ thuộc nội bộ
+- 157 class/kiểu Java, 19893 dòng, 415 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -131,6 +131,7 @@ flowchart LR
     DoorCrossingGameTests["DoorCrossingGameTests<br/><small>class · 118 dòng</small>"]
     DungeonMobGameTests["DungeonMobGameTests<br/><small>class · 282 dòng</small>"]
     LootGameTests["LootGameTests<br/><small>class · 372 dòng</small>"]
+    MeleeRhythmGameTests["MeleeRhythmGameTests<br/><small>class · 188 dòng</small>"]
     OnHitGameTests["OnHitGameTests<br/><small>class · 244 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
     ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
@@ -160,7 +161,7 @@ flowchart LR
     ModEntityRenderer["ModEntityRenderer<br/><small>class · 44 dòng</small>"]
     ModItem["ModItem<br/><small>class · 66 dòng</small>"]
     ModLevelRenderer["ModLevelRenderer<br/><small>class · 61 dòng</small>"]
-    ModMeleeAttackGoal["ModMeleeAttackGoal<br/><small>class · 210 dòng</small>"]
+    ModMeleeAttackGoal["ModMeleeAttackGoal<br/><small>class · 253 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
     ModMushroomBlock["ModMushroomBlock<br/><small>class · 52 dòng</small>"]
     ModPlayer["ModPlayer<br/><small>class · 25 dòng</small>"]
@@ -210,6 +211,7 @@ flowchart LR
     Charger["Charger<br/><small>interface · 15 dòng</small>"]
     DashGoal["DashGoal<br/><small>class · 168 dòng</small>"]
     DashSettings["DashSettings<br/><small>record · 15 dòng</small>"]
+    PacedMelee["PacedMelee<br/><small>interface · 18 dòng</small>"]
   end
   subgraph pkg_world_inventory["world.inventory"]
     ShopSellMenu["ShopSellMenu<br/><small>class · 217 dòng</small>"]
@@ -386,6 +388,9 @@ flowchart LR
   ItemSlotWidget --> CharacterTheme
   LootGameTests --> ModEntitiesRegistry
   LootGameTests --> RoomMob
+  MeleeRhythmGameTests --> PacedMelee
+  MeleeRhythmGameTests --> RoomMob
+  MeleeRhythmGameTests --> RoomTag
   MerchantEntity --> ShopSellMenu
   MerchantRenderer --> MerchantEntity
   MiniMapOverlay --> DungeonClientState
@@ -440,6 +445,7 @@ flowchart LR
   ModLevelRenderer --> DynamicLightRenderer
   ModLevelRenderer --> DynamicLights
   ModMeleeAttackGoal --> Charger
+  ModMeleeAttackGoal --> PacedMelee
   ModMeleeAttackGoal --> RoomTag
   ModMenusRegistry --> ShopSellMenu
   ModMenusRegistry --> Susu609Mod
@@ -819,6 +825,7 @@ flowchart LR
 | `DoorCrossingGameTests` | class | 118 | DungeonBuilder, DungeonLayout | - |
 | `DungeonMobGameTests` | class | 282 | CombatDamage, DungeonArcherGoal, ModAttributesRegistry, ModEntitiesRegistry, MonsterStats, RoomMob, RoomTag | - |
 | `LootGameTests` | class | 372 | ModEntitiesRegistry, RoomMob | - |
+| `MeleeRhythmGameTests` | class | 188 | PacedMelee, RoomMob, RoomTag | - |
 | `OnHitGameTests` | class | 244 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
 | `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
@@ -854,7 +861,7 @@ flowchart LR
 | `ModEntityRenderer` | class | 44 | DynamicLights | - |
 | `ModItem` | class | 66 | TorchBurn | - |
 | `ModLevelRenderer` | class | 61 | DynamicLightRenderer, DynamicLights | - |
-| `ModMeleeAttackGoal` | class | 210 | Charger, RoomTag | - |
+| `ModMeleeAttackGoal` | class | 253 | Charger, PacedMelee, RoomTag | - |
 | `ModMob` | class | 25 | CombatDamage | - |
 | `ModMushroomBlock` | class | 52 | DungeonPots | - |
 | `ModPlayer` | class | 25 | CombatDamage | - |
@@ -928,6 +935,7 @@ flowchart LR
 | `Charger` | interface | 15 | - | - |
 | `DashGoal` | class | 168 | Charger, DashSettings | - |
 | `DashSettings` | record | 15 | - | SoundEvent |
+| `PacedMelee` | interface | 18 | - | - |
 
 ### world.inventory
 
