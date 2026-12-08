@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 158 class/kiểu Java, 20141 dòng, 416 phụ thuộc nội bộ
+- 159 class/kiểu Java, 20467 dòng, 422 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -134,6 +134,7 @@ flowchart LR
     MeleeRhythmGameTests["MeleeRhythmGameTests<br/><small>class · 188 dòng</small>"]
     OnHitGameTests["OnHitGameTests<br/><small>class · 368 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
+    RunePickupGameTests["RunePickupGameTests<br/><small>class · 175 dòng</small>"]
     ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
   end
@@ -182,7 +183,7 @@ flowchart LR
   subgraph pkg_rune["rune"]
     ClientRuneState["ClientRuneState<br/><small>class · 16 dòng</small>"]
     Halo["Halo<br/><small>enum · 12 dòng</small>"]
-    PlayerRunes["PlayerRunes<br/><small>class · 195 dòng</small>"]
+    PlayerRunes["PlayerRunes<br/><small>class · 270 dòng</small>"]
     RuneDefinition["RuneDefinition<br/><small>record · 259 dòng</small>"]
     RuneEffectType["RuneEffectType<br/><small>enum · 44 dòng</small>"]
     RuneEffects["RuneEffects<br/><small>class · 349 dòng</small>"]
@@ -222,9 +223,9 @@ flowchart LR
   end
   subgraph pkg_world_level_block_entity["world.level.block.entity"]
     GateEntity["GateEntity<br/><small>class · 116 dòng</small>"]
-    PedestalEntity["PedestalEntity<br/><small>class · 155 dòng</small>"]
+    PedestalEntity["PedestalEntity<br/><small>class · 199 dòng</small>"]
     PropEntity["PropEntity<br/><small>class · 94 dòng</small>"]
-    RunePickupHandler["RunePickupHandler<br/><small>class · 42 dòng</small>"]
+    RunePickupHandler["RunePickupHandler<br/><small>class · 74 dòng</small>"]
   end
   subgraph pkg_world_torch["world.torch"]
     ModUnlitTorchBlock["ModUnlitTorchBlock<br/><small>class · 22 dòng</small>"]
@@ -500,6 +501,7 @@ flowchart LR
   PendingCharacter --> ServerboundCharacterPacket
   PendingCharacter --> Susu609Mod
   PlayerRunes --> ClientboundRuneListPacket
+  PlayerRunes --> DungeonView
   PlayerRunes --> RuneDefinition
   PlayerRunes --> RuneEffects
   PlayerRunes --> RuneRegistry
@@ -571,6 +573,11 @@ flowchart LR
   RuneItemProperties --> RuneItem
   RuneItemProperties --> RuneRegistry
   RuneItemProperties --> Susu609Mod
+  RunePickupGameTests --> ModEntitiesRegistry
+  RunePickupGameTests --> PedestalEntity
+  RunePickupGameTests --> PlayerRunes
+  RunePickupGameTests --> RuneDefinition
+  RunePickupGameTests --> RuneRegistry
   RunePickupHandler --> PedestalEntity
   RunePickupHandler --> Susu609Mod
   RuneRegistry --> RuneDefinition
@@ -830,6 +837,7 @@ flowchart LR
 | `MeleeRhythmGameTests` | class | 188 | PacedMelee, RoomMob, RoomTag | - |
 | `OnHitGameTests` | class | 368 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
+| `RunePickupGameTests` | class | 175 | ModEntitiesRegistry, PedestalEntity, PlayerRunes, RuneDefinition, RuneRegistry | - |
 | `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
 
@@ -890,7 +898,7 @@ flowchart LR
 |---|---|---|---|---|
 | `ClientRuneState` | class | 16 | - | - |
 | `Halo` | enum | 12 | - | - |
-| `PlayerRunes` | class | 195 | ClientboundRuneListPacket, RuneDefinition, RuneEffects, RuneRegistry, Susu609Mod | PlayerEvent, PlayerEvent.Clone, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerRespawnEvent |
+| `PlayerRunes` | class | 270 | ClientboundRuneListPacket, DungeonView, RuneDefinition, RuneEffects, RuneRegistry, Susu609Mod | PlayerEvent, PlayerEvent.Clone, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerRespawnEvent |
 | `RuneDefinition` | record | 259 | RuneEffectType, RuneMode | - |
 | `RuneEffectType` | enum | 44 | Halo | - |
 | `RuneEffects` | class | 349 | DerivedStatHandler, ModAttributesRegistry, PlayerRunes, RuneDefinition, RuneEffectType, RuneMode, Susu609Mod | LivingDeathEvent, LivingHurtEvent, PlayerEvent, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerLoggedOutEvent, PlayerEvent.PlayerRespawnEvent |
@@ -957,9 +965,9 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `GateEntity` | class | 116 | PropEntity | - |
-| `PedestalEntity` | class | 155 | ModItemsRegistry, PlayerRunes, PropEntity, RuneItem | - |
+| `PedestalEntity` | class | 199 | ModItemsRegistry, PlayerRunes, PropEntity, RuneItem | - |
 | `PropEntity` | class | 94 | - | - |
-| `RunePickupHandler` | class | 42 | PedestalEntity, Susu609Mod | AttackEntityEvent |
+| `RunePickupHandler` | class | 74 | PedestalEntity, Susu609Mod | AttackEntityEvent, PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
 
 ### world.torch
 
