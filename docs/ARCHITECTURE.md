@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 157 class/kiểu Java, 19893 dòng, 415 phụ thuộc nội bộ
+- 158 class/kiểu Java, 20141 dòng, 416 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -125,14 +125,14 @@ flowchart LR
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 30 dòng</small>"]
     ResourceHandler["ResourceHandler<br/><small>class · 61 dòng</small>"]
-    TorchPickupHandler["TorchPickupHandler<br/><small>class · 49 dòng</small>"]
+    TorchPickupHandler["TorchPickupHandler<br/><small>class · 67 dòng</small>"]
   end
   subgraph pkg_gametest["gametest"]
     DoorCrossingGameTests["DoorCrossingGameTests<br/><small>class · 118 dòng</small>"]
     DungeonMobGameTests["DungeonMobGameTests<br/><small>class · 282 dòng</small>"]
     LootGameTests["LootGameTests<br/><small>class · 372 dòng</small>"]
     MeleeRhythmGameTests["MeleeRhythmGameTests<br/><small>class · 188 dòng</small>"]
-    OnHitGameTests["OnHitGameTests<br/><small>class · 244 dòng</small>"]
+    OnHitGameTests["OnHitGameTests<br/><small>class · 368 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
     ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
@@ -160,6 +160,7 @@ flowchart LR
     ModEntityRenderDispatcher["ModEntityRenderDispatcher<br/><small>class · 147 dòng</small>"]
     ModEntityRenderer["ModEntityRenderer<br/><small>class · 44 dòng</small>"]
     ModItem["ModItem<br/><small>class · 66 dòng</small>"]
+    ModItemStack["ModItemStack<br/><small>class · 31 dòng</small>"]
     ModLevelRenderer["ModLevelRenderer<br/><small>class · 61 dòng</small>"]
     ModMeleeAttackGoal["ModMeleeAttackGoal<br/><small>class · 253 dòng</small>"]
     ModMob["ModMob<br/><small>class · 25 dòng</small>"]
@@ -228,7 +229,7 @@ flowchart LR
   subgraph pkg_world_torch["world.torch"]
     ModUnlitTorchBlock["ModUnlitTorchBlock<br/><small>class · 22 dòng</small>"]
     ModUnlitWallTorchBlock["ModUnlitWallTorchBlock<br/><small>class · 22 dòng</small>"]
-    TorchBurn["TorchBurn<br/><small>class · 322 dòng</small>"]
+    TorchBurn["TorchBurn<br/><small>class · 397 dòng</small>"]
   end
   AttackSlow --> DungeonClientState
   AttackSlow --> Susu609Mod
@@ -439,6 +440,7 @@ flowchart LR
   ModEntityRenderersRegistry --> TargetDummyModel
   ModEntityRenderersRegistry --> TargetDummyRenderer
   ModItem --> TorchBurn
+  ModItemStack --> TorchBurn
   ModItemsRegistry --> ModBlocksRegistry
   ModItemsRegistry --> RuneItem
   ModItemsRegistry --> Susu609Mod
@@ -816,7 +818,7 @@ flowchart LR
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 30 | DungeonPots | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
 | `ResourceHandler` | class | 61 | ClientboundResourcesPacket, DungeonView, EntityResources, ModAttributesRegistry, Susu609Mod | LivingEvent, LivingEvent.LivingTickEvent |
-| `TorchPickupHandler` | class | 49 | TorchBurn | PlayerInteractEvent, PlayerInteractEvent.RightClickBlock |
+| `TorchPickupHandler` | class | 67 | TorchBurn | PlayerInteractEvent, PlayerInteractEvent.RightClickBlock, TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
 
 ### gametest
 
@@ -826,7 +828,7 @@ flowchart LR
 | `DungeonMobGameTests` | class | 282 | CombatDamage, DungeonArcherGoal, ModAttributesRegistry, ModEntitiesRegistry, MonsterStats, RoomMob, RoomTag | - |
 | `LootGameTests` | class | 372 | ModEntitiesRegistry, RoomMob | - |
 | `MeleeRhythmGameTests` | class | 188 | PacedMelee, RoomMob, RoomTag | - |
-| `OnHitGameTests` | class | 244 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
+| `OnHitGameTests` | class | 368 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
 | `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
@@ -860,6 +862,7 @@ flowchart LR
 | `ModEntityRenderDispatcher` | class | 147 | BurnVisuals, ClientEffectStacks, ModMobEffectsRegistry | - |
 | `ModEntityRenderer` | class | 44 | DynamicLights | - |
 | `ModItem` | class | 66 | TorchBurn | - |
+| `ModItemStack` | class | 31 | TorchBurn | - |
 | `ModLevelRenderer` | class | 61 | DynamicLightRenderer, DynamicLights | - |
 | `ModMeleeAttackGoal` | class | 253 | Charger, PacedMelee, RoomTag | - |
 | `ModMob` | class | 25 | CombatDamage | - |
@@ -964,7 +967,7 @@ flowchart LR
 |---|---|---|---|---|
 | `ModUnlitTorchBlock` | class | 22 | - | - |
 | `ModUnlitWallTorchBlock` | class | 22 | - | - |
-| `TorchBurn` | class | 322 | ModBlocksRegistry, ModItemsRegistry | - |
+| `TorchBurn` | class | 397 | ModBlocksRegistry, ModItemsRegistry | - |
 
 ## Tài nguyên
 
