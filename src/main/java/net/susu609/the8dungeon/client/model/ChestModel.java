@@ -2,18 +2,19 @@ package net.susu609.the8dungeon.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.client.animation.definitions.ChestAnimation;
 import net.susu609.the8dungeon.world.level.block.entity.ChestEntity;
+import org.jetbrains.annotations.NotNull;
 
 public class ChestModel<T extends ChestEntity>
-        extends
-        EntityModel<T> {
+        extends HierarchicalModel<T> {
     // This layer location should be baked
     // with EntityRendererProvider.Context in
     // the entity renderer and passed into
@@ -103,23 +104,46 @@ public class ChestModel<T extends ChestEntity>
     }
 
     @Override
-    public void setupAnim(ChestEntity entity,
-                          float limbSwing,
-                          float limbSwingAmount,
-                          float ageInTicks,
-                          float netHeadYaw,
-                          float headPitch) {
+    public void setupAnim(
+            ChestEntity entity,
+            float limbSwing,
+            float limbSwingAmount,
+            float ageInTicks,
+            float netHeadYaw,
+            float headPitch) {
+
+        this.root()
+                .getAllParts()
+                .forEach(ModelPart::resetPose);
+
+        if (entity.isOpen()) {
+            if (entity.openState.isStarted()) {
+                this.animate(
+                        entity.openState,
+                        ChestAnimation.CHEST_OPEN,
+                        ageInTicks
+                );
+            } else {
+                this.lid.xRot -=
+                        (float) Math.PI / 2F;
+            }
+        }
     }
 
     @Override
     public void renderToBuffer(
-            PoseStack poseStack,
-            VertexConsumer vertexConsumer,
+            @NotNull PoseStack poseStack,
+            @NotNull VertexConsumer vertexConsumer,
             int packedLight, int packedOverlay,
             float red, float green, float blue,
             float alpha) {
         bone.render(poseStack, vertexConsumer,
                 packedLight, packedOverlay, red,
                 green, blue, alpha);
+    }
+
+    @Override
+    public @NotNull ModelPart root() {
+        return this.bone;
     }
 }

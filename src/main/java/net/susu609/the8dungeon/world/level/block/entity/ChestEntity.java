@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 public class ChestEntity extends PropEntity {
-
+    private long lootSeed;
     private static final Vec3 SIZE =
             new Vec3(14 / 16.0, 15 / 16.0,
                     14 / 16.0);
@@ -60,8 +60,12 @@ public class ChestEntity extends PropEntity {
             @NotNull Player player,
             @NotNull InteractionHand hand) {
 
+        if (isOpen()) {
+            return InteractionResult.PASS;
+        }
+
         if (!level().isClientSide) {
-            setOpen(!isOpen());
+            setOpen(true);
         }
 
         return InteractionResult.sidedSuccess(
