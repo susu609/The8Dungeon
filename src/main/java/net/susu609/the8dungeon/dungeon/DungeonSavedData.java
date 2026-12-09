@@ -17,6 +17,13 @@ public final class DungeonSavedData extends SavedData {
 
     private static final String NAME = "susu609_dungeon";
     private final Map<Integer, RoomState> states = new HashMap<>();
+    /**
+     * Rooms whose bonus chest roll already
+     * happened (once per dungeon).
+     */
+    private final java.util.Set<Integer>
+            bonusRooms =
+            new java.util.HashSet<>();
     private boolean present;
     private long seed;
 
@@ -35,6 +42,9 @@ public final class DungeonSavedData extends SavedData {
         int[] ids = tag.getIntArray("room_ids");
         int[] st = tag.getIntArray("room_states");
         for (int i = 0; i < ids.length; i++) data.states.put(ids[i], RoomState.values()[st[i]]);
+        for (int id : tag.getIntArray(
+                "bonus_rooms"))
+            data.bonusRooms.add(id);
         return data;
     }
 
@@ -50,6 +60,7 @@ public final class DungeonSavedData extends SavedData {
         this.present = true;
         this.seed = seed;
         states.clear();
+        bonusRooms.clear();
         setDirty();   // báo Minecraft ghi xuống đĩa lần lưu tới
     }
 
@@ -59,6 +70,19 @@ public final class DungeonSavedData extends SavedData {
 
     public long seed() {
         return seed;
+    }
+
+    /**
+     * True only the first time for this
+     * room: the caller may roll the bonus
+     * chest.
+     */
+    public boolean markBonusEvaluated(
+            int roomId) {
+        if (!bonusRooms.add(roomId))
+            return false;
+        setDirty();
+        return true;
     }
 
     public int[] knownRooms() {
@@ -73,6 +97,9 @@ public final class DungeonSavedData extends SavedData {
         int[] st = Arrays.stream(ids).map(id -> states.get(id).ordinal()).toArray();
         tag.putIntArray("room_ids", ids);
         tag.putIntArray("room_states", st);
+        tag.putIntArray("bonus_rooms",
+                bonusRooms.stream()
+                        .mapToInt(Integer::intValue).toArray());
         return tag;
     }
 

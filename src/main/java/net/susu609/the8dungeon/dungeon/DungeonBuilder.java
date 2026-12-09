@@ -368,6 +368,30 @@ public final class DungeonBuilder {
                         FLAGS);   // also
             // marked in mask: mobs avoid it
         }
+        // Natural chest after pots, before
+        // mobs and plants: marked in the mask
+        // so neither lands on it.
+        int[] chest = obstacles == null ? null
+                :
+                ChestRewards.planNatural(world,
+                        room, obstacles,
+                        doorPoints(layout, room,
+                                origin));
+        if (chest != null)
+            ChestRewards.spawn(level,
+                    corner.getX() + chest[0] +
+                            0.5,
+                    origin.getY() + 1,
+                    corner.getZ() + chest[1] +
+                            0.5,
+                    ChestRewards.facingCenter(
+                            chest[0], chest[1],
+                            RoomObstacles.SIZE,
+                            RoomObstacles.SIZE),
+                    ChestRewards.seedFor(world,
+                            "natural",
+                            room.id(), 0),
+                    net.susu609.the8dungeon.world.level.block.entity.ChestEntity.Variant.NATURAL);
         List<MobSpot> spots =
                 planMobs(world, room,
                 role, tier,
