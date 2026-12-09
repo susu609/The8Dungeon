@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 159 class/kiểu Java, 20467 dòng, 422 phụ thuộc nội bộ
+- 162 class/kiểu Java, 20755 dòng, 427 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -26,7 +26,8 @@ flowchart LR
     RuneItemProperties["RuneItemProperties<br/><small>class · 52 dòng</small>"]
   end
   subgraph pkg_client_animation_definitions["client.animation.definitions"]
-    GateAnimation["GateAnimation<br/><small>class · 15 dòng</small>"]
+    ChestAnimation["ChestAnimation<br/><small>class · 46 dòng</small>"]
+    GateAnimation["GateAnimation<br/><small>class · 14 dòng</small>"]
     TargetDummyAnimation["TargetDummyAnimation<br/><small>class · 10 dòng</small>"]
   end
   subgraph pkg_client_effect["client.effect"]
@@ -58,7 +59,8 @@ flowchart LR
     DynamicLights["DynamicLights<br/><small>class · 336 dòng</small>"]
   end
   subgraph pkg_client_model["client.model"]
-    GateModel["GateModel<br/><small>class · 70 dòng</small>"]
+    ChestModel["ChestModel<br/><small>class · 125 dòng</small>"]
+    GateModel["GateModel<br/><small>class · 76 dòng</small>"]
     GraveKnightModel["GraveKnightModel<br/><small>class · 24 dòng</small>"]
     PedestalModel["PedestalModel<br/><small>class · 47 dòng</small>"]
     TargetDummyModel["TargetDummyModel<br/><small>class · 90 dòng</small>"]
@@ -143,7 +145,7 @@ flowchart LR
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
-    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 86 dòng</small>"]
+    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 95 dòng</small>"]
     ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 54 dòng</small>"]
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 49 dòng</small>"]
     ModMenusRegistry["ModMenusRegistry<br/><small>class · 33 dòng</small>"]
@@ -222,6 +224,7 @@ flowchart LR
     RuneItem["RuneItem<br/><small>class · 73 dòng</small>"]
   end
   subgraph pkg_world_level_block_entity["world.level.block.entity"]
+    ChestEntity["ChestEntity<br/><small>class · 103 dòng</small>"]
     GateEntity["GateEntity<br/><small>class · 116 dòng</small>"]
     PedestalEntity["PedestalEntity<br/><small>class · 199 dòng</small>"]
     PropEntity["PropEntity<br/><small>class · 94 dòng</small>"]
@@ -260,6 +263,9 @@ flowchart LR
   CharacterScreen --> ScreenUtil
   CharacterScreen --> StarterItem
   CharacterScreen --> TraitWidget
+  ChestEntity --> PropEntity
+  ChestModel --> ChestEntity
+  ChestModel --> Susu609Mod
   ClientboundDungeonSeedPacket --> DungeonClientState
   ClientboundDungeonSeedPacket --> Susu609Mod
   ClientboundEffectStacksPacket --> ClientEffectStacks
@@ -377,6 +383,7 @@ flowchart LR
   GateEntity --> PropEntity
   GateModel --> GateAnimation
   GateModel --> GateEntity
+  GateModel --> Susu609Mod
   GateRenderer --> GateEntity
   GateRenderer --> GateModel
   GraveKnight --> Charger
@@ -420,6 +427,7 @@ flowchart LR
   ModDataGenerators --> RuneTextureProvider
   ModDataGenerators --> Susu609Mod
   ModEnderMan --> RoomTag
+  ModEntitiesRegistry --> ChestEntity
   ModEntitiesRegistry --> GateEntity
   ModEntitiesRegistry --> GraveKnight
   ModEntitiesRegistry --> MerchantEntity
@@ -687,7 +695,8 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `GateAnimation` | class | 15 | - | - |
+| `ChestAnimation` | class | 46 | - | - |
+| `GateAnimation` | class | 14 | - | - |
 | `TargetDummyAnimation` | class | 10 | - | - |
 
 ### client.effect
@@ -737,7 +746,8 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `GateModel` | class | 70 | GateAnimation, GateEntity | - |
+| `ChestModel` | class | 125 | ChestEntity, Susu609Mod | - |
+| `GateModel` | class | 76 | GateAnimation, GateEntity, Susu609Mod | - |
 | `GraveKnightModel` | class | 24 | GraveKnight | - |
 | `PedestalModel` | class | 47 | PedestalEntity, Susu609Mod | - |
 | `TargetDummyModel` | class | 90 | Susu609Mod, TargetDummyAnimation, TargetDummyEntity | - |
@@ -849,7 +859,7 @@ flowchart LR
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
-| `ModEntitiesRegistry` | class | 86 | GateEntity, GraveKnight, MerchantEntity, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
+| `ModEntitiesRegistry` | class | 95 | ChestEntity, GateEntity, GraveKnight, MerchantEntity, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
 | `ModEntityRenderersRegistry` | class | 54 | GateModel, GateRenderer, GraveKnightRenderer, MerchantRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, SmallSpiderRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
 | `ModItemsRegistry` | class | 49 | ModBlocksRegistry, RuneItem, Susu609Mod | BuildCreativeModeTabContentsEvent |
 | `ModMenusRegistry` | class | 33 | ShopSellMenu, Susu609Mod | - |
@@ -964,6 +974,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `ChestEntity` | class | 103 | PropEntity | - |
 | `GateEntity` | class | 116 | PropEntity | - |
 | `PedestalEntity` | class | 199 | ModItemsRegistry, PlayerRunes, PropEntity, RuneItem | - |
 | `PropEntity` | class | 94 | - | - |
