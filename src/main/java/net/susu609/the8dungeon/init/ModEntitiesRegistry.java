@@ -13,6 +13,7 @@ import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.world.entity.GraveKnight;
 import net.susu609.the8dungeon.world.entity.MerchantEntity;
 import net.susu609.the8dungeon.world.entity.TargetDummyEntity;
+import net.susu609.the8dungeon.world.level.block.entity.ChestEntity;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
 
@@ -28,7 +29,15 @@ public final class ModEntitiesRegistry {
     public static final RegistryObject<EntityType<PedestalEntity>> PEDESTAL = ENTITIES.register("pedestal", () -> Builder.of(PedestalEntity::new, MISC).sized(1.0F, 1.0F).build("pedestal"));
 
     public static final RegistryObject<EntityType<TargetDummyEntity>> TARGET_DUMMY = ENTITIES.register("target_dummy", () -> Builder.of(TargetDummyEntity::new, MISC).sized(0.8F, 2.0F).build("target_dummy"));
-
+    public static final RegistryObject<EntityType<ChestEntity>>
+            CHEST =
+            ENTITIES.register("chest",
+                    () -> Builder.of(
+                                    ChestEntity::new,
+                                    MISC)
+                            .sized(0.875F,
+                                    0.9375F)
+                            .build("chest"));
     // Cửa hầm ngục 2x3x1 block. sized(rộng, cao): hitbox mặc định vuông 2x2x3;
     // GateEntity.size() + PropEntity.makeBoundingBox() thu lại đúng 2x3x1 và xoay theo hướng cửa.
     public static final RegistryObject<EntityType<GateEntity>> GATE = ENTITIES.register("gate", () -> Builder.of(GateEntity::new, MISC).sized(2.0F, 3.0F).build("gate"));
@@ -42,7 +51,7 @@ public final class ModEntitiesRegistry {
     public static final RegistryObject<EntityType<Spider>>
             SMALL_SPIDER =
             ENTITIES.register("small_spider",
-                    () -> Builder.<Spider>of(
+                    () -> Builder.of(
                                     Spider::new,
                                     MobCategory.MONSTER)
                             .sized(1.4F * 0.5F,

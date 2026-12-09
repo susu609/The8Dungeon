@@ -1,6 +1,5 @@
 package net.susu609.the8dungeon.client.animation.definitions;
 
-
 import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.Keyframe;

@@ -10,6 +10,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.client.animation.definitions.GateAnimation;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import org.jetbrains.annotations.NotNull;
@@ -32,7 +33,12 @@ import org.jetbrains.annotations.NotNull;
  */
 public class GateModel<T extends GateEntity> extends HierarchicalModel<T> {
 
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("susu609", "gate"), "main");
+    public static final ModelLayerLocation
+            LAYER_LOCATION =
+            new ModelLayerLocation(
+                    ResourceLocation.fromNamespaceAndPath(
+                            Susu609Mod.MODID,
+                            "gate"), "main");
 
     private final ModelPart root;
     private final ModelPart gate;
