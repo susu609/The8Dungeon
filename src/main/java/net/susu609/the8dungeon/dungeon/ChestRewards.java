@@ -78,8 +78,8 @@ public final class ChestRewards {
     public static final double MAX_DURABILITY =
             0.25;
     public static final int MAX_WEAPONS = 1;
-    public static final double H_SPEED = 0.22;
-    public static final double V_SPEED = 0.35;
+    public static final double H_SPEED = 0.10;
+    public static final double V_SPEED = 0.25;
     public static final int PICKUP_DELAY = 10;
     // ---- config (common: read on server) --
     public static final ForgeConfigSpec SPEC;
