@@ -18,12 +18,17 @@ public final class DungeonSavedData extends SavedData {
     private static final String NAME = "susu609_dungeon";
     private final Map<Integer, RoomState> states = new HashMap<>();
     /**
-     * Rooms whose bonus chest roll already
-     * happened (once per dungeon).
+     * Room clear reward lifecycle: absent =
+     * not resolved, in rewardPending =
+     * selected but not spawned yet, in
+     * rewardDone = finished (EMPTY too).
      */
     private final java.util.Set<Integer>
-            bonusRooms =
+            rewardDone =
             new java.util.HashSet<>();
+    private final Map<Integer,
+            RoomRewards.Pending> rewardPending =
+            new HashMap<>();
     private boolean present;
     private long seed;
 
@@ -43,8 +48,26 @@ public final class DungeonSavedData extends SavedData {
         int[] st = tag.getIntArray("room_states");
         for (int i = 0; i < ids.length; i++) data.states.put(ids[i], RoomState.values()[st[i]]);
         for (int id : tag.getIntArray(
+                "reward_done"))
+            data.rewardDone.add(id);
+        // Migration: rooms that already had
+        // the old bonus chest roll count as
+        // rewarded (no second chest).
+        for (int id : tag.getIntArray(
                 "bonus_rooms"))
-            data.bonusRooms.add(id);
+            data.rewardDone.add(id);
+        net.minecraft.nbt.ListTag pend =
+                tag.getList("reward_pending",
+                        net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < pend.size(); i++) {
+            CompoundTag t = pend.getCompound(i);
+            RoomRewards.Pending p =
+                    RoomRewards.Pending.load(t);
+            if (p != null && !data.rewardDone
+                    .contains(t.getInt("room")))
+                data.rewardPending.put(
+                        t.getInt("room"), p);
+        }
         return data;
     }
 
@@ -60,7 +83,8 @@ public final class DungeonSavedData extends SavedData {
         this.present = true;
         this.seed = seed;
         states.clear();
-        bonusRooms.clear();
+        rewardDone.clear();
+        rewardPending.clear();
         setDirty();   // báo Minecraft ghi xuống đĩa lần lưu tới
     }
 
@@ -72,17 +96,37 @@ public final class DungeonSavedData extends SavedData {
         return seed;
     }
 
-    /**
-     * True only the first time for this
-     * room: the caller may roll the bonus
-     * chest.
-     */
-    public boolean markBonusEvaluated(
+    public boolean rewardDone(int roomId) {
+        return rewardDone.contains(roomId);
+    }
+
+    public @org.jetbrains.annotations.Nullable
+    RoomRewards.Pending rewardPending(
             int roomId) {
-        if (!bonusRooms.add(roomId))
-            return false;
+        return rewardPending.get(roomId);
+    }
+
+    public boolean hasPendingRewards() {
+        return !rewardPending.isEmpty();
+    }
+
+    /**
+     * Stores the selected reward before any
+     * spawn attempt; ignored once resolved.
+     */
+    public void setRewardPending(int roomId,
+                                 RoomRewards.Pending p) {
+        if (rewardDone.contains(roomId) ||
+                rewardPending.containsKey(
+                        roomId))
+            return;
+        rewardPending.put(roomId, p);
         setDirty();
-        return true;
+    }
+
+    public void completeReward(int roomId) {
+        rewardPending.remove(roomId);
+        if (rewardDone.add(roomId)) setDirty();
     }
 
     public int[] knownRooms() {
@@ -97,9 +141,17 @@ public final class DungeonSavedData extends SavedData {
         int[] st = Arrays.stream(ids).map(id -> states.get(id).ordinal()).toArray();
         tag.putIntArray("room_ids", ids);
         tag.putIntArray("room_states", st);
-        tag.putIntArray("bonus_rooms",
-                bonusRooms.stream()
+        tag.putIntArray("reward_done",
+                rewardDone.stream()
                         .mapToInt(Integer::intValue).toArray());
+        net.minecraft.nbt.ListTag pend =
+                new net.minecraft.nbt.ListTag();
+        rewardPending.forEach((id, p) -> {
+            CompoundTag t = p.save();
+            t.putInt("room", id);
+            pend.add(t);
+        });
+        tag.put("reward_pending", pend);
         return tag;
     }
 

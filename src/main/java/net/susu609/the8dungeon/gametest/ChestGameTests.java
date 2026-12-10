@@ -15,7 +15,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.susu609.the8dungeon.dungeon.ChestRewards;
-import net.susu609.the8dungeon.dungeon.DungeonSavedData;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
 import net.susu609.the8dungeon.world.WorldRandom;
 import net.susu609.the8dungeon.world.level.block.entity.ChestEntity;
@@ -339,31 +338,6 @@ public class ChestGameTests {
                 old.open(p))
             h.fail("opened chest can reopen");
         p.discard();
-        h.succeed();
-    }
-
-    @GameTest(template = "empty")
-    public static void bonusEvaluatedOncePersisted(
-            GameTestHelper h) {
-        DungeonSavedData d =
-                new DungeonSavedData();
-        d.set(123L);
-        if (!d.markBonusEvaluated(4) ||
-                d.markBonusEvaluated(4))
-            h.fail("bonus evaluated twice");
-        DungeonSavedData loaded =
-                DungeonSavedData.load(
-                        d.save(new CompoundTag()));
-        if (loaded.markBonusEvaluated(4))
-            h.fail("bonus flag not saved");
-        if (ChestRewards.rollBonus(123L, 4) !=
-                ChestRewards.rollBonus(123L, 4))
-            h.fail("bonus roll not seeded");
-        if (ChestRewards.seedFor(123L, "bonus",
-                4, 0) ==
-                ChestRewards.seedFor(123L,
-                        "natural", 4, 0))
-            h.fail("sources collide");
         h.succeed();
     }
 

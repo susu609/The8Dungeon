@@ -52,7 +52,7 @@ public final class RoomCombat {
     /** Hết quái: CLEARED, mở khoá và mở cửa. */
     public static void clear(ServerLevel level, DungeonView view, DungeonLayout.Room room) {
         view.data().setState(room.id(), RoomState.CLEARED);
-        ChestRewards.onRoomCleared(level, view,
+        RoomRewards.onRoomCleared(level, view,
                 room);   // once per room,
         // persisted
         for (GateEntity g : gates(level, DungeonBuilder.roomBox(view.origin(), room))) {

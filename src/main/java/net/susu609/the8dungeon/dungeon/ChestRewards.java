@@ -5,15 +5,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.susu609.the8dungeon.Susu609Mod;
@@ -28,16 +24,14 @@ import java.util.List;
 
 /**
  * Reward chests: seeds, loot rolls, item
- * ejection, natural placement and the
- * room-clear bonus chest.
+ * ejection and natural placement. Bonus
+ * chests are spawned by RoomRewards.
  * <p>
  * RNG streams (all forks of the dungeon
  * seed, never the world/level random):
  * <ul>
  * <li>"chest"/"placement"/(cx,cz): natural
  * chest chance + cell</li>
- * <li>"chest"/"bonus"/(floor,room): bonus
- * chance</li>
  * <li>"chest"/source/(floor,room)/(index):
  * loot seed, assigned when the chest is
  * created</li>
@@ -85,8 +79,6 @@ public final class ChestRewards {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.DoubleValue
             NATURAL_CHANCE;
-    public static final ForgeConfigSpec.DoubleValue
-            BONUS_CHANCE;
     private static final int WEAPON_REROLLS = 3;
     private static final double SPREAD_DEG = 25;
     /**
@@ -101,7 +93,8 @@ public final class ChestRewards {
         // Floor 1: 4-6 NORMAL rooms, each with
         // 2-4 pots (~55% to drop something).
         // A chest is worth 2-4 rewards, so
-        // ~1 natural + ~1 bonus chest a floor.
+        // ~1 natural chest a floor; bonus
+        // chests: RoomRewards (4-8% a room).
         NATURAL_CHANCE = b.comment(
                         "Chance that a normal" +
                                 " 1x1 combat " +
@@ -114,19 +107,11 @@ public final class ChestRewards {
                         "naturalChestChance",
                         0.2,
                         0.0, 1.0);
-        BONUS_CHANCE = b.comment(
-                        "Chance of a bonus " +
-                                "chest when a" +
-                                " combat room" +
-                                " becomes " +
-                                "cleared " +
-                                "(evaluated " +
-                                "once per " +
-                                "room).")
-                .defineInRange(
-                        "bonusChestChance",
-                        0.25,
-                        0.0, 1.0);
+        // bonusChestChance was removed: bonus
+        // chests now come only from the room
+        // clear reward pool (RoomRewards).
+        // Forge drops the stale key from old
+        // config files when it corrects them.
         b.pop();
         SPEC = b.build();
     }
@@ -150,7 +135,8 @@ public final class ChestRewards {
 
     /**
      * Loot seed of a dungeon chest.
-     * source = "natural" or "bonus".
+     * source = "natural" (bonus chests use
+     * RoomRewards.chestSeed).
      */
     public static long seedFor(long dungeonSeed,
                                String source,
@@ -435,7 +421,7 @@ public final class ChestRewards {
                 z >= n - 1 || m[x][z];
     }
 
-    private static boolean nearDoor(int x,
+    static boolean nearDoor(int x,
                                     int z,
                                     List<int[]> doors) {
         for (int[] d : doors) {
@@ -447,101 +433,4 @@ public final class ChestRewards {
         return false;
     }
 
-    /**
-     * Called by RoomCombat.clear (COMBAT ->
-     * CLEARED). Evaluated once per room per
-     * dungeon (persisted in DungeonSavedData),
-     * so re-entry, reloads and rooms that were
-     * never in combat never roll.
-     */
-    public static void onRoomCleared(
-            ServerLevel level, DungeonView view,
-            DungeonLayout.Room room) {
-        DungeonSavedData data = view.data();
-        if (!data.markBonusEvaluated(room.id()))
-            return;
-        if (!rollBonus(data.seed(), room.id()))
-            return;
-        BlockPos corner =
-                DungeonBuilder.roomCorner(
-                        view.origin(), room);
-        int sx = room.cellsX() *
-                RoomObstacles.SIZE;
-        int sz = room.cellsZ() *
-                RoomObstacles.SIZE;
-        int[] cell = freeCell(level, corner, sx,
-                sz, DungeonBuilder.doorPoints(
-                        view.layout(), room,
-                        view.origin()));
-        if (cell == null) return;
-        spawn(level,
-                corner.getX() + cell[0] + 0.5,
-                corner.getY() + 1,
-                corner.getZ() + cell[1] + 0.5,
-                facingCenter(cell[0], cell[1],
-                        sx,
-                        sz),
-                seedFor(data.seed(), "bonus",
-                        room.id(), 0),
-                ChestEntity.Variant.BONUS);
-    }
-
-    public static boolean rollBonus(
-            long dungeonSeed, int roomId) {
-        return new WorldRandom(dungeonSeed)
-                .fork("chest").fork("bonus")
-                .at(FLOOR, roomId)
-                .nextDouble() <
-                chance(BONUS_CHANCE, 0.25);
-    }
-
-    /**
-     * Nearest free floor cell to the room
-     * center: two air blocks, away from
-     * doors, no player/mob/prop inside.
-     */
-    static int @Nullable [] freeCell(
-            ServerLevel level, BlockPos corner,
-            int sx, int sz, List<int[]> doors) {
-        int cx = sx / 2, cz = sz / 2;
-        int maxR = Math.max(sx, sz);
-        for (int rad = 0; rad < maxR; rad++)
-            for (int dx = -rad; dx <= rad; dx++)
-                for (int dz = -rad; dz <= rad;
-                     dz++) {
-                    if (Math.max(Math.abs(dx),
-                            Math.abs(dz)) !=
-                            rad)
-                        continue;
-                    int x = cx + dx, z =
-                            cz + dz;
-                    if (x < 2 || z < 2 ||
-                            x > sx - 3 ||
-                            z > sz - 3 ||
-                            nearDoor(x, z,
-                                    doors))
-                        continue;
-                    BlockPos p =
-                            corner.offset(x, 1,
-                                    z);
-                    if (!level.getBlockState(p)
-                            .isAir()
-                            ||
-                            !level.getBlockState(
-                                            p.above())
-                                    .isAir())
-                        continue;
-                    AABB box = new AABB(p,
-                            p.offset(1, 2, 1));
-                    if (!level.getEntities(
-                                    (Entity) null, box,
-                                    e -> !(e instanceof ItemEntity)
-                                            &&
-                                            !(e instanceof ExperienceOrb))
-                            .isEmpty())
-                        continue;
-                    return new int[]{x, z};
-                }
-        return null;
-    }
 }

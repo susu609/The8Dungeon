@@ -28,7 +28,18 @@ public final class RoomEntry {
 
         DungeonLayout.Room room =
                 view.roomAtChunk(player.getBlockX() >> 4, player.getBlockZ() >> 4);
-        if (room == null || view.data().state(room.id()) != RoomState.HIDDEN) return;
+        if (room == null) return;
+        RoomState state =
+                view.data().state(room.id());
+        if (state == RoomState.CLEARED &&
+                view.data()
+                        .hasPendingRewards()) {
+            RoomRewards.retry(player, view,
+                    room);   // spawn failed
+            // earlier
+            return;
+        }
+        if (state != RoomState.HIDDEN) return;
 
         AABB core = DungeonBuilder.roomBox(view.origin(), room).deflate(WALL, 0, WALL);
         if (core.contains(player.position())) RoomCombat.enter(player, view, room);
