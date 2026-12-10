@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 167 class/kiểu Java, 23174 dòng, 469 phụ thuộc nội bộ
+- 168 class/kiểu Java, 23409 dòng, 471 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -140,6 +140,7 @@ flowchart LR
     MeleeRhythmGameTests["MeleeRhythmGameTests<br/><small>class · 188 dòng</small>"]
     OnHitGameTests["OnHitGameTests<br/><small>class · 368 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
+    PropPushGameTests["PropPushGameTests<br/><small>class · 156 dòng</small>"]
     RoomRewardGameTests["RoomRewardGameTests<br/><small>class · 621 dòng</small>"]
     RunePickupGameTests["RunePickupGameTests<br/><small>class · 175 dòng</small>"]
     ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
@@ -230,9 +231,9 @@ flowchart LR
   end
   subgraph pkg_world_level_block_entity["world.level.block.entity"]
     ChestEntity["ChestEntity<br/><small>class · 307 dòng</small>"]
-    GateEntity["GateEntity<br/><small>class · 116 dòng</small>"]
-    PedestalEntity["PedestalEntity<br/><small>class · 199 dòng</small>"]
-    PropEntity["PropEntity<br/><small>class · 94 dòng</small>"]
+    GateEntity["GateEntity<br/><small>class · 131 dòng</small>"]
+    PedestalEntity["PedestalEntity<br/><small>class · 205 dòng</small>"]
+    PropEntity["PropEntity<br/><small>class · 152 dòng</small>"]
     RunePickupHandler["RunePickupHandler<br/><small>class · 74 dòng</small>"]
   end
   subgraph pkg_world_torch["world.torch"]
@@ -543,6 +544,8 @@ flowchart LR
   PotGameTests --> DungeonPots
   PotGameTests --> ModItemsRegistry
   PotGameTests --> RoomTag
+  PropPushGameTests --> GateEntity
+  PropPushGameTests --> ModEntitiesRegistry
   PropRenderer --> PropEntity
   ResourceHandler --> ClientboundResourcesPacket
   ResourceHandler --> DungeonView
@@ -898,6 +901,7 @@ flowchart LR
 | `MeleeRhythmGameTests` | class | 188 | PacedMelee, RoomMob, RoomTag | - |
 | `OnHitGameTests` | class | 368 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
+| `PropPushGameTests` | class | 156 | GateEntity, ModEntitiesRegistry | - |
 | `RoomRewardGameTests` | class | 621 | ChestEntity, ChestRewards, DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, ModEntitiesRegistry, RoomRewards, WorldRandom | - |
 | `RunePickupGameTests` | class | 175 | ModEntitiesRegistry, PedestalEntity, PlayerRunes, RuneDefinition, RuneRegistry | - |
 | `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
@@ -1027,9 +1031,9 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `ChestEntity` | class | 307 | ChestRewards, PropEntity | - |
-| `GateEntity` | class | 116 | PropEntity | - |
-| `PedestalEntity` | class | 199 | ModItemsRegistry, PlayerRunes, PropEntity, RuneItem | - |
-| `PropEntity` | class | 94 | - | - |
+| `GateEntity` | class | 131 | PropEntity | - |
+| `PedestalEntity` | class | 205 | ModItemsRegistry, PlayerRunes, PropEntity, RuneItem | - |
+| `PropEntity` | class | 152 | - | - |
 | `RunePickupHandler` | class | 74 | PedestalEntity, Susu609Mod | AttackEntityEvent, PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
 
 ### world.torch
