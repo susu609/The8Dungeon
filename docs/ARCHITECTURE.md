@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 168 class/kiểu Java, 23409 dòng, 471 phụ thuộc nội bộ
+- 176 class/kiểu Java, 23997 dòng, 486 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -34,6 +34,7 @@ flowchart LR
     ClientEffectStacks["ClientEffectStacks<br/><small>class · 59 dòng</small>"]
   end
   subgraph pkg_client_gui["client.gui"]
+    EventClientHandler["EventClientHandler<br/><small>class · 23 dòng</small>"]
     MiniMapOverlay["MiniMapOverlay<br/><small>class · 198 dòng</small>"]
     ResourceHudOverlay["ResourceHudOverlay<br/><small>class · 217 dòng</small>"]
     RuneInventoryPanel["RuneInventoryPanel<br/><small>class · 76 dòng</small>"]
@@ -41,6 +42,7 @@ flowchart LR
   end
   subgraph pkg_client_gui_screens["client.gui.screens"]
     CharacterScreen["CharacterScreen<br/><small>class · 960 dòng</small>"]
+    EventScreen["EventScreen<br/><small>class · 117 dòng</small>"]
     ModTitleScreen["ModTitleScreen<br/><small>class · 492 dòng</small>"]
     ShopSellScreen["ShopSellScreen<br/><small>class · 148 dòng</small>"]
     TitleScreenHook["TitleScreenHook<br/><small>class · 24 dòng</small>"]
@@ -183,10 +185,13 @@ flowchart LR
   subgraph pkg_network["network"]
     ClientboundDungeonSeedPacket["ClientboundDungeonSeedPacket<br/><small>class · 44 dòng</small>"]
     ClientboundEffectStacksPacket["ClientboundEffectStacksPacket<br/><small>record · 66 dòng</small>"]
+    ClientboundOpenEventPacket["ClientboundOpenEventPacket<br/><small>record · 63 dòng</small>"]
     ClientboundResourcesPacket["ClientboundResourcesPacket<br/><small>record · 79 dòng</small>"]
     ClientboundRuneListPacket["ClientboundRuneListPacket<br/><small>class · 63 dòng</small>"]
     ClientboundVisitedRoomsPacket["ClientboundVisitedRoomsPacket<br/><small>class · 39 dòng</small>"]
+    EventChoiceView["EventChoiceView<br/><small>record · 7 dòng</small>"]
     ServerboundCharacterPacket["ServerboundCharacterPacket<br/><small>class · 141 dòng</small>"]
+    ServerboundEventChoicePacket["ServerboundEventChoicePacket<br/><small>record · 84 dòng</small>"]
   end
   subgraph pkg_rune["rune"]
     ClientRuneState["ClientRuneState<br/><small>class · 16 dòng</small>"]
@@ -235,6 +240,11 @@ flowchart LR
     PedestalEntity["PedestalEntity<br/><small>class · 205 dòng</small>"]
     PropEntity["PropEntity<br/><small>class · 152 dòng</small>"]
     RunePickupHandler["RunePickupHandler<br/><small>class · 74 dòng</small>"]
+  end
+  subgraph pkg_world_level_block_entity_event["world.level.block.entity.event"]
+    EventChoice["EventChoice<br/><small>record · 28 dòng</small>"]
+    EventPropEntity["EventPropEntity<br/><small>class · 260 dòng</small>"]
+    EventResult["EventResult<br/><small>enum · 6 dòng</small>"]
   end
   subgraph pkg_world_torch["world.torch"]
     ModUnlitTorchBlock["ModUnlitTorchBlock<br/><small>class · 22 dòng</small>"]
@@ -291,6 +301,7 @@ flowchart LR
   ClientboundDungeonSeedPacket --> Susu609Mod
   ClientboundEffectStacksPacket --> ClientEffectStacks
   ClientboundEffectStacksPacket --> Susu609Mod
+  ClientboundOpenEventPacket --> EventChoiceView
   ClientboundResourcesPacket --> Susu609Mod
   ClientboundRuneListPacket --> ClientRuneState
   ClientboundRuneListPacket --> Susu609Mod
@@ -404,6 +415,18 @@ flowchart LR
   DynamicLights --> ModMobEffectsRegistry
   DynamicLights --> Susu609Mod
   EntityResources --> ModAttributesRegistry
+  EventClientHandler --> ClientboundOpenEventPacket
+  EventClientHandler --> EventScreen
+  EventPropEntity --> ClientboundOpenEventPacket
+  EventPropEntity --> EventChoice
+  EventPropEntity --> EventChoiceView
+  EventPropEntity --> EventResult
+  EventPropEntity --> PropEntity
+  EventPropEntity --> Susu609Mod
+  EventPropEntity --> WorldRandom
+  EventScreen --> EventChoiceView
+  EventScreen --> ServerboundEventChoicePacket
+  EventScreen --> Susu609Mod
   GateEntity --> PropEntity
   GateModel --> GateAnimation
   GateModel --> GateEntity
@@ -660,6 +683,8 @@ flowchart LR
   ServerboundCharacterPacket --> CharacterTrait
   ServerboundCharacterPacket --> StarterItem
   ServerboundCharacterPacket --> Susu609Mod
+  ServerboundEventChoicePacket --> EventPropEntity
+  ServerboundEventChoicePacket --> Susu609Mod
   ShopGameTests --> DungeonLayout
   ShopGameTests --> DungeonShop
   ShopGameTests --> MerchantEntity
@@ -759,6 +784,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `EventClientHandler` | class | 23 | ClientboundOpenEventPacket, EventScreen | - |
 | `MiniMapOverlay` | class | 198 | DungeonClientState, DungeonLayout, Susu609Mod | RenderGuiEvent, RenderGuiEvent.Post |
 | `ResourceHudOverlay` | class | 217 | ClientboundResourcesPacket, DungeonClientState, Susu609Mod | BossEvent, BossEvent.BossBarColor, ClientPlayerNetworkEvent, ClientPlayerNetworkEvent.LoggingOut, RenderGuiEvent, RenderGuiEvent.Post, RenderGuiOverlayEvent, RenderGuiOverlayEvent.Pre |
 | `RuneInventoryPanel` | class | 76 | ClientRuneState, ModItemsRegistry, RuneItem, Susu609Mod | ScreenEvent, ScreenEvent.Render |
@@ -769,6 +795,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `CharacterScreen` | class | 960 | CharacterClass, CharacterCreation, CharacterPreview, CharacterTheme, CharacterTrait, ItemSlotWidget, ScreenUtil, StarterItem, TraitWidget | - |
+| `EventScreen` | class | 117 | EventChoiceView, ServerboundEventChoicePacket, Susu609Mod | - |
 | `ModTitleScreen` | class | 492 | CharacterCreation, CharacterScreen, PendingCharacter, ScreenUtil, Susu609Mod, TitleScreenInterface | - |
 | `ShopSellScreen` | class | 148 | ModMenusRegistry, ShopPrices, ShopSellMenu, Susu609Mod | FMLClientSetupEvent |
 | `TitleScreenHook` | class | 24 | ModTitleScreen, Susu609Mod | ScreenEvent, ScreenEvent.Opening |
@@ -953,10 +980,13 @@ flowchart LR
 |---|---|---|---|---|
 | `ClientboundDungeonSeedPacket` | class | 44 | DungeonClientState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ClientboundEffectStacksPacket` | record | 66 | ClientEffectStacks, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
+| `ClientboundOpenEventPacket` | record | 63 | EventChoiceView | - |
 | `ClientboundResourcesPacket` | record | 79 | Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ClientboundRuneListPacket` | class | 63 | ClientRuneState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 | `ClientboundVisitedRoomsPacket` | class | 39 | DungeonClientState, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
+| `EventChoiceView` | record | 7 | - | - |
 | `ServerboundCharacterPacket` | class | 141 | CharacterApply, CharacterClass, CharacterCreation, CharacterTrait, StarterItem, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
+| `ServerboundEventChoicePacket` | record | 84 | EventPropEntity, Susu609Mod | FMLCommonSetupEvent, NetworkEvent, NetworkEvent.Context |
 
 ### rune
 
@@ -1035,6 +1065,14 @@ flowchart LR
 | `PedestalEntity` | class | 205 | ModItemsRegistry, PlayerRunes, PropEntity, RuneItem | - |
 | `PropEntity` | class | 152 | - | - |
 | `RunePickupHandler` | class | 74 | PedestalEntity, Susu609Mod | AttackEntityEvent, PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
+
+### world.level.block.entity.event
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `EventChoice` | record | 28 | - | - |
+| `EventPropEntity` | class | 260 | ClientboundOpenEventPacket, EventChoice, EventChoiceView, EventResult, PropEntity, Susu609Mod, WorldRandom | - |
+| `EventResult` | enum | 6 | - | - |
 
 ### world.torch
 
