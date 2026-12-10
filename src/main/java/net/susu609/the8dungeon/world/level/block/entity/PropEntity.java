@@ -8,6 +8,8 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -87,8 +89,64 @@ public class PropEntity extends Entity {
         return true;
     }
 
+    // Solid box: walking entities stop at
+    // the edge and never overlap,
+    // so vanilla LivingEntity.pushEntities
+    // never fires.
+    // Look slightly outside the box for
+    // living entities pressing against it.
+    private static final double TOUCH = 0.05;
+    private static final double PUSH = 0.05;
+            // speed added per touching
+            // entity per tick
+    private static final double FRICTION = 0.6;
+
+    /**
+     * Pushable by default. Subclasses that
+     * must stay fixed
+     * (Gate, Pedestal) override this and
+     * return false.
+     * Independent of collision
+     * (canBeCollidedWith),
+     * interaction (isPickable/interact) and
+     * damage (hurt).
+     */
     @Override
-    public boolean isPushable() {   // không bị đẩy
-        return false;
+    public boolean isPushable() {
+        return true;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide ||
+                !isPushable()) return;
+        Vec3 v = getDeltaMovement();
+        for (Entity e : level().getEntities(
+                this,
+                getBoundingBox().inflate(TOUCH,
+                        -0.01, TOUCH),
+                e -> e instanceof LivingEntity &&
+                        e.isAlive()
+                        && !e.isSpectator() &&
+                        !e.noPhysics)) {
+            double dx = getX() - e.getX();
+            double dz = getZ() - e.getZ();
+            double len = Math.sqrt(
+                    dx * dx + dz * dz);
+            if (len < 1.0E-4) continue;
+            v = v.add(dx / len * PUSH, 0,
+                    dz / len * PUSH);
+        }
+        if (v.lengthSqr() < 1.0E-6) {
+            if (!v.equals(Vec3.ZERO))
+                setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        move(MoverType.SELF,
+                v);   // collides with
+        // blocks; gravity unchanged (noGravity)
+        setDeltaMovement(v.multiply(FRICTION, 0,
+                FRICTION));
     }
 }

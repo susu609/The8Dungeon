@@ -195,4 +195,10 @@ public class PedestalEntity extends PropEntity {
                 tag.getUUID("RuneHitbox") :
                 null;
     }
+
+    @Override
+    public boolean isPushable() {   // fixed
+        // in place, keeps rune display aligned
+        return false;
+    }
 }

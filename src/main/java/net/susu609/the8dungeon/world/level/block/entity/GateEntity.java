@@ -57,7 +57,16 @@ public class GateEntity extends PropEntity {
 
     @Override
     public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
-        if (!level().isClientSide && !isLocked()) setOpen(!isOpen());
+        // Player may only open a closed,
+        // unlocked gate; never close or toggle.
+        // Closing/locking stays with the
+        // dungeon (RoomCombat ->
+        // setLocked/setOpen).
+        if (isOpen() || isLocked())
+            return InteractionResult.PASS;
+        // no state change, no animation
+        if (!level().isClientSide)
+            setOpen(true);
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
@@ -110,6 +119,12 @@ public class GateEntity extends PropEntity {
     @Override
     public boolean canBeCollidedWith() {
         return !isOpen();
+    }
+
+    @Override
+    public boolean isPushable() {   // fixed
+        // in place
+        return false;
     }
 
 }
