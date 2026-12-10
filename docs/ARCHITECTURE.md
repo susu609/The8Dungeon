@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 165 class/kiểu Java, 22073 dòng, 452 phụ thuộc nội bộ
+- 167 class/kiểu Java, 23174 dòng, 469 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -93,7 +93,7 @@ flowchart LR
     RuneVisualSpec["RuneVisualSpec<br/><small>record · 44 dòng</small>"]
   end
   subgraph pkg_dungeon["dungeon"]
-    ChestRewards["ChestRewards<br/><small>class · 548 dòng</small>"]
+    ChestRewards["ChestRewards<br/><small>class · 437 dòng</small>"]
     DungeonArcherGoal["DungeonArcherGoal<br/><small>class · 216 dòng</small>"]
     DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 54 dòng</small>"]
     DungeonBuilder["DungeonBuilder<br/><small>class · 575 dòng</small>"]
@@ -103,7 +103,7 @@ flowchart LR
     DungeonLayout["DungeonLayout<br/><small>class · 416 dòng</small>"]
     DungeonParams["DungeonParams<br/><small>record · 60 dòng</small>"]
     DungeonPots["DungeonPots<br/><small>class · 271 dòng</small>"]
-    DungeonSavedData["DungeonSavedData<br/><small>class · 107 dòng</small>"]
+    DungeonSavedData["DungeonSavedData<br/><small>class · 159 dòng</small>"]
     DungeonService["DungeonService<br/><small>class · 47 dòng</small>"]
     DungeonShop["DungeonShop<br/><small>class · 832 dòng</small>"]
     DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
@@ -111,10 +111,11 @@ flowchart LR
     MobPool["MobPool<br/><small>enum · 87 dòng</small>"]
     RoomClear["RoomClear<br/><small>class · 41 dòng</small>"]
     RoomCombat["RoomCombat<br/><small>class · 96 dòng</small>"]
-    RoomEntry["RoomEntry<br/><small>class · 37 dòng</small>"]
+    RoomEntry["RoomEntry<br/><small>class · 48 dòng</small>"]
     RoomMob["RoomMob<br/><small>enum · 232 dòng</small>"]
     RoomObstacles["RoomObstacles<br/><small>class · 390 dòng</small>"]
     RoomPreset["RoomPreset<br/><small>enum · 40 dòng</small>"]
+    RoomRewards["RoomRewards<br/><small>class · 554 dòng</small>"]
     RoomState["RoomState<br/><small>enum · 4 dòng</small>"]
     RoomTag["RoomTag<br/><small>class · 52 dòng</small>"]
     ShopPrices["ShopPrices<br/><small>class · 232 dòng</small>"]
@@ -132,13 +133,14 @@ flowchart LR
     TorchPickupHandler["TorchPickupHandler<br/><small>class · 67 dòng</small>"]
   end
   subgraph pkg_gametest["gametest"]
-    ChestGameTests["ChestGameTests<br/><small>class · 393 dòng</small>"]
+    ChestGameTests["ChestGameTests<br/><small>class · 367 dòng</small>"]
     DoorCrossingGameTests["DoorCrossingGameTests<br/><small>class · 118 dòng</small>"]
     DungeonMobGameTests["DungeonMobGameTests<br/><small>class · 282 dòng</small>"]
     LootGameTests["LootGameTests<br/><small>class · 372 dòng</small>"]
     MeleeRhythmGameTests["MeleeRhythmGameTests<br/><small>class · 188 dòng</small>"]
     OnHitGameTests["OnHitGameTests<br/><small>class · 368 dòng</small>"]
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
+    RoomRewardGameTests["RoomRewardGameTests<br/><small>class · 621 dòng</small>"]
     RunePickupGameTests["RunePickupGameTests<br/><small>class · 175 dòng</small>"]
     ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
@@ -270,7 +272,6 @@ flowchart LR
   ChestEntity --> PropEntity
   ChestGameTests --> ChestEntity
   ChestGameTests --> ChestRewards
-  ChestGameTests --> DungeonSavedData
   ChestGameTests --> ModEntitiesRegistry
   ChestGameTests --> WorldRandom
   ChestModel --> ChestAnimation
@@ -279,10 +280,7 @@ flowchart LR
   ChestRenderer --> ChestEntity
   ChestRenderer --> ChestModel
   ChestRewards --> ChestEntity
-  ChestRewards --> DungeonBuilder
   ChestRewards --> DungeonLayout
-  ChestRewards --> DungeonSavedData
-  ChestRewards --> DungeonView
   ChestRewards --> ModAttributesRegistry
   ChestRewards --> ModEntitiesRegistry
   ChestRewards --> RoomObstacles
@@ -367,6 +365,7 @@ flowchart LR
   DungeonPots --> PropEntity
   DungeonPots --> RoomTag
   DungeonPots --> Susu609Mod
+  DungeonSavedData --> RoomRewards
   DungeonSavedData --> RoomState
   DungeonService --> DungeonBuilder
   DungeonService --> DungeonLayout
@@ -559,18 +558,19 @@ flowchart LR
   RoomClear --> RoomState
   RoomClear --> RoomTag
   RoomClear --> Susu609Mod
-  RoomCombat --> ChestRewards
   RoomCombat --> DungeonBuilder
   RoomCombat --> DungeonLayout
   RoomCombat --> DungeonSync
   RoomCombat --> DungeonView
   RoomCombat --> GateEntity
+  RoomCombat --> RoomRewards
   RoomCombat --> RoomState
   RoomCombat --> RoomTag
   RoomEntry --> DungeonBuilder
   RoomEntry --> DungeonLayout
   RoomEntry --> DungeonView
   RoomEntry --> RoomCombat
+  RoomEntry --> RoomRewards
   RoomEntry --> RoomState
   RoomEntry --> Susu609Mod
   RoomMob --> DerivedStatHandler
@@ -583,6 +583,25 @@ flowchart LR
   RoomObstacles --> DungeonLayout
   RoomObstacles --> RoomPreset
   RoomObstacles --> WorldRandom
+  RoomRewardGameTests --> ChestEntity
+  RoomRewardGameTests --> ChestRewards
+  RoomRewardGameTests --> DungeonBuilder
+  RoomRewardGameTests --> DungeonLayout
+  RoomRewardGameTests --> DungeonParams
+  RoomRewardGameTests --> DungeonSavedData
+  RoomRewardGameTests --> ModEntitiesRegistry
+  RoomRewardGameTests --> RoomRewards
+  RoomRewardGameTests --> WorldRandom
+  RoomRewards --> ChestEntity
+  RoomRewards --> ChestRewards
+  RoomRewards --> DungeonBuilder
+  RoomRewards --> DungeonLayout
+  RoomRewards --> DungeonSavedData
+  RoomRewards --> DungeonView
+  RoomRewards --> ModAttributesRegistry
+  RoomRewards --> RoomPreset
+  RoomRewards --> Susu609Mod
+  RoomRewards --> WorldRandom
   RoomTag --> DungeonLayout
   RuneDefinition --> RuneEffectType
   RuneDefinition --> RuneMode
@@ -823,7 +842,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ChestRewards` | class | 548 | ChestEntity, DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonView, ModAttributesRegistry, ModEntitiesRegistry, RoomObstacles, Susu609Mod, WorldRandom | - |
+| `ChestRewards` | class | 437 | ChestEntity, DungeonLayout, ModAttributesRegistry, ModEntitiesRegistry, RoomObstacles, Susu609Mod, WorldRandom | - |
 | `DungeonArcherGoal` | class | 216 | - | - |
 | `DungeonAutoBuild` | class | 54 | DungeonSavedData, DungeonService, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent, ServerStartedEvent |
 | `DungeonBuilder` | class | 575 | ChestEntity, ChestRewards, DungeonLayout, DungeonParams, DungeonShop, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
@@ -833,18 +852,19 @@ flowchart LR
 | `DungeonLayout` | class | 416 | DungeonParams, RoomPreset, WorldRandom | - |
 | `DungeonParams` | record | 60 | DungeonLayout, RoomPreset | - |
 | `DungeonPots` | class | 271 | DungeonBuilder, ModAttributesRegistry, PropEntity, RoomTag, Susu609Mod | BlockEvent, BlockEvent.BreakEvent, ExplosionEvent, ExplosionEvent.Detonate, LivingDropsEvent, LivingExperienceDropEvent |
-| `DungeonSavedData` | class | 107 | RoomState | - |
+| `DungeonSavedData` | class | 159 | RoomRewards, RoomState | - |
 | `DungeonService` | class | 47 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomState, WorldRandom | - |
 | `DungeonShop` | class | 832 | DungeonLayout, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RuneDefinition, RuneDescriber, RuneItem, RuneRegistry, ShopPrices, Susu609Mod, WorldRandom | PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
 | `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
 | `DungeonView` | record | 55 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
 | `MobPool` | enum | 87 | DungeonLayout, RoomMob | - |
 | `RoomClear` | class | 41 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
-| `RoomCombat` | class | 96 | ChestRewards, DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomState, RoomTag | - |
-| `RoomEntry` | class | 37 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
+| `RoomCombat` | class | 96 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomRewards, RoomState, RoomTag | - |
+| `RoomEntry` | class | 48 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomRewards, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
 | `RoomMob` | enum | 232 | DerivedStatHandler, DungeonArcherGoal, GraveKnight, MobAccessor, ModEntitiesRegistry, MonsterStats, Susu609Mod | - |
 | `RoomObstacles` | class | 390 | DungeonLayout, RoomPreset, WorldRandom | - |
 | `RoomPreset` | enum | 40 | - | - |
+| `RoomRewards` | class | 554 | ChestEntity, ChestRewards, DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonView, ModAttributesRegistry, RoomPreset, Susu609Mod, WorldRandom | - |
 | `RoomState` | enum | 4 | - | - |
 | `RoomTag` | class | 52 | DungeonLayout | - |
 | `ShopPrices` | class | 232 | ModItemsRegistry, TorchBurn | - |
@@ -871,13 +891,14 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ChestGameTests` | class | 393 | ChestEntity, ChestRewards, DungeonSavedData, ModEntitiesRegistry, WorldRandom | - |
+| `ChestGameTests` | class | 367 | ChestEntity, ChestRewards, ModEntitiesRegistry, WorldRandom | - |
 | `DoorCrossingGameTests` | class | 118 | DungeonBuilder, DungeonLayout | - |
 | `DungeonMobGameTests` | class | 282 | CombatDamage, DungeonArcherGoal, ModAttributesRegistry, ModEntitiesRegistry, MonsterStats, RoomMob, RoomTag | - |
 | `LootGameTests` | class | 372 | ModEntitiesRegistry, RoomMob | - |
 | `MeleeRhythmGameTests` | class | 188 | PacedMelee, RoomMob, RoomTag | - |
 | `OnHitGameTests` | class | 368 | ModItemsRegistry, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | - |
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
+| `RoomRewardGameTests` | class | 621 | ChestEntity, ChestRewards, DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, ModEntitiesRegistry, RoomRewards, WorldRandom | - |
 | `RunePickupGameTests` | class | 175 | ModEntitiesRegistry, PedestalEntity, PlayerRunes, RuneDefinition, RuneRegistry | - |
 | `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
