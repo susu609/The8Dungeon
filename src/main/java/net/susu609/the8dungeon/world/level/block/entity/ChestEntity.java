@@ -39,8 +39,8 @@ import java.util.List;
  * and the pending rewards, so an unload
  * during OPENING resumes without a reroll.
  */
-public class ChestEntity extends PropEntity {
-
+public class ChestEntity extends PropEntity
+        implements ChestVisual {
     public static final int EJECT_TICK = 5;
     public static final int OPEN_TICKS = 10;
     private static final EntityDataAccessor<Byte>
@@ -48,16 +48,14 @@ public class ChestEntity extends PropEntity {
             SynchedEntityData.defineId(
                     ChestEntity.class,
                     EntityDataSerializers.BYTE);
-    private final List<ItemStack> pending =
-            new ArrayList<>();
-
     private static final Vec3 SIZE =
             new Vec3(14 / 16.0, 15 / 16.0,
                     14 / 16.0);
-    private long lootSeed;
-
     public final AnimationState openState =
             new AnimationState();
+    private final List<ItemStack> pending =
+            new ArrayList<>();
+    private long lootSeed;
     /**
      * A zero seed is valid: this flag, not
      * the value, says "assigned".
@@ -65,6 +63,12 @@ public class ChestEntity extends PropEntity {
     private boolean hasSeed;
     private Variant variant = Variant.NATURAL;
     private int openTicks;
+
+    public ChestEntity(
+            EntityType<? extends PropEntity> type,
+            Level level) {
+        super(type, level);
+    }
 
     private static <E extends Enum<E>> E parse(
             Class<E> type, String name, E def) {
@@ -75,29 +79,12 @@ public class ChestEntity extends PropEntity {
         }
     }
 
-    @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(DATA_STATE,
-                (byte) State.CLOSED.ordinal());
-    }
-
-    public ChestEntity(
-            EntityType<? extends PropEntity> type,
-            Level level) {
-        super(type, level);
-    }
-
-    @Override
-    protected Vec3 size() {
-        return SIZE;
-    }
 
     public State state() {
         int i = this.entityData.get(DATA_STATE);
         State[] all = State.values();
-        return i >= 0 && i < all.length ? all[i]
-                : State.CLOSED;
+        return i >= 0 && i < all.length ?
+                all[i] : State.CLOSED;
     }
 
     private void setState(State s) {
@@ -105,10 +92,6 @@ public class ChestEntity extends PropEntity {
                 (byte) s.ordinal());
     }
 
-    /** Lid not closed (OPENING or OPENED). */
-    public boolean isOpen() {
-        return state() != State.CLOSED;
-    }
 
     /**
      * Assigned once at creation.
@@ -140,19 +123,6 @@ public class ChestEntity extends PropEntity {
         return openTicks;
     }
 
-    @Override
-    public @NotNull InteractionResult interact(
-            @NotNull Player player,
-            @NotNull InteractionHand hand) {
-        if (isOpen())
-            return InteractionResult.PASS;
-        if (level().isClientSide)
-            return InteractionResult.SUCCESS;
-        if (player instanceof ServerPlayer sp)
-            open(sp);
-        return InteractionResult.CONSUME;
-    }
-
     /**
      * Server only. The first accepted call
      * wins; any later one (same tick or not)
@@ -178,23 +148,8 @@ public class ChestEntity extends PropEntity {
                 getZ(), SoundEvents.CHEST_OPEN,
                 SoundSource.BLOCKS, 0.5F,
                 level.random.nextFloat() *
-                        0.1F +
-                        0.9F);
+                        0.1F + 0.9F);
         return true;
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (level().isClientSide ||
-                state() != State.OPENING)
-            return;
-        openTicks++;
-        if (openTicks >= EJECT_TICK)
-            ejectPending();
-        if (openTicks >= OPEN_TICKS &&
-                pending.isEmpty())
-            setState(State.OPENED);
     }
 
     /**
@@ -226,6 +181,58 @@ public class ChestEntity extends PropEntity {
         }
         pending.clear();
         pending.addAll(left);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_STATE,
+                (byte) State.CLOSED.ordinal());
+    }
+
+    @Override
+    protected Vec3 size() {
+        return SIZE;
+    }
+
+    /**
+     * Lid not closed (OPENING or OPENED).
+     */
+    @Override
+    public boolean isOpen() {
+        return state() != State.CLOSED;
+    }
+
+    @Override
+    public AnimationState getOpenAnimationState() {
+        return this.openState;
+    }
+
+    @Override
+    public @NotNull InteractionResult interact(
+            @NotNull Player player,
+            @NotNull InteractionHand hand) {
+        if (isOpen())
+            return InteractionResult.PASS;
+        if (level().isClientSide)
+            return InteractionResult.SUCCESS;
+        if (player instanceof ServerPlayer sp)
+            open(sp);
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide ||
+                state() != State.OPENING)
+            return;
+        openTicks++;
+        if (openTicks >= EJECT_TICK)
+            ejectPending();
+        if (openTicks >= OPEN_TICKS &&
+                pending.isEmpty())
+            setState(State.OPENED);
     }
 
     @Override
@@ -270,14 +277,14 @@ public class ChestEntity extends PropEntity {
         super.readAdditionalSaveData(tag);
         State s;
         if (tag.contains("ChestState",
-                Tag.TAG_STRING))
-            s = parse(State.class,
-                    tag.getString("ChestState"),
-                    State.CLOSED);
+                Tag.TAG_STRING)) s =
+                parse(State.class,
+                        tag.getString(
+                                "ChestState"),
+                        State.CLOSED);
         else                                  // old save: boolean only
-            s = tag.getBoolean("Open")
-                    ? State.OPENED :
-                    State.CLOSED;
+            s = tag.getBoolean("Open") ?
+                    State.OPENED : State.CLOSED;
         hasSeed = tag.contains("LootSeed",
                 Tag.TAG_LONG);
         lootSeed = hasSeed ?

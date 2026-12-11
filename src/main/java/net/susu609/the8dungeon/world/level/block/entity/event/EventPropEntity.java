@@ -27,7 +27,6 @@ public abstract class EventPropEntity
             SynchedEntityData.defineId(
                     EventPropEntity.class,
                     EntityDataSerializers.BYTE);
-    private final State state = State.AVAILABLE;
     private long eventSeed;
     private boolean hasSeed;
 

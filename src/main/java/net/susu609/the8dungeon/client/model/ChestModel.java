@@ -8,12 +8,13 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.client.animation.definitions.ChestAnimation;
-import net.susu609.the8dungeon.world.level.block.entity.ChestEntity;
+import net.susu609.the8dungeon.world.level.block.entity.ChestVisual;
 import org.jetbrains.annotations.NotNull;
 
-public class ChestModel<T extends ChestEntity>
+public class ChestModel<T extends Entity & ChestVisual>
         extends HierarchicalModel<T> {
     // This layer location should be baked
     // with EntityRendererProvider.Context in
@@ -105,7 +106,7 @@ public class ChestModel<T extends ChestEntity>
 
     @Override
     public void setupAnim(
-            ChestEntity entity,
+            T entity,
             float limbSwing,
             float limbSwingAmount,
             float ageInTicks,
@@ -116,17 +117,23 @@ public class ChestModel<T extends ChestEntity>
                 .getAllParts()
                 .forEach(ModelPart::resetPose);
 
-        if (entity.isOpen()) {
-            if (entity.openState.isStarted()) {
-                this.animate(
-                        entity.openState,
-                        ChestAnimation.CHEST_OPEN,
-                        ageInTicks
-                );
-            } else {
-                this.lid.xRot -=
-                        (float) Math.PI / 2F;
-            }
+        if (!entity.isOpen()) {
+            return;
+        }
+
+        if (entity.getOpenAnimationState()
+                .isStarted()) {
+
+            this.animate(
+                    entity.getOpenAnimationState(),
+                    ChestAnimation.CHEST_OPEN,
+                    ageInTicks
+            );
+
+        } else {
+
+            this.lid.xRot -=
+                    (float) Math.PI / 2F;
         }
     }
 

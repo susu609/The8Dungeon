@@ -8,12 +8,13 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.susu609.the8dungeon.client.model.ChestModel;
-import net.susu609.the8dungeon.world.level.block.entity.ChestEntity;
+import net.susu609.the8dungeon.world.level.block.entity.ChestVisual;
 import org.jetbrains.annotations.NotNull;
 
-public class ChestRenderer
-        extends EntityRenderer<ChestEntity> {
+public class ChestRenderer<T extends Entity & ChestVisual>
+        extends EntityRenderer<T> {
 
     private static final ResourceLocation
             TEXTURE =
@@ -22,8 +23,7 @@ public class ChestRenderer
                     "textures/entity/chest" +
                             "/normal.png"
             );
-    private final ChestModel<ChestEntity> model;
-
+    private final ChestModel<T> model;
     public ChestRenderer(
             EntityRendererProvider.Context context) {
         super(context);
@@ -37,7 +37,7 @@ public class ChestRenderer
 
     @Override
     public void render(
-            @NotNull ChestEntity entity,
+            @NotNull T entity,
             float yaw,
             float partialTick,
             PoseStack pose,
@@ -83,7 +83,7 @@ public class ChestRenderer
 
     @Override
     public @NotNull ResourceLocation getTextureLocation(
-            @NotNull ChestEntity entity) {
+            @NotNull T entity) {
         return TEXTURE;
     }
 }

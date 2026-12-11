@@ -16,6 +16,7 @@ import net.susu609.the8dungeon.world.entity.TargetDummyEntity;
 import net.susu609.the8dungeon.world.level.block.entity.ChestEntity;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
+import net.susu609.the8dungeon.world.level.block.entity.event.JammedChestEntity;
 
 import static net.minecraft.world.entity.MobCategory.MISC;
 
@@ -67,7 +68,18 @@ public final class ModEntitiesRegistry {
                             MobCategory.MISC)
                     .sized(0.6F, 1.95F)
                     .build("merchant"));
-
+    public static final RegistryObject<EntityType<JammedChestEntity>>
+            JAMMED_CHEST =
+            ENTITIES.register(
+                    "jammed_chest",
+                    () -> Builder.of(
+                                    JammedChestEntity::new,
+                                    MISC
+                            )
+                            .sized(0.875F,
+                                    0.9375F)
+                            .build("jammed_chest")
+            );
     private ModEntitiesRegistry() {
     }
 
