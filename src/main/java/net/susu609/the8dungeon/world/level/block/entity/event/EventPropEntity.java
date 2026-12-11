@@ -40,34 +40,48 @@ public abstract class EventPropEntity
 
     public abstract String eventTitle();
 
-    public final boolean resolveChoice(
+    public final EventResolution resolveChoice(
             ServerPlayer player,
-            String choiceId
-    ) {
+            String choiceId) {
 
         if (level().isClientSide
                 || player.level() != level()
                 || player.isSpectator()
-                || !player.isAlive()
-                || !isAlive()
-                || player.distanceToSqr(this) >
-                25.0
-                || state() != State.AVAILABLE
-                || !hasEventSeed()) {
-            return false;
+                || !player.isAlive()) {
+
+            return EventResolution.INVALID_PLAYER;
+        }
+
+        if (!isAlive()) {
+            return EventResolution.INVALID_ENTITY;
+        }
+
+        if (player.distanceToSqr(this) > 25.0
+                ||
+                !player.hasLineOfSight(this)) {
+
+            return EventResolution.OUT_OF_RANGE;
+        }
+
+        if (state() != State.AVAILABLE) {
+            return EventResolution.ALREADY_RESOLVED;
+        }
+
+        if (!hasEventSeed()) {
+            return EventResolution.MISSING_SEED;
         }
 
         EventChoice choice =
                 findChoice(choiceId);
 
         if (choice == null) {
-            return false;
+            return EventResolution.INVALID_CHOICE;
         }
 
         double chance = choice.chance(player);
 
         if (!beginResolution()) {
-            return false;
+            return EventResolution.ALREADY_RESOLVED;
         }
 
         boolean success =
@@ -83,7 +97,9 @@ public abstract class EventPropEntity
 
         finishResolution();
 
-        return true;
+        return success
+                ? EventResolution.SUCCESS
+                : EventResolution.FAILURE;
     }
 
     private EventChoice findChoice(String id) {

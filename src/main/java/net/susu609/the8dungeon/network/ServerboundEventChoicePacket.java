@@ -6,9 +6,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.PacketDistributor;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.world.level.block.entity.event.EventPropEntity;
+import net.susu609.the8dungeon.world.level.block.entity.event.EventResolution;
 
 import java.util.function.Supplier;
 
@@ -44,6 +47,12 @@ public record ServerboundEventChoicePacket(
         NetworkEvent.Context ctx =
                 supplier.get();
 
+        if (ctx.getDirection() !=
+                NetworkDirection.PLAY_TO_SERVER) {
+            ctx.setPacketHandled(true);
+            return;
+        }
+
         ctx.enqueueWork(() -> {
 
             ServerPlayer player =
@@ -55,21 +64,33 @@ public record ServerboundEventChoicePacket(
                     .getEntity(
                             packet.entityId());
 
+            EventResolution result;
+
             if (entity instanceof EventPropEntity event) {
 
-                if (!player.hasLineOfSight(
-                        event)) return;
-
-                event.resolveChoice(
+                result = event.resolveChoice(
                         player,
                         packet.choiceId()
                 );
+
+            } else {
+
+                result =
+                        EventResolution.INVALID_ENTITY;
             }
+
+            Susu609Mod.PACKET_HANDLER.send(
+                    PacketDistributor.PLAYER.with(
+                            () -> player),
+                    new ClientboundEventResultPacket(
+                            packet.entityId(),
+                            result
+                    )
+            );
         });
 
         ctx.setPacketHandled(true);
     }
-
     @SubscribeEvent
     public static void registerMessage(
             FMLCommonSetupEvent event) {

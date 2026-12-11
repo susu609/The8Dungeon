@@ -46,9 +46,6 @@ public final class ModEntityRenderersRegistry {
         event.registerLayerDefinition(
                 ChestModel.LAYER_LOCATION,
                 ChestModel::createBodyLayer);
-        event.registerLayerDefinition(
-                ChestModel.LAYER_LOCATION,
-                ChestModel::createBodyLayer);
     }
 
     private static void onRegisterRenderers(
