@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 176 class/kiểu Java, 23997 dòng, 486 phụ thuộc nội bộ
+- 178 class/kiểu Java, 24253 dòng, 495 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -61,7 +61,7 @@ flowchart LR
     DynamicLights["DynamicLights<br/><small>class · 336 dòng</small>"]
   end
   subgraph pkg_client_model["client.model"]
-    ChestModel["ChestModel<br/><small>class · 149 dòng</small>"]
+    ChestModel["ChestModel<br/><small>class · 156 dòng</small>"]
     GateModel["GateModel<br/><small>class · 76 dòng</small>"]
     GraveKnightModel["GraveKnightModel<br/><small>class · 24 dòng</small>"]
     PedestalModel["PedestalModel<br/><small>class · 47 dòng</small>"]
@@ -153,8 +153,8 @@ flowchart LR
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
-    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 95 dòng</small>"]
-    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 57 dòng</small>"]
+    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 107 dòng</small>"]
+    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 84 dòng</small>"]
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 49 dòng</small>"]
     ModMenusRegistry["ModMenusRegistry<br/><small>class · 33 dòng</small>"]
     ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 66 dòng</small>"]
@@ -235,7 +235,8 @@ flowchart LR
     RuneItem["RuneItem<br/><small>class · 73 dòng</small>"]
   end
   subgraph pkg_world_level_block_entity["world.level.block.entity"]
-    ChestEntity["ChestEntity<br/><small>class · 307 dòng</small>"]
+    ChestEntity["ChestEntity<br/><small>class · 314 dòng</small>"]
+    ChestVisual["ChestVisual<br/><small>interface · 10 dòng</small>"]
     GateEntity["GateEntity<br/><small>class · 131 dòng</small>"]
     PedestalEntity["PedestalEntity<br/><small>class · 205 dòng</small>"]
     PropEntity["PropEntity<br/><small>class · 152 dòng</small>"]
@@ -243,8 +244,9 @@ flowchart LR
   end
   subgraph pkg_world_level_block_entity_event["world.level.block.entity.event"]
     EventChoice["EventChoice<br/><small>record · 28 dòng</small>"]
-    EventPropEntity["EventPropEntity<br/><small>class · 260 dòng</small>"]
+    EventPropEntity["EventPropEntity<br/><small>class · 259 dòng</small>"]
     EventResult["EventResult<br/><small>enum · 6 dòng</small>"]
+    JammedChestEntity["JammedChestEntity<br/><small>class · 194 dòng</small>"]
   end
   subgraph pkg_world_torch["world.torch"]
     ModUnlitTorchBlock["ModUnlitTorchBlock<br/><small>class · 22 dòng</small>"]
@@ -280,16 +282,17 @@ flowchart LR
   CharacterScreen --> StarterItem
   CharacterScreen --> TraitWidget
   ChestEntity --> ChestRewards
+  ChestEntity --> ChestVisual
   ChestEntity --> PropEntity
   ChestGameTests --> ChestEntity
   ChestGameTests --> ChestRewards
   ChestGameTests --> ModEntitiesRegistry
   ChestGameTests --> WorldRandom
   ChestModel --> ChestAnimation
-  ChestModel --> ChestEntity
+  ChestModel --> ChestVisual
   ChestModel --> Susu609Mod
-  ChestRenderer --> ChestEntity
   ChestRenderer --> ChestModel
+  ChestRenderer --> ChestVisual
   ChestRewards --> ChestEntity
   ChestRewards --> DungeonLayout
   ChestRewards --> ModAttributesRegistry
@@ -442,6 +445,13 @@ flowchart LR
   GraveKnightRenderer --> GraveKnightModel
   ItemSlotWidget --> CharacterChoiceWidget
   ItemSlotWidget --> CharacterTheme
+  JammedChestEntity --> ChestEntity
+  JammedChestEntity --> ChestRewards
+  JammedChestEntity --> ChestVisual
+  JammedChestEntity --> EventChoice
+  JammedChestEntity --> EventPropEntity
+  JammedChestEntity --> EventResult
+  JammedChestEntity --> ModAttributesRegistry
   LootGameTests --> ModEntitiesRegistry
   LootGameTests --> RoomMob
   MeleeRhythmGameTests --> PacedMelee
@@ -477,6 +487,7 @@ flowchart LR
   ModEntitiesRegistry --> ChestEntity
   ModEntitiesRegistry --> GateEntity
   ModEntitiesRegistry --> GraveKnight
+  ModEntitiesRegistry --> JammedChestEntity
   ModEntitiesRegistry --> MerchantEntity
   ModEntitiesRegistry --> PedestalEntity
   ModEntitiesRegistry --> Susu609Mod
@@ -823,7 +834,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ChestModel` | class | 149 | ChestAnimation, ChestEntity, Susu609Mod | - |
+| `ChestModel` | class | 156 | ChestAnimation, ChestVisual, Susu609Mod | - |
 | `GateModel` | class | 76 | GateAnimation, GateEntity, Susu609Mod | - |
 | `GraveKnightModel` | class | 24 | GraveKnight | - |
 | `PedestalModel` | class | 47 | PedestalEntity, Susu609Mod | - |
@@ -848,7 +859,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ChestRenderer` | class | 89 | ChestEntity, ChestModel | - |
+| `ChestRenderer` | class | 89 | ChestModel, ChestVisual | - |
 | `GateRenderer` | class | 46 | GateEntity, GateModel | - |
 | `GraveKnightRenderer` | class | 27 | GraveKnight, GraveKnightModel | - |
 | `MerchantRenderer` | class | 41 | MerchantEntity | - |
@@ -942,8 +953,8 @@ flowchart LR
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
-| `ModEntitiesRegistry` | class | 95 | ChestEntity, GateEntity, GraveKnight, MerchantEntity, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
-| `ModEntityRenderersRegistry` | class | 57 | ChestModel, ChestRenderer, GateModel, GateRenderer, GraveKnightRenderer, MerchantRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, SmallSpiderRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
+| `ModEntitiesRegistry` | class | 107 | ChestEntity, GateEntity, GraveKnight, JammedChestEntity, MerchantEntity, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
+| `ModEntityRenderersRegistry` | class | 84 | ChestModel, ChestRenderer, GateModel, GateRenderer, GraveKnightRenderer, MerchantRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, SmallSpiderRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
 | `ModItemsRegistry` | class | 49 | ModBlocksRegistry, RuneItem, Susu609Mod | BuildCreativeModeTabContentsEvent |
 | `ModMenusRegistry` | class | 33 | ShopSellMenu, Susu609Mod | - |
 | `ModMobEffectsRegistry` | class | 66 | BurnVisuals, ModParticlesRegistry, StackingMobEffect, Susu609Mod | - |
@@ -1060,7 +1071,8 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ChestEntity` | class | 307 | ChestRewards, PropEntity | - |
+| `ChestEntity` | class | 314 | ChestRewards, ChestVisual, PropEntity | - |
+| `ChestVisual` | interface | 10 | - | - |
 | `GateEntity` | class | 131 | PropEntity | - |
 | `PedestalEntity` | class | 205 | ModItemsRegistry, PlayerRunes, PropEntity, RuneItem | - |
 | `PropEntity` | class | 152 | - | - |
@@ -1071,8 +1083,9 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `EventChoice` | record | 28 | - | - |
-| `EventPropEntity` | class | 260 | ClientboundOpenEventPacket, EventChoice, EventChoiceView, EventResult, PropEntity, Susu609Mod, WorldRandom | - |
+| `EventPropEntity` | class | 259 | ClientboundOpenEventPacket, EventChoice, EventChoiceView, EventResult, PropEntity, Susu609Mod, WorldRandom | - |
 | `EventResult` | enum | 6 | - | - |
+| `JammedChestEntity` | class | 194 | ChestEntity, ChestRewards, ChestVisual, EventChoice, EventPropEntity, EventResult, ModAttributesRegistry | - |
 
 ### world.torch
 
