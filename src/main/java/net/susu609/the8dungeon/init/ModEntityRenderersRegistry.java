@@ -46,6 +46,7 @@ public final class ModEntityRenderersRegistry {
         event.registerLayerDefinition(
                 ChestModel.LAYER_LOCATION,
                 ChestModel::createBodyLayer);
+
     }
 
     private static void onRegisterRenderers(
@@ -75,7 +76,15 @@ public final class ModEntityRenderersRegistry {
         event.registerEntityRenderer(
                 ModEntitiesRegistry.MERCHANT.get(),
                 MerchantRenderer::new);
+        event.registerEntityRenderer(
+                ModEntitiesRegistry.UNKNOWN_ELIXIR.get(),
+                PropRenderer::new
+        );
 
+        event.registerEntityRenderer(
+                ModEntitiesRegistry.ANCIENT_SHRINE.get(),
+                PropRenderer::new
+        );
     }
 
 }

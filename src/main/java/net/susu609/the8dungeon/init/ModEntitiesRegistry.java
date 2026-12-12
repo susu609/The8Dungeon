@@ -16,7 +16,9 @@ import net.susu609.the8dungeon.world.entity.TargetDummyEntity;
 import net.susu609.the8dungeon.world.level.block.entity.ChestEntity;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
+import net.susu609.the8dungeon.world.level.block.entity.event.AncientShrineEntity;
 import net.susu609.the8dungeon.world.level.block.entity.event.JammedChestEntity;
+import net.susu609.the8dungeon.world.level.block.entity.event.UnknownElixirEntity;
 
 import static net.minecraft.world.entity.MobCategory.MISC;
 
@@ -80,6 +82,31 @@ public final class ModEntitiesRegistry {
                                     0.9375F)
                             .build("jammed_chest")
             );
+
+    public static final RegistryObject<EntityType<UnknownElixirEntity>>
+            UNKNOWN_ELIXIR =
+            ENTITIES.register(
+                    "unknown_elixir",
+                    () -> Builder.of(
+                                    UnknownElixirEntity::new,
+                                    MISC
+                            )
+                            .sized(0.6F, 1.0F)
+                            .build("unknown_elixir")
+            );
+
+    public static final RegistryObject<EntityType<AncientShrineEntity>>
+            ANCIENT_SHRINE =
+            ENTITIES.register(
+                    "ancient_shrine",
+                    () -> Builder.of(
+                                    AncientShrineEntity::new,
+                                    MISC
+                            )
+                            .sized(1.0F, 1.5F)
+                            .build("ancient_shrine")
+            );
+
     private ModEntitiesRegistry() {
     }
 
