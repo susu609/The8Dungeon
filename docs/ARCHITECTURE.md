@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 181 class/kiểu Java, 24582 dòng, 511 phụ thuộc nội bộ
+- 181 class/kiểu Java, 24748 dòng, 511 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -249,7 +249,7 @@ flowchart LR
     EventPropEntity["EventPropEntity<br/><small>class · 275 dòng</small>"]
     EventResolution["EventResolution<br/><small>enum · 13 dòng</small>"]
     EventResult["EventResult<br/><small>enum · 6 dòng</small>"]
-    JammedChestEntity["JammedChestEntity<br/><small>class · 194 dòng</small>"]
+    JammedChestEntity["JammedChestEntity<br/><small>class · 360 dòng</small>"]
   end
   subgraph pkg_world_torch["world.torch"]
     ModUnlitTorchBlock["ModUnlitTorchBlock<br/><small>class · 22 dòng</small>"]
@@ -1107,7 +1107,7 @@ flowchart LR
 | `EventPropEntity` | class | 275 | ClientboundOpenEventPacket, EventChoice, EventChoiceView, EventResolution, EventResult, PropEntity, Susu609Mod, WorldRandom | - |
 | `EventResolution` | enum | 13 | - | - |
 | `EventResult` | enum | 6 | - | - |
-| `JammedChestEntity` | class | 194 | ChestEntity, ChestRewards, ChestVisual, EventChoice, EventPropEntity, EventResult, ModAttributesRegistry | - |
+| `JammedChestEntity` | class | 360 | ChestEntity, ChestRewards, ChestVisual, EventChoice, EventPropEntity, EventResult, ModAttributesRegistry | - |
 
 ### world.torch
 
