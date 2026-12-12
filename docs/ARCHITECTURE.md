@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 181 class/kiểu Java, 24748 dòng, 511 phụ thuộc nội bộ
+- 184 class/kiểu Java, 25026 dòng, 527 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -101,7 +101,7 @@ flowchart LR
     DungeonBuilder["DungeonBuilder<br/><small>class · 587 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
-    DungeonEvents["DungeonEvents<br/><small>class · 57 dòng</small>"]
+    DungeonEvents["DungeonEvents<br/><small>class · 67 dòng</small>"]
     DungeonInspector["DungeonInspector<br/><small>class · 187 dòng</small>"]
     DungeonLayout["DungeonLayout<br/><small>class · 416 dòng</small>"]
     DungeonParams["DungeonParams<br/><small>record · 60 dòng</small>"]
@@ -111,6 +111,7 @@ flowchart LR
     DungeonShop["DungeonShop<br/><small>class · 832 dòng</small>"]
     DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
     DungeonView["DungeonView<br/><small>record · 55 dòng</small>"]
+    EventType["EventType<br/><small>enum · 77 dòng</small>"]
     MobPool["MobPool<br/><small>enum · 87 dòng</small>"]
     RoomClear["RoomClear<br/><small>class · 41 dòng</small>"]
     RoomCombat["RoomCombat<br/><small>class · 96 dòng</small>"]
@@ -154,8 +155,8 @@ flowchart LR
     ModBlockEntitiesRegistry["ModBlockEntitiesRegistry<br/><small>class · 16 dòng</small>"]
     ModBlocksRegistry["ModBlocksRegistry<br/><small>class · 49 dòng</small>"]
     ModCreativeTabsRegistry["ModCreativeTabsRegistry<br/><small>class · 31 dòng</small>"]
-    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 107 dòng</small>"]
-    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 81 dòng</small>"]
+    ModEntitiesRegistry["ModEntitiesRegistry<br/><small>class · 134 dòng</small>"]
+    ModEntityRenderersRegistry["ModEntityRenderersRegistry<br/><small>class · 90 dòng</small>"]
     ModItemsRegistry["ModItemsRegistry<br/><small>class · 49 dòng</small>"]
     ModMenusRegistry["ModMenusRegistry<br/><small>class · 33 dòng</small>"]
     ModMobEffectsRegistry["ModMobEffectsRegistry<br/><small>class · 66 dòng</small>"]
@@ -245,17 +246,23 @@ flowchart LR
     RunePickupHandler["RunePickupHandler<br/><small>class · 74 dòng</small>"]
   end
   subgraph pkg_world_level_block_entity_event["world.level.block.entity.event"]
+    AncientShrineEntity["AncientShrineEntity<br/><small>class · 77 dòng</small>"]
     EventChoice["EventChoice<br/><small>record · 28 dòng</small>"]
     EventPropEntity["EventPropEntity<br/><small>class · 275 dòng</small>"]
     EventResolution["EventResolution<br/><small>enum · 13 dòng</small>"]
     EventResult["EventResult<br/><small>enum · 6 dòng</small>"]
     JammedChestEntity["JammedChestEntity<br/><small>class · 360 dòng</small>"]
+    UnknownElixirEntity["UnknownElixirEntity<br/><small>class · 78 dòng</small>"]
   end
   subgraph pkg_world_torch["world.torch"]
     ModUnlitTorchBlock["ModUnlitTorchBlock<br/><small>class · 22 dòng</small>"]
     ModUnlitWallTorchBlock["ModUnlitWallTorchBlock<br/><small>class · 22 dòng</small>"]
     TorchBurn["TorchBurn<br/><small>class · 397 dòng</small>"]
   end
+  AncientShrineEntity --> EventChoice
+  AncientShrineEntity --> EventPropEntity
+  AncientShrineEntity --> EventResult
+  AncientShrineEntity --> ModAttributesRegistry
   AttackSlow --> DungeonClientState
   AttackSlow --> Susu609Mod
   BowHandler --> ModAttributesRegistry
@@ -369,6 +376,8 @@ flowchart LR
   DungeonCommand --> Susu609Mod
   DungeonEvents --> DungeonBuilder
   DungeonEvents --> DungeonLayout
+  DungeonEvents --> EventPropEntity
+  DungeonEvents --> EventType
   DungeonEvents --> JammedChestEntity
   DungeonEvents --> ModEntitiesRegistry
   DungeonEvents --> WorldRandom
@@ -447,6 +456,9 @@ flowchart LR
   EventScreen --> EventResolution
   EventScreen --> ServerboundEventChoicePacket
   EventScreen --> Susu609Mod
+  EventType --> EventPropEntity
+  EventType --> ModEntitiesRegistry
+  EventType --> WorldRandom
   GateEntity --> PropEntity
   GateModel --> GateAnimation
   GateModel --> GateEntity
@@ -501,6 +513,7 @@ flowchart LR
   ModDataGenerators --> RuneTextureProvider
   ModDataGenerators --> Susu609Mod
   ModEnderMan --> RoomTag
+  ModEntitiesRegistry --> AncientShrineEntity
   ModEntitiesRegistry --> ChestEntity
   ModEntitiesRegistry --> GateEntity
   ModEntitiesRegistry --> GraveKnight
@@ -509,6 +522,7 @@ flowchart LR
   ModEntitiesRegistry --> PedestalEntity
   ModEntitiesRegistry --> Susu609Mod
   ModEntitiesRegistry --> TargetDummyEntity
+  ModEntitiesRegistry --> UnknownElixirEntity
   ModEntityRenderDispatcher --> BurnVisuals
   ModEntityRenderDispatcher --> ClientEffectStacks
   ModEntityRenderDispatcher --> ModMobEffectsRegistry
@@ -522,6 +536,7 @@ flowchart LR
   ModEntityRenderersRegistry --> ModEntitiesRegistry
   ModEntityRenderersRegistry --> PedestalModel
   ModEntityRenderersRegistry --> PedestalRenderer
+  ModEntityRenderersRegistry --> PropRenderer
   ModEntityRenderersRegistry --> SmallSpiderRenderer
   ModEntityRenderersRegistry --> TargetDummyModel
   ModEntityRenderersRegistry --> TargetDummyRenderer
@@ -766,6 +781,10 @@ flowchart LR
   TorchPickupHandler --> TorchBurn
   TraitWidget --> CharacterChoiceWidget
   TraitWidget --> CharacterTheme
+  UnknownElixirEntity --> EventChoice
+  UnknownElixirEntity --> EventPropEntity
+  UnknownElixirEntity --> EventResult
+  UnknownElixirEntity --> ModAttributesRegistry
   VoidSpawn --> Susu609Mod
 ```
 
@@ -908,7 +927,7 @@ flowchart LR
 | `DungeonBuilder` | class | 587 | ChestEntity, ChestRewards, DungeonEvents, DungeonLayout, DungeonParams, DungeonShop, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
 | `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
-| `DungeonEvents` | class | 57 | DungeonBuilder, DungeonLayout, JammedChestEntity, ModEntitiesRegistry, WorldRandom | - |
+| `DungeonEvents` | class | 67 | DungeonBuilder, DungeonLayout, EventPropEntity, EventType, JammedChestEntity, ModEntitiesRegistry, WorldRandom | - |
 | `DungeonInspector` | class | 187 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
 | `DungeonLayout` | class | 416 | DungeonParams, RoomPreset, WorldRandom | - |
 | `DungeonParams` | record | 60 | DungeonLayout, RoomPreset | - |
@@ -918,6 +937,7 @@ flowchart LR
 | `DungeonShop` | class | 832 | DungeonLayout, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RuneDefinition, RuneDescriber, RuneItem, RuneRegistry, ShopPrices, Susu609Mod, WorldRandom | PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
 | `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
 | `DungeonView` | record | 55 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
+| `EventType` | enum | 77 | EventPropEntity, ModEntitiesRegistry, WorldRandom | - |
 | `MobPool` | enum | 87 | DungeonLayout, RoomMob | - |
 | `RoomClear` | class | 41 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
 | `RoomCombat` | class | 96 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomRewards, RoomState, RoomTag | - |
@@ -973,8 +993,8 @@ flowchart LR
 | `ModBlockEntitiesRegistry` | class | 16 | Susu609Mod | - |
 | `ModBlocksRegistry` | class | 49 | ModUnlitTorchBlock, ModUnlitWallTorchBlock, Susu609Mod | - |
 | `ModCreativeTabsRegistry` | class | 31 | ModItemsRegistry, Susu609Mod | - |
-| `ModEntitiesRegistry` | class | 107 | ChestEntity, GateEntity, GraveKnight, JammedChestEntity, MerchantEntity, PedestalEntity, Susu609Mod, TargetDummyEntity | EntityAttributeCreationEvent |
-| `ModEntityRenderersRegistry` | class | 81 | ChestModel, ChestRenderer, GateModel, GateRenderer, GraveKnightRenderer, MerchantRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, SmallSpiderRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
+| `ModEntitiesRegistry` | class | 134 | AncientShrineEntity, ChestEntity, GateEntity, GraveKnight, JammedChestEntity, MerchantEntity, PedestalEntity, Susu609Mod, TargetDummyEntity, UnknownElixirEntity | EntityAttributeCreationEvent |
+| `ModEntityRenderersRegistry` | class | 90 | ChestModel, ChestRenderer, GateModel, GateRenderer, GraveKnightRenderer, MerchantRenderer, ModEntitiesRegistry, PedestalModel, PedestalRenderer, PropRenderer, SmallSpiderRenderer, TargetDummyModel, TargetDummyRenderer | EntityRenderersEvent, EntityRenderersEvent.RegisterLayerDefinitions, EntityRenderersEvent.RegisterRenderers |
 | `ModItemsRegistry` | class | 49 | ModBlocksRegistry, RuneItem, Susu609Mod | BuildCreativeModeTabContentsEvent |
 | `ModMenusRegistry` | class | 33 | ShopSellMenu, Susu609Mod | - |
 | `ModMobEffectsRegistry` | class | 66 | BurnVisuals, ModParticlesRegistry, StackingMobEffect, Susu609Mod | - |
@@ -1103,11 +1123,13 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
+| `AncientShrineEntity` | class | 77 | EventChoice, EventPropEntity, EventResult, ModAttributesRegistry | - |
 | `EventChoice` | record | 28 | - | - |
 | `EventPropEntity` | class | 275 | ClientboundOpenEventPacket, EventChoice, EventChoiceView, EventResolution, EventResult, PropEntity, Susu609Mod, WorldRandom | - |
 | `EventResolution` | enum | 13 | - | - |
 | `EventResult` | enum | 6 | - | - |
 | `JammedChestEntity` | class | 360 | ChestEntity, ChestRewards, ChestVisual, EventChoice, EventPropEntity, EventResult, ModAttributesRegistry | - |
+| `UnknownElixirEntity` | class | 78 | EventChoice, EventPropEntity, EventResult, ModAttributesRegistry | - |
 
 ### world.torch
 
