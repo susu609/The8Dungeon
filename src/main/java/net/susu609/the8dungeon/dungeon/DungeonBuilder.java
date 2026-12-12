@@ -243,6 +243,13 @@ public final class DungeonBuilder {
             case SHOP ->
                     DungeonShop.build(level, layout,
                             room, origin, world);
+            case MYSTERY ->
+                    DungeonEvents.spawn(
+                            level,
+                            room,
+                            origin,
+                            world
+                    );
             default -> {
             }                                    // các loại khác: làm sau
         }
@@ -400,9 +407,14 @@ public final class DungeonBuilder {
         // Order: room -> obstacles -> pots
         // -> mobs -> vegetation, so plants
         // never cover any of them.
-        if (role != Role.SHOP)          // shop: no random plants
-            placeVegetation(level, room, corner,
-                    obstacles, spots, world);
+        if (role != Role.SHOP
+                && role != Role.MYSTERY) {
+
+            placeVegetation(
+                    level, room, corner,
+                    obstacles, spots, world
+            );
+        }
         for (MobSpot s : spots) {
             Mob mob = s.mob().type.get().create(level);
             if (mob == null) continue;
