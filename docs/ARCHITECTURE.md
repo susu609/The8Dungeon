@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 180 class/kiểu Java, 24513 dòng, 505 phụ thuộc nội bộ
+- 181 class/kiểu Java, 24582 dòng, 511 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -98,9 +98,10 @@ flowchart LR
     ChestRewards["ChestRewards<br/><small>class · 437 dòng</small>"]
     DungeonArcherGoal["DungeonArcherGoal<br/><small>class · 216 dòng</small>"]
     DungeonAutoBuild["DungeonAutoBuild<br/><small>class · 54 dòng</small>"]
-    DungeonBuilder["DungeonBuilder<br/><small>class · 575 dòng</small>"]
+    DungeonBuilder["DungeonBuilder<br/><small>class · 587 dòng</small>"]
     DungeonClientState["DungeonClientState<br/><small>class · 38 dòng</small>"]
     DungeonCommand["DungeonCommand<br/><small>class · 60 dòng</small>"]
+    DungeonEvents["DungeonEvents<br/><small>class · 57 dòng</small>"]
     DungeonInspector["DungeonInspector<br/><small>class · 187 dòng</small>"]
     DungeonLayout["DungeonLayout<br/><small>class · 416 dòng</small>"]
     DungeonParams["DungeonParams<br/><small>record · 60 dòng</small>"]
@@ -340,6 +341,7 @@ flowchart LR
   DungeonAutoBuild --> Susu609Mod
   DungeonBuilder --> ChestEntity
   DungeonBuilder --> ChestRewards
+  DungeonBuilder --> DungeonEvents
   DungeonBuilder --> DungeonLayout
   DungeonBuilder --> DungeonParams
   DungeonBuilder --> DungeonShop
@@ -365,6 +367,11 @@ flowchart LR
   DungeonCommand --> DungeonService
   DungeonCommand --> DungeonSync
   DungeonCommand --> Susu609Mod
+  DungeonEvents --> DungeonBuilder
+  DungeonEvents --> DungeonLayout
+  DungeonEvents --> JammedChestEntity
+  DungeonEvents --> ModEntitiesRegistry
+  DungeonEvents --> WorldRandom
   DungeonInspector --> DungeonBuilder
   DungeonInspector --> DungeonClientState
   DungeonInspector --> DungeonLayout
@@ -898,9 +905,10 @@ flowchart LR
 | `ChestRewards` | class | 437 | ChestEntity, DungeonLayout, ModAttributesRegistry, ModEntitiesRegistry, RoomObstacles, Susu609Mod, WorldRandom | - |
 | `DungeonArcherGoal` | class | 216 | - | - |
 | `DungeonAutoBuild` | class | 54 | DungeonSavedData, DungeonService, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent, ServerStartedEvent |
-| `DungeonBuilder` | class | 575 | ChestEntity, ChestRewards, DungeonLayout, DungeonParams, DungeonShop, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
+| `DungeonBuilder` | class | 587 | ChestEntity, ChestRewards, DungeonEvents, DungeonLayout, DungeonParams, DungeonShop, GateEntity, MobPool, ModBlocksRegistry, ModEntitiesRegistry, PedestalEntity, PropEntity, RoomMob, RoomObstacles, RoomPreset, RoomTag, RuneDefinition, RuneRegistry, TorchBurn, WorldRandom | - |
 | `DungeonClientState` | class | 38 | DungeonLayout, DungeonParams, WorldRandom | - |
 | `DungeonCommand` | class | 60 | DungeonLayout, DungeonSavedData, DungeonService, DungeonSync, Susu609Mod | RegisterCommandsEvent |
+| `DungeonEvents` | class | 57 | DungeonBuilder, DungeonLayout, JammedChestEntity, ModEntitiesRegistry, WorldRandom | - |
 | `DungeonInspector` | class | 187 | DungeonBuilder, DungeonClientState, DungeonLayout, RoomPreset, Susu609Mod | RegisterGuiOverlaysEvent, RegisterKeyMappingsEvent, RenderLevelStageEvent, RenderLevelStageEvent.Stage, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
 | `DungeonLayout` | class | 416 | DungeonParams, RoomPreset, WorldRandom | - |
 | `DungeonParams` | record | 60 | DungeonLayout, RoomPreset | - |
