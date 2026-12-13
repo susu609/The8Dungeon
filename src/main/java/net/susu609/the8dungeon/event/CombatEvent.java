@@ -22,6 +22,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.dungeon.DungeonView;
 import net.susu609.the8dungeon.effect.StackingMobEffect;
 import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
+import net.susu609.the8dungeon.rune.RuneEffects;
 import net.susu609.the8dungeon.stat.EntityResources;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
 import net.susu609.the8dungeon.world.entity.GraveKnight;
@@ -162,6 +163,10 @@ public class CombatEvent {
         // separately).
         if (swing.charged() && swing.hitIds()
                 .add(target.getId())) {
+
+            RuneEffects.onValidHit(player,
+                    target);
+
             applyOnHit(player, target, weapon);
         }
 

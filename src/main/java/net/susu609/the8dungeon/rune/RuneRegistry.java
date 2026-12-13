@@ -59,19 +59,6 @@ public final class RuneRegistry {
                         .glyphs("FN"));
         // 3 Rune có dấu (bảng nghiệm thu mục
         // 10).
-        register("last_stand",
-                r -> r.name("Last Stand")
-                        .reduceDamage(0.15)
-                        .whenHealthBelow(0.25)
-                        .glyphs("LS"));
-        register("harvest",
-                r -> r.name("Harvest").heal(2)
-                        .onKill().glyphs("HT"));
-        register("momentum",
-                r -> r.name("Momentum")
-                        .increaseDamage(0.05)
-                        .stacksOnHit(5)
-                        .glyphs("MR"));
         register("last_stand", r -> r.name("Last Stand")
                 .reduceDamage(0.40)
                 .whenHealthBelow(0.30)

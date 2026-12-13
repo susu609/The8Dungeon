@@ -6,6 +6,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.phys.AABB;
+import net.susu609.the8dungeon.rune.RuneEffects;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 
 import java.util.List;
@@ -28,6 +29,7 @@ public final class RoomCombat {
             view.data().setState(room.id(), RoomState.CLEARED);
         } else {
             view.data().setState(room.id(), RoomState.COMBAT);
+            resetRoomRunes(level, view, room);
             for (Mob mob : mobs) wake(mob, player);
             gates(level, box).forEach(g -> g.setLocked(true));
         }
@@ -52,6 +54,7 @@ public final class RoomCombat {
     /** Hết quái: CLEARED, mở khoá và mở cửa. */
     public static void clear(ServerLevel level, DungeonView view, DungeonLayout.Room room) {
         view.data().setState(room.id(), RoomState.CLEARED);
+        resetRoomRunes(level, view, room);
         RoomRewards.onRoomCleared(level, view,
                 room);   // once per room,
         // persisted
@@ -91,5 +94,20 @@ public final class RoomCombat {
 
     private static List<GateEntity> gates(ServerLevel level, AABB box) {
         return level.getEntitiesOfClass(GateEntity.class, box.inflate(1));   // gate nằm trên mép phòng
+    }
+
+    private static void resetRoomRunes(
+            ServerLevel level,
+            DungeonView view,
+            DungeonLayout.Room room) {
+
+        AABB box = DungeonBuilder.roomBox(
+                view.origin(), room);
+
+        level.players().stream()
+                .filter(p -> box.contains(
+                        p.position()))
+                .forEach(
+                        RuneEffects::resetCombat);
     }
 }

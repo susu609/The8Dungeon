@@ -1,6 +1,8 @@
 package net.susu609.the8dungeon.rune;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -13,8 +15,13 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.dungeon.DungeonLayout;
+import net.susu609.the8dungeon.dungeon.DungeonView;
+import net.susu609.the8dungeon.dungeon.RoomState;
+import net.susu609.the8dungeon.dungeon.RoomTag;
 import net.susu609.the8dungeon.event.DerivedStatHandler;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -23,7 +30,7 @@ import java.util.*;
  * Áp hiệu ứng gameplay của Rune, đọc từ
  * RuneDefinition (effect + mode + params +
  * roundDown), không theo id.
- *
+ * <p>
  * Stat BOOST (7 Rune stat):
  *   StatWithoutRune = giá trị attribute tính
  *   như vanilla nhưng BỎ mọi modifier Rune
@@ -51,6 +58,11 @@ public final class RuneEffects {
      */
     private static final Set<UUID> PENDING =
             new HashSet<>();
+
+    private static final Map<
+            ServerPlayer, Map<String, Integer>>
+            COMBAT_STACKS = new WeakHashMap<>();
+
     /**
      * Đang refresh -> mixin bỏ qua thay đổi
      * do chính ta gây ra (chống tái nhập).
@@ -67,7 +79,8 @@ public final class RuneEffects {
                         StandardCharsets.UTF_8));
     }
 
-    private static Attribute attribute(RuneEffectType e) {
+    private static @Nullable Attribute attribute(
+            RuneEffectType e) {
         return switch (e) {
             case STR ->
                     ModAttributesRegistry.STR.get();
@@ -271,6 +284,190 @@ public final class RuneEffects {
                     () -> refresh(p));
     }
 
+    private static void applyDefense(
+            ServerPlayer p, LivingHurtEvent e) {
+
+        for (RuneDefinition d :
+                PlayerRunes.owned(
+                p)) {
+            if (d.effect() !=
+                    RuneEffectType.REDUCTION)
+                continue;
+
+            double threshold = d.params()
+                    .getOrDefault("threshold",
+                            0.0);
+
+            boolean active = switch (d.mode()) {
+                case PASSIVE -> true;
+
+                case LOW_SELF -> p.getHealth() <
+                        p.getMaxHealth() *
+                                threshold;
+
+                default -> false;
+            };
+
+            if (!active) continue;
+
+            double percent = d.params()
+                    .getOrDefault("percent",
+                            0.0);
+
+            e.setAmount((float) (
+                    e.getAmount() *
+                            (1 - percent)));
+        }
+    }
+
+    private static boolean isDirectAttack(
+            DamageSource source) {
+
+        return source.is(
+                DamageTypes.PLAYER_ATTACK)
+                && source.getDirectEntity()
+                instanceof ServerPlayer;
+    }
+
+    private static void applyOffense(
+            ServerPlayer p, LivingHurtEvent e) {
+
+        LivingEntity target = e.getEntity();
+
+        for (RuneDefinition d :
+                PlayerRunes.owned(
+                p)) {
+            if (d.effect() !=
+                    RuneEffectType.DAMAGE)
+                continue;
+
+            double percent = d.params()
+                    .getOrDefault("percent",
+                            0.0);
+
+            if (d.mode() ==
+                    RuneMode.LOW_ENEMY) {
+
+                double threshold = d.params()
+                        .getOrDefault(
+                                "threshold",
+                                0.0);
+
+                if (target.getHealth()
+                        <
+                        target.getMaxHealth() *
+                                threshold) {
+
+                    e.setAmount((float) (
+                            e.getAmount() * (1 +
+                                    percent)));
+                }
+            }
+            if (d.mode() == RuneMode.STACKING
+                    && isCombatHit(p, target)) {
+
+                int stacks =
+                        getStacks(p, d.id());
+
+                e.setAmount((float) (
+                        e.getAmount()
+                                * (1 + percent *
+                                stacks)));
+            }
+        }
+    }
+
+    public static int getStacks(
+            ServerPlayer p, String runeId) {
+
+        Map<String, Integer> stacks =
+                COMBAT_STACKS.get(p);
+
+        return stacks == null
+                ? 0
+                :
+                stacks.getOrDefault(runeId, 0);
+    }
+
+    private static void addStack(
+            ServerPlayer p, RuneDefinition d) {
+
+        int max = d.params()
+                .getOrDefault("max", 1.0)
+                .intValue();
+
+        Map<String, Integer> stacks =
+                COMBAT_STACKS.computeIfAbsent(
+                        p,
+                        key -> new HashMap<>());
+
+        stacks.compute(d.id(), (id, old) ->
+                Math.min(max, old == null ? 1 :
+                        old + 1));
+    }
+
+    public static void resetCombat(
+            ServerPlayer p) {
+
+        COMBAT_STACKS.remove(p);
+    }
+
+    public static boolean isCombatHit(
+            ServerPlayer p,
+            LivingEntity target) {
+
+        if (!DungeonView.isPlaying(p))
+            return false;
+
+        if (p.level() != target.level())
+            return false;
+
+        DungeonView view =
+                DungeonView.of(p.serverLevel());
+
+        if (view == null) return false;
+
+        DungeonLayout.Room room =
+                view.roomAtChunk(
+                        p.chunkPosition().x,
+                        p.chunkPosition().z);
+
+        if (room == null) return false;
+
+        if (view.data().state(room.id())
+                != RoomState.COMBAT)
+            return false;
+
+        Integer targetRoom =
+                RoomTag.roomIdOf(target);
+
+        return targetRoom != null
+                && targetRoom == room.id();
+    }
+
+    public static void onValidHit(
+            ServerPlayer p,
+            LivingEntity target) {
+
+        if (!isCombatHit(p, target))
+            return;
+
+        for (RuneDefinition d :
+                PlayerRunes.owned(
+                p)) {
+
+            if (d.effect() ==
+                    RuneEffectType.DAMAGE
+                    && d.mode() ==
+                    RuneMode.STACKING
+                    && d.params().getOrDefault(
+                    "per_combat", 0.0) == 1.0) {
+
+                addStack(p, d);
+            }
+        }
+    }
+
     // Transient modifier mất khi đăng nhập
     // lại/hồi sinh -> cài lại (không nhân
     // đôi vì UUID cố định).
@@ -307,27 +504,22 @@ public final class RuneEffects {
             priority = EventPriority.LOW)
     public static void onHurt(
             LivingHurtEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p))
+
+        if (e.getEntity().level()
+                .isClientSide())
             return;
-        for (RuneDefinition d :
-                PlayerRunes.owned(
-                p))
-            if (d.effect() ==
-                    RuneEffectType.REDUCTION &&
-                    d.mode() ==
-                            RuneMode.LOW_SELF
-                    && p.getHealth() <
-                    p.getMaxHealth() *
-                            d.params()
-                                    .getOrDefault(
-                                            "threshold",
-                                            0.0))
-                e.setAmount(
-                        (float) (e.getAmount() *
-                                (1 - d.params()
-                                        .getOrDefault(
-                                                "percent",
-                                                0.0))));
+
+        if (isDirectAttack(e.getSource())
+                &&
+                e.getSource().getDirectEntity()
+                        instanceof ServerPlayer attacker) {
+
+            applyOffense(attacker, e);
+        }
+
+        if (e.getEntity() instanceof ServerPlayer target) {
+            applyDefense(target, e);
+        }
     }
 
     // ----- Harvest: hồi máu khi hạ quái -----
