@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 184 class/kiểu Java, 25074 dòng, 526 phụ thuộc nội bộ
+- 184 class/kiểu Java, 25276 dòng, 532 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -114,7 +114,7 @@ flowchart LR
     EventType["EventType<br/><small>enum · 77 dòng</small>"]
     MobPool["MobPool<br/><small>enum · 87 dòng</small>"]
     RoomClear["RoomClear<br/><small>class · 41 dòng</small>"]
-    RoomCombat["RoomCombat<br/><small>class · 96 dòng</small>"]
+    RoomCombat["RoomCombat<br/><small>class · 114 dòng</small>"]
     RoomEntry["RoomEntry<br/><small>class · 48 dòng</small>"]
     RoomMob["RoomMob<br/><small>enum · 232 dòng</small>"]
     RoomObstacles["RoomObstacles<br/><small>class · 390 dòng</small>"]
@@ -129,7 +129,7 @@ flowchart LR
   end
   subgraph pkg_event["event"]
     BowHandler["BowHandler<br/><small>class · 42 dòng</small>"]
-    CombatEvent["CombatEvent<br/><small>class · 233 dòng</small>"]
+    CombatEvent["CombatEvent<br/><small>class · 238 dòng</small>"]
     DerivedStatHandler["DerivedStatHandler<br/><small>class · 83 dòng</small>"]
     OnEntityTeleport["OnEntityTeleport<br/><small>class · 36 dòng</small>"]
     OnPlayerEventBreakSpeedEvent["OnPlayerEventBreakSpeedEvent<br/><small>class · 30 dòng</small>"]
@@ -202,9 +202,9 @@ flowchart LR
     PlayerRunes["PlayerRunes<br/><small>class · 270 dòng</small>"]
     RuneDefinition["RuneDefinition<br/><small>record · 283 dòng</small>"]
     RuneEffectType["RuneEffectType<br/><small>enum · 44 dòng</small>"]
-    RuneEffects["RuneEffects<br/><small>class · 349 dòng</small>"]
+    RuneEffects["RuneEffects<br/><small>class · 541 dòng</small>"]
     RuneMode["RuneMode<br/><small>enum · 60 dòng</small>"]
-    RuneRegistry["RuneRegistry<br/><small>class · 153 dòng</small>"]
+    RuneRegistry["RuneRegistry<br/><small>class · 140 dòng</small>"]
   end
   subgraph pkg_stat["stat"]
     EntityResources["EntityResources<br/><small>class · 162 dòng</small>"]
@@ -331,6 +331,7 @@ flowchart LR
   CombatEvent --> EntityResources
   CombatEvent --> GraveKnight
   CombatEvent --> ModMobEffectsRegistry
+  CombatEvent --> RuneEffects
   CombatEvent --> StackingMobEffect
   CombatEvent --> TorchBurn
   DashGoal --> Charger
@@ -635,6 +636,7 @@ flowchart LR
   RoomCombat --> RoomRewards
   RoomCombat --> RoomState
   RoomCombat --> RoomTag
+  RoomCombat --> RuneEffects
   RoomEntry --> DungeonBuilder
   RoomEntry --> DungeonLayout
   RoomEntry --> DungeonView
@@ -677,8 +679,12 @@ flowchart LR
   RuneDescriber --> RuneDefinition
   RuneEffectType --> Halo
   RuneEffects --> DerivedStatHandler
+  RuneEffects --> DungeonLayout
+  RuneEffects --> DungeonView
   RuneEffects --> ModAttributesRegistry
   RuneEffects --> PlayerRunes
+  RuneEffects --> RoomState
+  RuneEffects --> RoomTag
   RuneEffects --> RuneDefinition
   RuneEffects --> RuneEffectType
   RuneEffects --> RuneMode
@@ -939,7 +945,7 @@ flowchart LR
 | `EventType` | enum | 77 | EventPropEntity, ModEntitiesRegistry, WorldRandom | - |
 | `MobPool` | enum | 87 | DungeonLayout, RoomMob | - |
 | `RoomClear` | class | 41 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
-| `RoomCombat` | class | 96 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomRewards, RoomState, RoomTag | - |
+| `RoomCombat` | class | 114 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomRewards, RoomState, RoomTag, RuneEffects | - |
 | `RoomEntry` | class | 48 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomRewards, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
 | `RoomMob` | enum | 232 | DerivedStatHandler, DungeonArcherGoal, GraveKnight, MobAccessor, ModEntitiesRegistry, MonsterStats, Susu609Mod | - |
 | `RoomObstacles` | class | 390 | DungeonLayout, RoomPreset, WorldRandom | - |
@@ -960,7 +966,7 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `BowHandler` | class | 42 | ModAttributesRegistry, Susu609Mod | ArrowLooseEvent |
-| `CombatEvent` | class | 233 | CombatDamage, DungeonView, EntityResources, GraveKnight, ModMobEffectsRegistry, StackingMobEffect, TorchBurn | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingDamageEvent, LivingKnockBackEvent |
+| `CombatEvent` | class | 238 | CombatDamage, DungeonView, EntityResources, GraveKnight, ModMobEffectsRegistry, RuneEffects, StackingMobEffect, TorchBurn | AttackEntityEvent, CombatEvent, CriticalHitEvent, LivingDamageEvent, LivingKnockBackEvent |
 | `DerivedStatHandler` | class | 83 | ModAttributesRegistry, Susu609Mod | EntityJoinLevelEvent |
 | `OnEntityTeleport` | class | 36 | DungeonBuilder, DungeonLayout, DungeonView, RoomTag, Susu609Mod | EntityTeleportEvent, EntityTeleportEvent.EnderEntity |
 | `OnPlayerEventBreakSpeedEvent` | class | 30 | DungeonPots | BlockEvent, BlockEvent.BreakEvent, OnPlayerEventBreakSpeedEvent, PlayerEvent, PlayerEvent.BreakSpeed |
@@ -1048,9 +1054,9 @@ flowchart LR
 | `PlayerRunes` | class | 270 | ClientboundRuneListPacket, DungeonView, RuneDefinition, RuneEffects, RuneRegistry, Susu609Mod | PlayerEvent, PlayerEvent.Clone, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerRespawnEvent |
 | `RuneDefinition` | record | 283 | RuneEffectType, RuneMode | - |
 | `RuneEffectType` | enum | 44 | Halo | - |
-| `RuneEffects` | class | 349 | DerivedStatHandler, ModAttributesRegistry, PlayerRunes, RuneDefinition, RuneEffectType, RuneMode, Susu609Mod | LivingDeathEvent, LivingHurtEvent, PlayerEvent, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerLoggedOutEvent, PlayerEvent.PlayerRespawnEvent |
+| `RuneEffects` | class | 541 | DerivedStatHandler, DungeonLayout, DungeonView, ModAttributesRegistry, PlayerRunes, RoomState, RoomTag, RuneDefinition, RuneEffectType, RuneMode, Susu609Mod | LivingDeathEvent, LivingHurtEvent, PlayerEvent, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerLoggedOutEvent, PlayerEvent.PlayerRespawnEvent |
 | `RuneMode` | enum | 60 | - | - |
-| `RuneRegistry` | class | 153 | RuneDefinition, RuneEffectType | - |
+| `RuneRegistry` | class | 140 | RuneDefinition, RuneEffectType | - |
 
 ### stat
 
