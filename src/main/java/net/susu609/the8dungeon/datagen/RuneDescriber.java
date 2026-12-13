@@ -1,143 +1,132 @@
 package net.susu609.the8dungeon.datagen;
 
+import net.minecraft.network.chat.Component;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Sinh tooltip (en/vi) từ cùng
- * RuneDefinition: hiệu ứng + giá trị, rồi cơ
- * chế.
- */
 public final class RuneDescriber {
+
+    private static final String PREFIX =
+            "rune.susu609.description.";
+
     private RuneDescriber() {
     }
 
-    public static String describe(
-            RuneDefinition d, boolean vi) {
+    public static Component describe(
+            RuneDefinition d) {
         Map<String, Double> p = d.params();
-        String e = switch (d.effect()) {
-            case STR, DEX, CON, INT, CHA, LCK,
-                 SPD -> {
-                String s = d.effect().name();
-                String flat =
-                        p.containsKey("flat") ?
-                                "+" +
-                                        n(p.get("flat")) +
-                                        " " +
-                                        s : "";
-                String pct = p.containsKey(
-                        "percent") ? "+" +
-                        pct(p.get("percent")) +
-                        " " + s : "";
-                yield flat.isEmpty() ? pct :
-                        pct.isEmpty() ? flat :
-                                flat + ", " +
-                                        pct;
-            }
-            case DAMAGE -> "+" +
-                    pct(p.getOrDefault(
-                            "percent", 0.0)) +
-                    (vi ? " sát thương" :
-                            " damage");
-            case REDUCTION -> "-" +
-                    pct(p.getOrDefault(
-                            "percent", 0.0)) +
-                    (vi ?
-                            " sát thương nhận" +
-                                    " vào" :
-                            " damage taken");
-            case HEAL ->
-                    (vi ? "hồi " : "heal ") +
-                            n(p.getOrDefault(
-                                    "amount",
-                                    0.0)) +
-                            (vi ? " máu" :
-                                    " HP");
-            default -> d.effect().name()
-                    .toLowerCase(
-                            Locale.ROOT); //
-            // ĐOÁN: chưa có mẫu câu cho các
-            // effect còn lại
+
+        String percent = pct(
+                p.getOrDefault("percent", 0.0));
+
+        String threshold = pct(
+                p.getOrDefault("threshold", 0.0));
+
+        return switch (d.effect()) {
+
+            case STR, DEX, CON, INT, CHA, LCK, SPD ->
+                    describeStat(d);
+
+            case DAMAGE -> switch (d.mode()) {
+                case STACKING -> tr(
+                        p.getOrDefault("per_combat", 0.0) == 1.0
+                                ? "damage_stacking_combat"
+                                : "damage_stacking",
+                        percent,
+                        n(p.getOrDefault("max", 1.0)));
+
+                case LOW_ENEMY -> tr(
+                        "damage_low_enemy",
+                        percent, threshold);
+
+                case PASSIVE -> tr(
+                        "damage", percent);
+
+                default -> unsupported(d);
+            };
+
+            case REDUCTION -> switch (d.mode()) {
+                case LOW_SELF -> tr(
+                        "reduction_low_self",
+                        percent, threshold);
+
+                case PASSIVE -> tr(
+                        "reduction", percent);
+
+                default -> unsupported(d);
+            };
+
+            case HEAL -> switch (d.mode()) {
+                case KILL -> tr(
+                        "heal_on_kill",
+                        n(p.getOrDefault("amount", 0.0)));
+
+                case ROOM_CLEAR -> tr(
+                        "heal_percent_room_clear",
+                        percent);
+
+                default -> unsupported(d);
+            };
+
+            case STAMINA_REGEN ->
+                    tr("stamina_regen", percent);
+
+            case STAMINA_COST ->
+                    tr("stamina_cost", percent);
+
+            case MANA_REGEN ->
+                    tr("mana_regen", percent);
+
+            default -> unsupported(d);
         };
-        String m = switch (d.mode()) {
-            case BOOST, PASSIVE -> "";
-            case HIT -> vi ? "khi đánh trúng" :
-                    "on hit";
-            case KILL -> vi ? "khi hạ quái" :
-                    "on kill";
-            case CRITICAL ->
-                    vi ? "khi chí mạng" :
-                            "on critical hit";
-            case STACKING -> (vi ?
-                    "khi đánh trúng, cộng dồn" +
-                            " tối đa " :
-                    "on hit, stacks up to ") +
-                    n(p.getOrDefault("max",
-                            1.0));
-            case LOW_SELF ->
-                    (vi ? "khi máu dưới " :
-                            "below ") +
-                            pct(p.getOrDefault(
-                                    "threshold",
-                                    0.0)) +
-                            (vi ? "" :
-                                    " health");
-            case LOW_ENEMY ->
-                    (vi ? "khi kẻ địch dưới " :
-                            "vs enemies below" +
-                                    " ") +
-                            pct(p.getOrDefault(
-                                    "threshold",
-                                    0.0)) +
-                            (vi ? " máu" :
-                                    " health");
-            case FULL_CHARGE -> vi ?
-                    "với đòn đánh hồi chiêu " +
-                            "đầy" :
-                    "on fully charged attacks";
-            case ROOM_CLEAR ->
-                    vi ? "khi dọn phòng" :
-                            "on room clear";
-            case PERIODIC ->
-                    (vi ? "mỗi " : "every ") +
-                            n(p.getOrDefault(
-                                    "ticks",
-                                    20.0) /
-                                    20) + "s";
-            case AREA -> (vi ? "bán kính " :
-                    "radius ") +
-                    n(p.getOrDefault("radius",
-                            0.0));
-            case CHANCE ->
-                    pct(p.getOrDefault("chance",
-                            0.0)) +
-                            (vi ? " xác suất" :
-                                    " chance");
-            case DURATION ->
-                    (vi ? "trong " : "for ") +
-                            n(p.getOrDefault(
-                                    "ticks",
-                                    0.0) / 20) +
-                            "s";
-            case COOLDOWN ->
-                    (vi ? "hồi chiêu " :
-                            "cooldown ") +
-                            n(p.getOrDefault(
-                                    "ticks",
-                                    0.0) / 20) +
-                            "s";
-        };
-        return m.isEmpty() ? e : e + " " + m;
     }
 
-    private static String pct(double r) {
-        return n(r * 100) + "%"; }
-    private static String n(double v) {
-        return v == Math.rint(v) ?
-                String.valueOf((long) v) :
-                String.format(Locale.ROOT,
-                        "%.1f", v);
+    private static Component describeStat(RuneDefinition d) {
+        Map<String, Double> p = d.params();
+
+        String stat = d.effect().name();
+
+        if (p.containsKey("flat")
+                && p.containsKey("percent")) {
+            return tr(
+                    "stat_combined",
+                    n(p.get("flat")),
+                    pct(p.get("percent")),
+                    stat);
+        }
+
+        if (p.containsKey("flat")) {
+            return tr("stat_flat",
+                    n(p.get("flat")), stat);
+        }
+
+        return tr("stat_percent",
+                pct(p.getOrDefault("percent", 0.0)),
+                stat);
+    }
+
+    private static Component tr(
+            String key, Object... args) {
+        return Component.translatable(
+                PREFIX + key, args);
+    }
+
+    private static Component unsupported(
+            RuneDefinition d) {
+        return tr("unsupported",
+                d.effect().name(),
+                d.mode().name());
+    }
+
+    private static String pct(double value) {
+        return n(value * 100) + "%";
+    }
+
+    private static String n(double value) {
+        return value == Math.rint(value)
+                ? String.valueOf((long) value)
+                : String.format(Locale.ROOT, "%.1f", value);
     }
 }

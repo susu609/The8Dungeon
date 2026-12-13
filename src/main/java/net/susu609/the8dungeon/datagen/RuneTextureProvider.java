@@ -301,13 +301,7 @@ public class RuneTextureProvider
                     "rune." + Susu609Mod.MODID +
                             "." + id;
             en.addProperty(k, d.name());
-            en.addProperty(k + ".tooltip",
-                    RuneDescriber.describe(d,
-                            false));
             vi.addProperty(k, d.name());
-            vi.addProperty(k + ".tooltip",
-                    RuneDescriber.describe(d,
-                            true));
 
             JsonObject man = manifest(d, r);
             man.addProperty("halo",

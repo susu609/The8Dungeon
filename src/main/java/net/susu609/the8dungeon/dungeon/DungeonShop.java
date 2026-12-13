@@ -607,14 +607,12 @@ public final class DungeonShop {
                     .withStyle(ChatFormatting.GRAY));
         RuneDefinition d =
                 RuneRegistry.get(o.runeId);
-        if (d != null)
-            c.append(Component.literal("\n").append(
-                            Component.translatableWithFallback(
-                                    "rune." + Susu609Mod.MODID +
-                                            "." + d.id() + ".tooltip",
-                                    RuneDescriber.describe(d,
-                                            false)))
+
+        if (d != null) {
+            c.append(Component.literal("\n")
+                    .append(RuneDescriber.describe(d))
                     .withStyle(ChatFormatting.AQUA));
+        }
         return c;
     }
 

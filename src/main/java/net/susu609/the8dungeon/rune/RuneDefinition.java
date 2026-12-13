@@ -105,6 +105,26 @@ public record RuneDefinition(String id,
                     "amount", hp);
         }
 
+        public Builder healPercent(double p) {
+            return effect(RuneEffectType.HEAL)
+                    .param("percent", p);
+        }
+
+        public Builder increaseStaminaRegen(double p) {
+            return effect(RuneEffectType.STAMINA_REGEN)
+                    .param("percent", p);
+        }
+
+        public Builder reduceStaminaCost(double p) {
+            return effect(RuneEffectType.STAMINA_COST)
+                    .param("percent", p);
+        }
+
+        public Builder increaseManaRegen(double p) {
+            return effect(RuneEffectType.MANA_REGEN)
+                    .param("percent", p);
+        }
+
         public Builder effect(
                 RuneEffectType e) {
             if (effect != null && effect != e)
@@ -173,6 +193,10 @@ public record RuneDefinition(String id,
             return mode(
                     RuneMode.STACKING).param(
                     "max", max);
+        }
+
+        public Builder perCombat() {
+            return param("per_combat", 1.0);
         }
 
         public Builder withChance(double p) {

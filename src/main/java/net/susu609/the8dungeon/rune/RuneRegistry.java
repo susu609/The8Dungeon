@@ -72,6 +72,45 @@ public final class RuneRegistry {
                         .increaseDamage(0.05)
                         .stacksOnHit(5)
                         .glyphs("MR"));
+        register("last_stand", r -> r.name("Last Stand")
+                .reduceDamage(0.40)
+                .whenHealthBelow(0.30)
+                .glyphs("LS"));
+
+        register("harvest", r -> r.name("Harvest")
+                .heal(2)
+                .onKill()
+                .glyphs("HT"));
+
+        register("momentum", r -> r.name("Momentum")
+                .increaseDamage(0.05)
+                .stacksOnHit(5)
+                .perCombat()
+                .glyphs("MR"));
+
+        register("execution", r -> r.name("Execution")
+                .increaseDamage(0.20)
+                .whenEnemyHealthBelow(0.25));
+
+        register("guard", r -> r.name("Guard")
+                .reduceDamage(0.08)
+                .passive());
+
+        register("renewal", r -> r.name("Renewal")
+                .healPercent(0.10)
+                .onRoomClear());
+
+        register("breath", r -> r.name("Breath")
+                .increaseStaminaRegen(0.20)
+                .passive());
+
+        register("efficiency", r -> r.name("Efficiency")
+                .reduceStaminaCost(0.15)
+                .passive());
+
+        register("flow", r -> r.name("Flow")
+                .increaseManaRegen(0.20)
+                .passive());
     }
 
     private RuneRegistry() {
