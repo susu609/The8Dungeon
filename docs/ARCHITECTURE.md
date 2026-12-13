@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 184 class/kiểu Java, 25026 dòng, 527 phụ thuộc nội bộ
+- 184 class/kiểu Java, 25074 dòng, 526 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -88,10 +88,10 @@ flowchart LR
   end
   subgraph pkg_datagen["datagen"]
     ModDataGenerators["ModDataGenerators<br/><small>class · 30 dòng</small>"]
-    RuneDescriber["RuneDescriber<br/><small>class · 144 dòng</small>"]
+    RuneDescriber["RuneDescriber<br/><small>class · 132 dòng</small>"]
     RuneSemanticAnalyzer["RuneSemanticAnalyzer<br/><small>class · 31 dòng</small>"]
     RuneTextureGenerator["RuneTextureGenerator<br/><small>class · 1265 dòng</small>"]
-    RuneTextureProvider["RuneTextureProvider<br/><small>class · 483 dòng</small>"]
+    RuneTextureProvider["RuneTextureProvider<br/><small>class · 477 dòng</small>"]
     RuneVisualSpec["RuneVisualSpec<br/><small>record · 44 dòng</small>"]
   end
   subgraph pkg_dungeon["dungeon"]
@@ -108,7 +108,7 @@ flowchart LR
     DungeonPots["DungeonPots<br/><small>class · 271 dòng</small>"]
     DungeonSavedData["DungeonSavedData<br/><small>class · 159 dòng</small>"]
     DungeonService["DungeonService<br/><small>class · 47 dòng</small>"]
-    DungeonShop["DungeonShop<br/><small>class · 832 dòng</small>"]
+    DungeonShop["DungeonShop<br/><small>class · 830 dòng</small>"]
     DungeonSync["DungeonSync<br/><small>class · 55 dòng</small>"]
     DungeonView["DungeonView<br/><small>record · 55 dòng</small>"]
     EventType["EventType<br/><small>enum · 77 dòng</small>"]
@@ -200,11 +200,11 @@ flowchart LR
     ClientRuneState["ClientRuneState<br/><small>class · 16 dòng</small>"]
     Halo["Halo<br/><small>enum · 12 dòng</small>"]
     PlayerRunes["PlayerRunes<br/><small>class · 270 dòng</small>"]
-    RuneDefinition["RuneDefinition<br/><small>record · 259 dòng</small>"]
+    RuneDefinition["RuneDefinition<br/><small>record · 283 dòng</small>"]
     RuneEffectType["RuneEffectType<br/><small>enum · 44 dòng</small>"]
     RuneEffects["RuneEffects<br/><small>class · 349 dòng</small>"]
     RuneMode["RuneMode<br/><small>enum · 60 dòng</small>"]
-    RuneRegistry["RuneRegistry<br/><small>class · 114 dòng</small>"]
+    RuneRegistry["RuneRegistry<br/><small>class · 153 dòng</small>"]
   end
   subgraph pkg_stat["stat"]
     EntityResources["EntityResources<br/><small>class · 162 dòng</small>"]
@@ -235,7 +235,7 @@ flowchart LR
     ShopSellMenu["ShopSellMenu<br/><small>class · 217 dòng</small>"]
   end
   subgraph pkg_world_item["world.item"]
-    RuneItem["RuneItem<br/><small>class · 73 dòng</small>"]
+    RuneItem["RuneItem<br/><small>class · 78 dòng</small>"]
   end
   subgraph pkg_world_level_block_entity["world.level.block.entity"]
     ChestEntity["ChestEntity<br/><small>class · 314 dòng</small>"]
@@ -711,7 +711,6 @@ flowchart LR
   RuneTextureGenerator --> RuneVisualSpec
   RuneTextureProvider --> Halo
   RuneTextureProvider --> RuneDefinition
-  RuneTextureProvider --> RuneDescriber
   RuneTextureProvider --> RuneRegistry
   RuneTextureProvider --> RuneSemanticAnalyzer
   RuneTextureProvider --> RuneTextureGenerator
@@ -911,10 +910,10 @@ flowchart LR
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
 | `ModDataGenerators` | class | 30 | RuneTextureProvider, Susu609Mod | GatherDataEvent |
-| `RuneDescriber` | class | 144 | RuneDefinition | - |
+| `RuneDescriber` | class | 132 | RuneDefinition | - |
 | `RuneSemanticAnalyzer` | class | 31 | RuneDefinition, RuneVisualSpec | - |
 | `RuneTextureGenerator` | class | 1265 | Halo, RuneVisualSpec | - |
-| `RuneTextureProvider` | class | 483 | Halo, RuneDefinition, RuneDescriber, RuneRegistry, RuneSemanticAnalyzer, RuneTextureGenerator, RuneVisualSpec, Susu609Mod | - |
+| `RuneTextureProvider` | class | 477 | Halo, RuneDefinition, RuneRegistry, RuneSemanticAnalyzer, RuneTextureGenerator, RuneVisualSpec, Susu609Mod | - |
 | `RuneVisualSpec` | record | 44 | Halo, RuneEffectType, RuneMode | - |
 
 ### dungeon
@@ -934,7 +933,7 @@ flowchart LR
 | `DungeonPots` | class | 271 | DungeonBuilder, ModAttributesRegistry, PropEntity, RoomTag, Susu609Mod | BlockEvent, BlockEvent.BreakEvent, ExplosionEvent, ExplosionEvent.Detonate, LivingDropsEvent, LivingExperienceDropEvent |
 | `DungeonSavedData` | class | 159 | RoomRewards, RoomState | - |
 | `DungeonService` | class | 47 | DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, RoomState, WorldRandom | - |
-| `DungeonShop` | class | 832 | DungeonLayout, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RuneDefinition, RuneDescriber, RuneItem, RuneRegistry, ShopPrices, Susu609Mod, WorldRandom | PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
+| `DungeonShop` | class | 830 | DungeonLayout, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RuneDefinition, RuneDescriber, RuneItem, RuneRegistry, ShopPrices, Susu609Mod, WorldRandom | PlayerInteractEvent, PlayerInteractEvent.EntityInteract |
 | `DungeonSync` | class | 55 | ClientboundDungeonSeedPacket, ClientboundVisitedRoomsPacket, DungeonSavedData, DungeonView, RoomState, Susu609Mod | PlayerEvent, PlayerEvent.PlayerLoggedInEvent |
 | `DungeonView` | record | 55 | DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonService | - |
 | `EventType` | enum | 77 | EventPropEntity, ModEntitiesRegistry, WorldRandom | - |
@@ -1047,11 +1046,11 @@ flowchart LR
 | `ClientRuneState` | class | 16 | - | - |
 | `Halo` | enum | 12 | - | - |
 | `PlayerRunes` | class | 270 | ClientboundRuneListPacket, DungeonView, RuneDefinition, RuneEffects, RuneRegistry, Susu609Mod | PlayerEvent, PlayerEvent.Clone, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerRespawnEvent |
-| `RuneDefinition` | record | 259 | RuneEffectType, RuneMode | - |
+| `RuneDefinition` | record | 283 | RuneEffectType, RuneMode | - |
 | `RuneEffectType` | enum | 44 | Halo | - |
 | `RuneEffects` | class | 349 | DerivedStatHandler, ModAttributesRegistry, PlayerRunes, RuneDefinition, RuneEffectType, RuneMode, Susu609Mod | LivingDeathEvent, LivingHurtEvent, PlayerEvent, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerLoggedOutEvent, PlayerEvent.PlayerRespawnEvent |
 | `RuneMode` | enum | 60 | - | - |
-| `RuneRegistry` | class | 114 | RuneDefinition, RuneEffectType | - |
+| `RuneRegistry` | class | 153 | RuneDefinition, RuneEffectType | - |
 
 ### stat
 
@@ -1106,7 +1105,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `RuneItem` | class | 73 | RuneDefinition, RuneDescriber, RuneRegistry, Susu609Mod | - |
+| `RuneItem` | class | 78 | RuneDefinition, RuneDescriber, RuneRegistry, Susu609Mod | - |
 
 ### world.level.block.entity
 
