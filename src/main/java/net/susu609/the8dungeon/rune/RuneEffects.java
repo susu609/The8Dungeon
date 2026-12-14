@@ -222,6 +222,52 @@ public final class RuneEffects {
         return changed;
     }
 
+    private static void syncResourceModifier(
+            ServerPlayer p,
+            Attribute attribute,
+            RuneEffectType effect) {
+
+        AttributeInstance inst =
+                p.getAttribute(attribute);
+
+        if (inst == null) return;
+
+        double multiplier =
+                passiveMultiplier(p, effect,
+                        false);
+
+        double amount = multiplier - 1.0D;
+
+        String id = "resource/" + effect.name();
+
+        UUID uuid = modifierId(id);
+
+        AttributeModifier current =
+                inst.getModifier(uuid);
+
+        if (current != null
+                && current.getAmount() == amount
+                && current.getOperation()
+                == Operation.MULTIPLY_TOTAL) {
+            return;
+        }
+
+        if (current != null) {
+            inst.removeModifier(uuid);
+        }
+
+        if (amount != 0.0D) {
+            inst.addTransientModifier(
+                    new AttributeModifier(
+                            uuid,
+                            PREFIX + id,
+                            amount,
+                            Operation.MULTIPLY_TOTAL
+                    )
+            );
+        }
+    }
+
     /** Tính lại toàn bộ hiệu ứng stat của
      * người chơi, rồi cập nhật
      * HP/mana/stamina. Chỉ chạy server. */
@@ -257,6 +303,17 @@ public final class RuneEffects {
                         syncAttribute(inst,
                                 e.getValue());
             }
+            syncResourceModifier(
+                    p,
+                    ModAttributesRegistry.STAMINA_REGEN.get(),
+                    RuneEffectType.STAMINA_REGEN
+            );
+
+            syncResourceModifier(
+                    p,
+                    ModAttributesRegistry.MANA_REGEN.get(),
+                    RuneEffectType.MANA_REGEN
+            );
         } finally {
             refreshing = false;
         }
@@ -467,6 +524,40 @@ public final class RuneEffects {
             }
         }
     }
+
+    public static double passiveMultiplier(
+            LivingEntity entity,
+            RuneEffectType effect,
+            boolean reduction) {
+
+        if (!(entity instanceof ServerPlayer p))
+            return 1.0D;
+
+        double multiplier = 1.0D;
+
+        for (RuneDefinition d :
+                PlayerRunes.owned(
+                p)) {
+
+            if (d.effect() != effect)
+                continue;
+
+            if (d.mode() != RuneMode.PASSIVE)
+                continue;
+
+            double percent = d.params()
+                    .getOrDefault("percent",
+                            0.0);
+
+            multiplier *= reduction
+                    ?
+                    Math.max(0.0, 1.0 - percent)
+                    : 1.0 + percent;
+        }
+
+        return multiplier;
+    }
+
 
     // Transient modifier mất khi đăng nhập
     // lại/hồi sinh -> cài lại (không nhân

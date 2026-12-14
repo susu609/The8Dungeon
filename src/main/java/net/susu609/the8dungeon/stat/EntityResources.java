@@ -5,6 +5,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
+import net.susu609.the8dungeon.rune.RuneEffectType;
+import net.susu609.the8dungeon.rune.RuneEffects;
 
 public final class EntityResources {
 
@@ -106,18 +108,34 @@ public final class EntityResources {
     }
 
     public static boolean consumeStamina(
-            LivingEntity entity, float cost
-    ) {
-        if (entity.level().isClientSide()) return false;
-        if (!Float.isFinite(cost) || cost <= 0) return false;
+            LivingEntity entity, float cost) {
+
+        if (entity.level().isClientSide())
+            return false;
+
+        if (!Float.isFinite(cost) || cost <= 0)
+            return false;
+
+        cost *=
+                (float) RuneEffects.passiveMultiplier(
+                        entity,
+                        RuneEffectType.STAMINA_COST,
+                        true
+                );
+
+        if (!Float.isFinite(cost) || cost < 0)
+            return false;
+
+        if (cost == 0)
+            return true;
 
         float stamina = getStamina(entity);
 
-        if (stamina < cost) return false;
+        if (stamina < cost)
+            return false;
 
         setStamina(entity, stamina - cost);
 
-        // 20 tick = 1 giây.
         data(entity).putInt("StaminaDelay", 20);
 
         return true;
