@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 184 class/kiểu Java, 25276 dòng, 532 phụ thuộc nội bộ
+- 184 class/kiểu Java, 25385 dòng, 534 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -202,12 +202,12 @@ flowchart LR
     PlayerRunes["PlayerRunes<br/><small>class · 270 dòng</small>"]
     RuneDefinition["RuneDefinition<br/><small>record · 283 dòng</small>"]
     RuneEffectType["RuneEffectType<br/><small>enum · 44 dòng</small>"]
-    RuneEffects["RuneEffects<br/><small>class · 541 dòng</small>"]
+    RuneEffects["RuneEffects<br/><small>class · 632 dòng</small>"]
     RuneMode["RuneMode<br/><small>enum · 60 dòng</small>"]
     RuneRegistry["RuneRegistry<br/><small>class · 140 dòng</small>"]
   end
   subgraph pkg_stat["stat"]
-    EntityResources["EntityResources<br/><small>class · 162 dòng</small>"]
+    EntityResources["EntityResources<br/><small>class · 180 dòng</small>"]
     MonsterStats["MonsterStats<br/><small>enum · 131 dòng</small>"]
   end
   subgraph pkg_util["util"]
@@ -442,6 +442,8 @@ flowchart LR
   DynamicLights --> ModMobEffectsRegistry
   DynamicLights --> Susu609Mod
   EntityResources --> ModAttributesRegistry
+  EntityResources --> RuneEffectType
+  EntityResources --> RuneEffects
   EventClientHandler --> ClientboundEventResultPacket
   EventClientHandler --> ClientboundOpenEventPacket
   EventClientHandler --> EventScreen
@@ -1054,7 +1056,7 @@ flowchart LR
 | `PlayerRunes` | class | 270 | ClientboundRuneListPacket, DungeonView, RuneDefinition, RuneEffects, RuneRegistry, Susu609Mod | PlayerEvent, PlayerEvent.Clone, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerRespawnEvent |
 | `RuneDefinition` | record | 283 | RuneEffectType, RuneMode | - |
 | `RuneEffectType` | enum | 44 | Halo | - |
-| `RuneEffects` | class | 541 | DerivedStatHandler, DungeonLayout, DungeonView, ModAttributesRegistry, PlayerRunes, RoomState, RoomTag, RuneDefinition, RuneEffectType, RuneMode, Susu609Mod | LivingDeathEvent, LivingHurtEvent, PlayerEvent, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerLoggedOutEvent, PlayerEvent.PlayerRespawnEvent |
+| `RuneEffects` | class | 632 | DerivedStatHandler, DungeonLayout, DungeonView, ModAttributesRegistry, PlayerRunes, RoomState, RoomTag, RuneDefinition, RuneEffectType, RuneMode, Susu609Mod | LivingDeathEvent, LivingHurtEvent, PlayerEvent, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerLoggedOutEvent, PlayerEvent.PlayerRespawnEvent |
 | `RuneMode` | enum | 60 | - | - |
 | `RuneRegistry` | class | 140 | RuneDefinition, RuneEffectType | - |
 
@@ -1062,7 +1064,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `EntityResources` | class | 162 | ModAttributesRegistry | - |
+| `EntityResources` | class | 180 | ModAttributesRegistry, RuneEffectType, RuneEffects | - |
 | `MonsterStats` | enum | 131 | ModAttributesRegistry, ModEntitiesRegistry | - |
 
 ### util
