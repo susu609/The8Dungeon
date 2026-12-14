@@ -7,8 +7,8 @@
     "id": "last_stand"
   },
   "params": {
-    "percent": 0.15,
-    "threshold": 0.25
+    "percent": 0.4,
+    "threshold": 0.3
   },
   "roundDown": false,
   "size": 64,

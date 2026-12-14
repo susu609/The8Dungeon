@@ -1,0 +1,81 @@
+{
+  "id": "execution",
+  "generator": "rune-forge-0.7.3 (java port)",
+  "semanticOrigin": {
+    "effect": "damage",
+    "mode": "low_enemy",
+    "id": "execution"
+  },
+  "params": {
+    "percent": 0.2,
+    "threshold": 0.25
+  },
+  "roundDown": false,
+  "size": 64,
+  "corePixelScale": 4,
+  "haloPixelScale": 1,
+  "segments": 6,
+  "radius": 25,
+  "thickness": 4,
+  "sharpness": 50,
+  "curvature": 20,
+  "fragmentation": 20,
+  "coreClearance": 1,
+  "rotation": 0,
+  "opacity": 0.5,
+  "detail": true,
+  "haloColor": "#9993a5",
+  "coreColor": "#f2ce78",
+  "fragment": 40,
+  "gap": -1,
+  "refine": "balanced",
+  "category": "offense",
+  "archetype": "seal",
+  "layout": "stack",
+  "trigger": "none",
+  "condition": "low",
+  "target": "enemy",
+  "behavior": "none",
+  "coreStyle": "DM",
+  "seed": "the8dungeon-execution",
+  "variant": 2,
+  "transforms": [
+    {
+      "r": 2,
+      "m": false,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "r": 0,
+      "m": true,
+      "x": 0,
+      "y": -1
+    },
+    {
+      "r": 2,
+      "m": false,
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "appliedMarks": [
+    "low",
+    "enemy"
+  ],
+  "skippedMarks": [],
+  "quality": {
+    "score": 96,
+    "density": 38,
+    "blocks": 0,
+    "retained": 94,
+    "distinct": 3,
+    "components": 2,
+    "w": 7,
+    "h": 8
+  },
+  "clippedPixels": 0,
+  "halo": "susu609:item/rune/halo/offense",
+  "core": "susu609:item/rune/execution_core",
+  "model": "susu609:item/rune/execution"
+}

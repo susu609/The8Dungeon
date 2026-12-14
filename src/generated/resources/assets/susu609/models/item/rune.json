@@ -63,6 +63,42 @@
         "susu609:rune": 10
       },
       "model": "susu609:item/rune/momentum"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 11
+      },
+      "model": "susu609:item/rune/execution"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 12
+      },
+      "model": "susu609:item/rune/guard"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 13
+      },
+      "model": "susu609:item/rune/renewal"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 14
+      },
+      "model": "susu609:item/rune/breath"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 15
+      },
+      "model": "susu609:item/rune/efficiency"
+    },
+    {
+      "predicate": {
+        "susu609:rune": 16
+      },
+      "model": "susu609:item/rune/flow"
     }
   ]
 }

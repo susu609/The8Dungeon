@@ -1,0 +1,77 @@
+{
+  "id": "flow",
+  "generator": "rune-forge-0.7.3 (java port)",
+  "semanticOrigin": {
+    "effect": "mana_regen",
+    "mode": "passive",
+    "id": "flow"
+  },
+  "params": {
+    "percent": 0.2
+  },
+  "roundDown": false,
+  "size": 64,
+  "corePixelScale": 4,
+  "haloPixelScale": 1,
+  "segments": 6,
+  "radius": 25,
+  "thickness": 4,
+  "sharpness": 50,
+  "curvature": 20,
+  "fragmentation": 20,
+  "coreClearance": 1,
+  "rotation": 0,
+  "opacity": 0.5,
+  "detail": true,
+  "haloColor": "#9993a5",
+  "coreColor": "#f2ce78",
+  "fragment": 40,
+  "gap": -1,
+  "refine": "balanced",
+  "category": "resource",
+  "archetype": "spine",
+  "layout": "vertical",
+  "trigger": "none",
+  "condition": "none",
+  "target": "none",
+  "behavior": "none",
+  "coreStyle": "MR",
+  "seed": "the8dungeon-flow",
+  "variant": 1,
+  "transforms": [
+    {
+      "r": 0,
+      "m": false,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "r": 2,
+      "m": true,
+      "x": 0,
+      "y": -1
+    },
+    {
+      "r": 2,
+      "m": false,
+      "x": 0,
+      "y": -1
+    }
+  ],
+  "appliedMarks": [],
+  "skippedMarks": [],
+  "quality": {
+    "score": 96,
+    "density": 43,
+    "blocks": 0,
+    "retained": 100,
+    "distinct": 6,
+    "components": 3,
+    "w": 6,
+    "h": 10
+  },
+  "clippedPixels": 0,
+  "halo": "susu609:item/rune/halo/resource",
+  "core": "susu609:item/rune/flow_core",
+  "model": "susu609:item/rune/flow"
+}
