@@ -35,25 +35,25 @@
   "condition": "none",
   "target": "none",
   "behavior": "none",
-  "coreStyle": "HP",
+  "coreStyle": "RN",
   "seed": "the8dungeon-renewal",
-  "variant": 0,
+  "variant": 1,
   "transforms": [
     {
-      "r": 0,
+      "r": 2,
+      "m": false,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "r": 3,
       "m": true,
       "x": 0,
       "y": 0
     },
     {
-      "r": 1,
-      "m": true,
-      "x": 0,
-      "y": 1
-    },
-    {
       "r": 0,
-      "m": true,
+      "m": false,
       "x": 0,
       "y": 0
     }
@@ -64,12 +64,12 @@
   "skippedMarks": [],
   "quality": {
     "score": 95,
-    "density": 36,
+    "density": 46,
     "blocks": 0,
     "retained": 100,
     "distinct": 4,
-    "components": 4,
-    "w": 8,
+    "components": 1,
+    "w": 7,
     "h": 8
   },
   "clippedPixels": 0,

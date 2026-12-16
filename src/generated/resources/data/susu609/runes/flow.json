@@ -35,9 +35,9 @@
   "condition": "none",
   "target": "none",
   "behavior": "none",
-  "coreStyle": "MR",
+  "coreStyle": "FL",
   "seed": "the8dungeon-flow",
-  "variant": 1,
+  "variant": 0,
   "transforms": [
     {
       "r": 0,
@@ -49,11 +49,11 @@
       "r": 2,
       "m": true,
       "x": 0,
-      "y": -1
+      "y": 0
     },
     {
-      "r": 2,
-      "m": false,
+      "r": 3,
+      "m": true,
       "x": 0,
       "y": -1
     }
@@ -61,14 +61,14 @@
   "appliedMarks": [],
   "skippedMarks": [],
   "quality": {
-    "score": 96,
-    "density": 43,
+    "score": 98,
+    "density": 40,
     "blocks": 0,
     "retained": 100,
-    "distinct": 6,
-    "components": 3,
+    "distinct": 4,
+    "components": 2,
     "w": 6,
-    "h": 10
+    "h": 8
   },
   "clippedPixels": 0,
   "halo": "susu609:item/rune/halo/resource",

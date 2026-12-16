@@ -36,7 +36,7 @@
   "condition": "low",
   "target": "enemy",
   "behavior": "none",
-  "coreStyle": "DM",
+  "coreStyle": "EX",
   "seed": "the8dungeon-execution",
   "variant": 2,
   "transforms": [
@@ -47,16 +47,16 @@
       "y": 0
     },
     {
-      "r": 0,
-      "m": true,
+      "r": 3,
+      "m": false,
       "x": 0,
       "y": -1
     },
     {
-      "r": 2,
-      "m": false,
+      "r": 1,
+      "m": true,
       "x": 0,
-      "y": 0
+      "y": 1
     }
   ],
   "appliedMarks": [
@@ -65,14 +65,14 @@
   ],
   "skippedMarks": [],
   "quality": {
-    "score": 96,
-    "density": 38,
+    "score": 95,
+    "density": 39,
     "blocks": 0,
     "retained": 94,
-    "distinct": 3,
-    "components": 2,
-    "w": 7,
-    "h": 8
+    "distinct": 4,
+    "components": 1,
+    "w": 9,
+    "h": 6
   },
   "clippedPixels": 0,
   "halo": "susu609:item/rune/halo/offense",

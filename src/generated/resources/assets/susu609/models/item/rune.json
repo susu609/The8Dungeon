@@ -68,31 +68,31 @@
       "predicate": {
         "susu609:rune": 11
       },
-      "model": "susu609:item/rune/execution"
+      "model": "susu609:item/rune/guard"
     },
     {
       "predicate": {
         "susu609:rune": 12
       },
-      "model": "susu609:item/rune/guard"
+      "model": "susu609:item/rune/breath"
     },
     {
       "predicate": {
         "susu609:rune": 13
       },
-      "model": "susu609:item/rune/renewal"
+      "model": "susu609:item/rune/efficiency"
     },
     {
       "predicate": {
         "susu609:rune": 14
       },
-      "model": "susu609:item/rune/breath"
+      "model": "susu609:item/rune/execution"
     },
     {
       "predicate": {
         "susu609:rune": 15
       },
-      "model": "susu609:item/rune/efficiency"
+      "model": "susu609:item/rune/renewal"
     },
     {
       "predicate": {
