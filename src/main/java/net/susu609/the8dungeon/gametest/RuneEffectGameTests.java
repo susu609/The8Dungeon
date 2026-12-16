@@ -27,6 +27,7 @@ import net.susu609.the8dungeon.stat.EntityResources;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @GameTestHolder("susu609")
@@ -54,7 +55,8 @@ public final class RuneEffectGameTests {
 
     private static double value(ServerPlayer p,
                                 Attribute a) {
-        return p.getAttribute(a).getValue();
+        return Objects.requireNonNull(
+                p.getAttribute(a)).getValue();
     }
 
     private static ServerPlayer player(
@@ -83,7 +85,8 @@ public final class RuneEffectGameTests {
                 ModAttributesRegistry.SPD,
                 ModAttributesRegistry.CHA,
                 ModAttributesRegistry.LCK)) {
-            p.getAttribute(a.get())
+            Objects.requireNonNull(
+                            p.getAttribute(a.get()))
                     .setBaseValue(5);
         }
         DerivedStatHandler.updateDerivedStats(
@@ -109,7 +112,8 @@ public final class RuneEffectGameTests {
             for (int i = 0; i < 100; i++)
                 RuneEffects.refresh(p);
             eq(h, 7, value(p, a), "refresh");
-            eq(h, 1, p.getAttribute(a)
+            eq(h, 1, Objects.requireNonNull(
+                            p.getAttribute(a))
                     .getModifiers().stream()
                     .filter(m -> m.getId()
                             .equals(RuneEffects.modifierId(
@@ -202,11 +206,18 @@ public final class RuneEffectGameTests {
     }
 
     private static void defense(
-            GameTestHelper h, String[] ids,
-            float hp, double expected) {
+            GameTestHelper h,
+            String[] ids,
+            float hp,
+            double expected) {
+
         ServerPlayer p = player(h);
+
         try {
-            for (String id : ids) add(h, p, id);
+            for (String id : ids) {
+                add(h, p, id);
+            }
+
             ObfuscationReflectionHelper.setPrivateValue(
                     ServerPlayer.class,
                     p,
@@ -215,6 +226,14 @@ public final class RuneEffectGameTests {
             );
 
             p.invulnerableTime = 0;
+
+            // Set and verify initial health.
+            p.setHealth(hp);
+
+            eq(h, hp, p.getHealth(),
+                    "initial health");
+
+            float before = p.getHealth();
 
             boolean damaged = p.hurt(
                     p.damageSources().generic(),
@@ -225,11 +244,14 @@ public final class RuneEffectGameTests {
                     "Test player rejected " +
                             "incoming damage");
 
-            eq(h, expected, hp - p.getHealth(),
+            eq(h, expected,
+                    before - p.getHealth(),
                     "incoming damage");
+
         } finally {
             leave(p);
         }
+
         h.succeed();
     }
 
@@ -269,7 +291,8 @@ public final class RuneEffectGameTests {
                     "Cow creation failed");
         c.moveTo(pos);
         c.setNoAi(true);
-        c.getAttribute(Attributes.MAX_HEALTH)
+        Objects.requireNonNull(c.getAttribute(
+                        Attributes.MAX_HEALTH))
                 .setBaseValue(100);
         c.setHealth(100);
         h.getLevel().addFreshEntity(c);
