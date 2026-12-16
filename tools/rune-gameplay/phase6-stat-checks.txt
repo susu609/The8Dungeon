@@ -1,0 +1,7 @@
+// Insert in RuneStatTest.main(), BEFORE synthetic might_test registration.
+check("starter rune count", RuneRegistry.all().size(), 16);
+for (RuneDefinition rune : RuneRegistry.all()) {
+    if (!rune.effect().isStat()) continue;
+    check(rune.id() + " bonus at stat 5", RuneEffects.bonus(rune, 5.0), 2.0);
+    check(rune.id() + " bonus at stat 10", RuneEffects.bonus(rune, 10.0), 3.0);
+}
