@@ -75,17 +75,9 @@ public final class RuneRegistry {
                 .perCombat()
                 .glyphs("MR"));
 
-        register("execution", r -> r.name("Execution")
-                .increaseDamage(0.20)
-                .whenEnemyHealthBelow(0.25));
-
         register("guard", r -> r.name("Guard")
                 .reduceDamage(0.08)
                 .passive());
-
-        register("renewal", r -> r.name("Renewal")
-                .healPercent(0.10)
-                .onRoomClear());
 
         register("breath", r -> r.name("Breath")
                 .increaseStaminaRegen(0.20)
@@ -95,9 +87,20 @@ public final class RuneRegistry {
                 .reduceStaminaCost(0.15)
                 .passive());
 
+        register("execution", r -> r.name("Execution")
+                .increaseDamage(0.20)
+                .whenEnemyHealthBelow(0.25)
+                .glyphs("EX"));
+
+        register("renewal", r -> r.name("Renewal")
+                .healPercent(0.10)
+                .onRoomClear()
+                .glyphs("RN"));
+
         register("flow", r -> r.name("Flow")
                 .increaseManaRegen(0.20)
-                .passive());
+                .passive()
+                .glyphs("FL"));
     }
 
     private RuneRegistry() {

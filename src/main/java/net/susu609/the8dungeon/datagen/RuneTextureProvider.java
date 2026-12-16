@@ -11,6 +11,7 @@ import net.minecraft.data.PackOutput;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 import net.susu609.the8dungeon.rune.RuneRegistry;
+import org.jetbrains.annotations.NotNull;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -61,8 +62,8 @@ public class RuneTextureProvider
     }
 
     @Override
-    public CompletableFuture<?> run(
-            CachedOutput cache) {
+    public @NotNull CompletableFuture<?> run(
+            @NotNull CachedOutput cache) {
         return CompletableFuture.runAsync(
                 () -> {
                     try {
@@ -73,13 +74,6 @@ public class RuneTextureProvider
                     }
                 });
     }
-
-    /**
-     * Trial: only this Rune uses the two-layer
-     * model. Remove the check to roll it out.
-     */
-    static final String TWO_LAYER_TRIAL =
-            "might";
 
     /**
      * forge:composite with two children that
@@ -265,22 +259,8 @@ public class RuneTextureProvider
             String coreTex = Susu609Mod.MODID +
                     ":item/rune/" + id +
                     "_core";
-            JsonObject model;
-            if (id.equals(TWO_LAYER_TRIAL)) {
-                model = twoLayerModel(haloTex,
-                        coreTex);
-            } else {
-                JsonObject tex =
-                        new JsonObject();
-                model = new JsonObject();
-                model.addProperty("parent",
-                        "item/generated");
-                tex.addProperty("layer0",
-                        haloTex);
-                tex.addProperty("layer1",
-                        coreTex);
-                model.add("textures", tex);
-            }
+            JsonObject model = twoLayerModel(
+                    haloTex, coreTex);
             json(cache, assets.resolve(
                     "models/item/rune/" + id +
                             ".json"), model);
@@ -423,6 +403,15 @@ public class RuneTextureProvider
         r.skippedMarks().forEach(sk::add);
         m.add("appliedMarks", ap);
         m.add("skippedMarks", sk);
+        JsonObject q = getQ(r);
+        m.add("quality", q);
+        m.addProperty("clippedPixels",
+                r.clipped());
+        return m;
+    }
+
+    private static @NotNull JsonObject getQ(
+            RuneTextureGenerator.Result r) {
         JsonObject q = new JsonObject();
         q.addProperty("score",
                 r.quality().score());
@@ -438,10 +427,7 @@ public class RuneTextureProvider
                 r.quality().components());
         q.addProperty("w", r.quality().w());
         q.addProperty("h", r.quality().h());
-        m.add("quality", q);
-        m.addProperty("clippedPixels",
-                r.clipped());
-        return m;
+        return q;
     }
 
     private static void png(CachedOutput cache,
@@ -453,6 +439,7 @@ public class RuneTextureProvider
         ImageIO.write(img, "png", out);
         byte[] bytes = out.toByteArray();
         cache.writeIfNeeded(path, bytes,
+                //'sha1()' is deprecated
                 Hashing.sha1()
                         .hashBytes(bytes));
     }
@@ -464,12 +451,13 @@ public class RuneTextureProvider
         byte[] bytes = GSON.toJson(o).getBytes(
                 StandardCharsets.UTF_8);
         cache.writeIfNeeded(path, bytes,
+                //'sha1()' is deprecated
                 Hashing.sha1()
                         .hashBytes(bytes));
     }
 
     @Override
-    public String getName() {
+    public @NotNull String getName() {
         return "Rune textures (Rune Forge 0.7" +
                 ".3)";
     }
