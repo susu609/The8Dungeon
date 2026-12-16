@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 185 class/kiểu Java, 26166 dòng, 547 phụ thuộc nội bộ
+- 185 class/kiểu Java, 26189 dòng, 547 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -146,7 +146,7 @@ flowchart LR
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
     PropPushGameTests["PropPushGameTests<br/><small>class · 156 dòng</small>"]
     RoomRewardGameTests["RoomRewardGameTests<br/><small>class · 621 dòng</small>"]
-    RuneEffectGameTests["RuneEffectGameTests<br/><small>class · 665 dòng</small>"]
+    RuneEffectGameTests["RuneEffectGameTests<br/><small>class · 688 dòng</small>"]
     RunePickupGameTests["RunePickupGameTests<br/><small>class · 175 dòng</small>"]
     ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
@@ -1002,7 +1002,7 @@ flowchart LR
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
 | `PropPushGameTests` | class | 156 | GateEntity, ModEntitiesRegistry | - |
 | `RoomRewardGameTests` | class | 621 | ChestEntity, ChestRewards, DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, ModEntitiesRegistry, RoomRewards, WorldRandom | - |
-| `RuneEffectGameTests` | class | 665 | DerivedStatHandler, DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonView, EntityResources, ModAttributesRegistry, PlayerRunes, RoomCombat, RoomState, RoomTag, RuneEffects, RuneRegistry | - |
+| `RuneEffectGameTests` | class | 688 | DerivedStatHandler, DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonView, EntityResources, ModAttributesRegistry, PlayerRunes, RoomCombat, RoomState, RoomTag, RuneEffects, RuneRegistry | - |
 | `RunePickupGameTests` | class | 175 | ModEntitiesRegistry, PedestalEntity, PlayerRunes, RuneDefinition, RuneRegistry | - |
 | `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
