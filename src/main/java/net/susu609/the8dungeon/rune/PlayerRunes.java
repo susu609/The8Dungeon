@@ -171,6 +171,7 @@ public final class PlayerRunes {
                 new ArrayList<>(get(p));
         if (!ids.remove(runeId)) return false;
         write(p, ids);
+        RuneEffects.resetRuneStacks(p, runeId);
         RuneEffects.refresh(p);
         sync(p);
         return true;

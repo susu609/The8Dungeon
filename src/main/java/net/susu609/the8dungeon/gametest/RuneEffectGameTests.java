@@ -207,9 +207,17 @@ public final class RuneEffectGameTests {
         ServerPlayer p = player(h);
         try {
             for (String id : ids) add(h, p, id);
-            p.setHealth(hp);
-            p.hurt(p.damageSources().generic(),
-                    4F);
+            p.invulnerableTime = 0;
+
+            boolean damaged = p.hurt(
+                    p.damageSources().generic(),
+                    4F
+            );
+
+            h.assertTrue(damaged,
+                    "Test player rejected " +
+                            "incoming damage");
+
             eq(h, expected, hp - p.getHealth(),
                     "incoming damage");
         } finally {

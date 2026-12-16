@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -59,6 +60,10 @@ public final class RuneEffects {
     private static final Set<UUID> PENDING =
             new HashSet<>();
 
+    private static final Map<ServerPlayer,
+            Integer>
+            COMBAT_ROOMS = new WeakHashMap<>();
+
     private static final Map<
             ServerPlayer, Map<String, Integer>>
             COMBAT_STACKS = new WeakHashMap<>();
@@ -78,6 +83,48 @@ public final class RuneEffects {
                 (PREFIX + runeId).getBytes(
                         StandardCharsets.UTF_8));
     }
+
+    private static boolean validateCombat(
+            ServerPlayer p) {
+
+        if (!p.isAlive() ||
+                !DungeonView.isPlaying(p)) {
+            resetCombat(p);
+            return false;
+        }
+
+        DungeonView view =
+                DungeonView.of(p.serverLevel());
+
+        if (view == null) {
+            resetCombat(p);
+            return false;
+        }
+
+        DungeonLayout.Room room =
+                view.roomAtChunk(
+                        p.chunkPosition().x,
+                        p.chunkPosition().z
+                );
+
+        if (room == null ||
+                view.data().state(room.id())
+                        != RoomState.COMBAT) {
+            resetCombat(p);
+            return false;
+        }
+
+        Integer previous = COMBAT_ROOMS.get(p);
+
+        if (!Objects.equals(previous,
+                room.id())) {
+            resetCombat(p);
+            COMBAT_ROOMS.put(p, room.id());
+        }
+
+        return true;
+    }
+
 
     private static @Nullable Attribute attribute(
             RuneEffectType e) {
@@ -465,10 +512,20 @@ public final class RuneEffects {
 
     public static void resetCombat(
             ServerPlayer p) {
-
         COMBAT_STACKS.remove(p);
+        COMBAT_ROOMS.remove(p);
     }
 
+    public static void resetRuneStacks(
+            ServerPlayer p, String runeId) {
+
+        Map<String, Integer> stacks =
+                COMBAT_STACKS.get(p);
+
+        if (stacks != null) {
+            stacks.remove(runeId);
+        }
+    }
     public static boolean isCombatHit(
             ServerPlayer p,
             LivingEntity target) {
@@ -525,6 +582,39 @@ public final class RuneEffects {
         }
     }
 
+    private static void applyHealing(
+            ServerPlayer p, RuneMode mode) {
+
+        if (!p.isAlive()) return;
+
+        for (RuneDefinition d :
+                PlayerRunes.owned(
+                p)) {
+
+            if (d.effect() !=
+                    RuneEffectType.HEAL
+                    || d.mode() != mode)
+                continue;
+
+            double flat = d.params()
+                    .getOrDefault("amount",
+                            0.0);
+
+            double percent = d.params()
+                    .getOrDefault("percent",
+                            0.0);
+
+            float amount = (float) (
+                    flat + p.getMaxHealth() *
+                            percent
+            );
+
+            if (Float.isFinite(amount) &&
+                    amount > 0)
+                p.heal(amount);
+        }
+    }
+
     public static double passiveMultiplier(
             LivingEntity entity,
             RuneEffectType effect,
@@ -556,6 +646,11 @@ public final class RuneEffects {
         }
 
         return multiplier;
+    }
+
+    public static void onRoomClear(
+            ServerPlayer p) {
+        applyHealing(p, RuneMode.ROOM_CLEAR);
     }
 
 
@@ -617,15 +712,24 @@ public final class RuneEffects {
     @SubscribeEvent
     public static void onKill(
             LivingDeathEvent e) {
-        if (!(e.getSource()
-                .getEntity() instanceof ServerPlayer p) ||
-                e.getEntity() == p) return;
-        for (RuneDefinition d :
-                PlayerRunes.owned(
-                p))
-            if (d.effect() ==
-                    RuneEffectType.HEAL &&
-                    d.mode() == RuneMode.KILL)
-                p.heal(d.params().getOrDefault("amount", 0.0).floatValue());
+
+        if (e.getEntity() instanceof ServerPlayer dead) {
+            resetCombat(dead);
+        }
+
+        if (!(e.getSource().getEntity()
+                instanceof ServerPlayer p))
+            return;
+
+        if (!(e.getEntity() instanceof Mob mob))
+            return;
+
+        if (!DungeonView.isPlaying(p))
+            return;
+
+        if (!RoomTag.isRoomMob(mob))
+            return;
+
+        applyHealing(p, RuneMode.KILL);
     }
 }

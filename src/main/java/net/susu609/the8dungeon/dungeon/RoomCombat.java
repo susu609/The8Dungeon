@@ -53,7 +53,21 @@ public final class RoomCombat {
 
     /** Hết quái: CLEARED, mở khoá và mở cửa. */
     public static void clear(ServerLevel level, DungeonView view, DungeonLayout.Room room) {
+        if (view.data().state(room.id())
+                != RoomState.COMBAT)
+            return;
         view.data().setState(room.id(), RoomState.CLEARED);
+        AABB box = DungeonBuilder.roomBox(
+                view.origin(), room);
+
+        for (ServerPlayer p : level.players()) {
+            if (DungeonView.isPlaying(p)
+                    && box.contains(
+                    p.position())) {
+
+                RuneEffects.onRoomClear(p);
+            }
+        }
         resetRoomRunes(level, view, room);
         RoomRewards.onRoomCleared(level, view,
                 room);   // once per room,
