@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 185 class/kiểu Java, 26026 dòng, 547 phụ thuộc nội bộ
+- 185 class/kiểu Java, 26153 dòng, 547 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -114,7 +114,7 @@ flowchart LR
     EventType["EventType<br/><small>enum · 77 dòng</small>"]
     MobPool["MobPool<br/><small>enum · 87 dòng</small>"]
     RoomClear["RoomClear<br/><small>class · 41 dòng</small>"]
-    RoomCombat["RoomCombat<br/><small>class · 114 dòng</small>"]
+    RoomCombat["RoomCombat<br/><small>class · 128 dòng</small>"]
     RoomEntry["RoomEntry<br/><small>class · 48 dòng</small>"]
     RoomMob["RoomMob<br/><small>enum · 232 dòng</small>"]
     RoomObstacles["RoomObstacles<br/><small>class · 390 dòng</small>"]
@@ -146,7 +146,7 @@ flowchart LR
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
     PropPushGameTests["PropPushGameTests<br/><small>class · 156 dòng</small>"]
     RoomRewardGameTests["RoomRewardGameTests<br/><small>class · 621 dòng</small>"]
-    RuneEffectGameTests["RuneEffectGameTests<br/><small>class · 650 dòng</small>"]
+    RuneEffectGameTests["RuneEffectGameTests<br/><small>class · 658 dòng</small>"]
     RunePickupGameTests["RunePickupGameTests<br/><small>class · 175 dòng</small>"]
     ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
@@ -200,10 +200,10 @@ flowchart LR
   subgraph pkg_rune["rune"]
     ClientRuneState["ClientRuneState<br/><small>class · 16 dòng</small>"]
     Halo["Halo<br/><small>enum · 12 dòng</small>"]
-    PlayerRunes["PlayerRunes<br/><small>class · 270 dòng</small>"]
+    PlayerRunes["PlayerRunes<br/><small>class · 271 dòng</small>"]
     RuneDefinition["RuneDefinition<br/><small>record · 283 dòng</small>"]
     RuneEffectType["RuneEffectType<br/><small>enum · 44 dòng</small>"]
-    RuneEffects["RuneEffects<br/><small>class · 632 dòng</small>"]
+    RuneEffects["RuneEffects<br/><small>class · 736 dòng</small>"]
     RuneMode["RuneMode<br/><small>enum · 60 dòng</small>"]
     RuneRegistry["RuneRegistry<br/><small>class · 143 dòng</small>"]
   end
@@ -961,7 +961,7 @@ flowchart LR
 | `EventType` | enum | 77 | EventPropEntity, ModEntitiesRegistry, WorldRandom | - |
 | `MobPool` | enum | 87 | DungeonLayout, RoomMob | - |
 | `RoomClear` | class | 41 | DungeonLayout, DungeonView, RoomCombat, RoomState, RoomTag, Susu609Mod | LivingDeathEvent |
-| `RoomCombat` | class | 114 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomRewards, RoomState, RoomTag, RuneEffects | - |
+| `RoomCombat` | class | 128 | DungeonBuilder, DungeonLayout, DungeonSync, DungeonView, GateEntity, RoomRewards, RoomState, RoomTag, RuneEffects | - |
 | `RoomEntry` | class | 48 | DungeonBuilder, DungeonLayout, DungeonView, RoomCombat, RoomRewards, RoomState, Susu609Mod | TickEvent, TickEvent.Phase, TickEvent.PlayerTickEvent |
 | `RoomMob` | enum | 232 | DerivedStatHandler, DungeonArcherGoal, GraveKnight, MobAccessor, ModEntitiesRegistry, MonsterStats, Susu609Mod | - |
 | `RoomObstacles` | class | 390 | DungeonLayout, RoomPreset, WorldRandom | - |
@@ -1002,7 +1002,7 @@ flowchart LR
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
 | `PropPushGameTests` | class | 156 | GateEntity, ModEntitiesRegistry | - |
 | `RoomRewardGameTests` | class | 621 | ChestEntity, ChestRewards, DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, ModEntitiesRegistry, RoomRewards, WorldRandom | - |
-| `RuneEffectGameTests` | class | 650 | DerivedStatHandler, DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonView, EntityResources, ModAttributesRegistry, PlayerRunes, RoomCombat, RoomState, RoomTag, RuneEffects, RuneRegistry | - |
+| `RuneEffectGameTests` | class | 658 | DerivedStatHandler, DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonView, EntityResources, ModAttributesRegistry, PlayerRunes, RoomCombat, RoomState, RoomTag, RuneEffects, RuneRegistry | - |
 | `RunePickupGameTests` | class | 175 | ModEntitiesRegistry, PedestalEntity, PlayerRunes, RuneDefinition, RuneRegistry | - |
 | `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
@@ -1068,10 +1068,10 @@ flowchart LR
 |---|---|---|---|---|
 | `ClientRuneState` | class | 16 | - | - |
 | `Halo` | enum | 12 | - | - |
-| `PlayerRunes` | class | 270 | ClientboundRuneListPacket, DungeonView, RuneDefinition, RuneEffects, RuneRegistry, Susu609Mod | PlayerEvent, PlayerEvent.Clone, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerRespawnEvent |
+| `PlayerRunes` | class | 271 | ClientboundRuneListPacket, DungeonView, RuneDefinition, RuneEffects, RuneRegistry, Susu609Mod | PlayerEvent, PlayerEvent.Clone, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerRespawnEvent |
 | `RuneDefinition` | record | 283 | RuneEffectType, RuneMode | - |
 | `RuneEffectType` | enum | 44 | Halo | - |
-| `RuneEffects` | class | 632 | DerivedStatHandler, DungeonLayout, DungeonView, ModAttributesRegistry, PlayerRunes, RoomState, RoomTag, RuneDefinition, RuneEffectType, RuneMode, Susu609Mod | LivingDeathEvent, LivingHurtEvent, PlayerEvent, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerLoggedOutEvent, PlayerEvent.PlayerRespawnEvent |
+| `RuneEffects` | class | 736 | DerivedStatHandler, DungeonLayout, DungeonView, ModAttributesRegistry, PlayerRunes, RoomState, RoomTag, RuneDefinition, RuneEffectType, RuneMode, Susu609Mod | LivingDeathEvent, LivingHurtEvent, PlayerEvent, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerLoggedOutEvent, PlayerEvent.PlayerRespawnEvent |
 | `RuneMode` | enum | 60 | - | - |
 | `RuneRegistry` | class | 143 | RuneDefinition, RuneEffectType | - |
 
