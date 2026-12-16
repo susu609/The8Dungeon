@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 184 class/kiểu Java, 25385 dòng, 534 phụ thuộc nội bộ
+- 185 class/kiểu Java, 26026 dòng, 547 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -91,7 +91,7 @@ flowchart LR
     RuneDescriber["RuneDescriber<br/><small>class · 132 dòng</small>"]
     RuneSemanticAnalyzer["RuneSemanticAnalyzer<br/><small>class · 31 dòng</small>"]
     RuneTextureGenerator["RuneTextureGenerator<br/><small>class · 1265 dòng</small>"]
-    RuneTextureProvider["RuneTextureProvider<br/><small>class · 477 dòng</small>"]
+    RuneTextureProvider["RuneTextureProvider<br/><small>class · 465 dòng</small>"]
     RuneVisualSpec["RuneVisualSpec<br/><small>record · 44 dòng</small>"]
   end
   subgraph pkg_dungeon["dungeon"]
@@ -146,6 +146,7 @@ flowchart LR
     PotGameTests["PotGameTests<br/><small>class · 432 dòng</small>"]
     PropPushGameTests["PropPushGameTests<br/><small>class · 156 dòng</small>"]
     RoomRewardGameTests["RoomRewardGameTests<br/><small>class · 621 dòng</small>"]
+    RuneEffectGameTests["RuneEffectGameTests<br/><small>class · 650 dòng</small>"]
     RunePickupGameTests["RunePickupGameTests<br/><small>class · 175 dòng</small>"]
     ShopGameTests["ShopGameTests<br/><small>class · 480 dòng</small>"]
     StackingEffectGameTests["StackingEffectGameTests<br/><small>class · 88 dòng</small>"]
@@ -204,7 +205,7 @@ flowchart LR
     RuneEffectType["RuneEffectType<br/><small>enum · 44 dòng</small>"]
     RuneEffects["RuneEffects<br/><small>class · 632 dòng</small>"]
     RuneMode["RuneMode<br/><small>enum · 60 dòng</small>"]
-    RuneRegistry["RuneRegistry<br/><small>class · 140 dòng</small>"]
+    RuneRegistry["RuneRegistry<br/><small>class · 143 dòng</small>"]
   end
   subgraph pkg_stat["stat"]
     EntityResources["EntityResources<br/><small>class · 180 dòng</small>"]
@@ -679,6 +680,19 @@ flowchart LR
   RuneDefinition --> RuneEffectType
   RuneDefinition --> RuneMode
   RuneDescriber --> RuneDefinition
+  RuneEffectGameTests --> DerivedStatHandler
+  RuneEffectGameTests --> DungeonBuilder
+  RuneEffectGameTests --> DungeonLayout
+  RuneEffectGameTests --> DungeonSavedData
+  RuneEffectGameTests --> DungeonView
+  RuneEffectGameTests --> EntityResources
+  RuneEffectGameTests --> ModAttributesRegistry
+  RuneEffectGameTests --> PlayerRunes
+  RuneEffectGameTests --> RoomCombat
+  RuneEffectGameTests --> RoomState
+  RuneEffectGameTests --> RoomTag
+  RuneEffectGameTests --> RuneEffects
+  RuneEffectGameTests --> RuneRegistry
   RuneEffectType --> Halo
   RuneEffects --> DerivedStatHandler
   RuneEffects --> DungeonLayout
@@ -921,7 +935,7 @@ flowchart LR
 | `RuneDescriber` | class | 132 | RuneDefinition | - |
 | `RuneSemanticAnalyzer` | class | 31 | RuneDefinition, RuneVisualSpec | - |
 | `RuneTextureGenerator` | class | 1265 | Halo, RuneVisualSpec | - |
-| `RuneTextureProvider` | class | 477 | Halo, RuneDefinition, RuneRegistry, RuneSemanticAnalyzer, RuneTextureGenerator, RuneVisualSpec, Susu609Mod | - |
+| `RuneTextureProvider` | class | 465 | Halo, RuneDefinition, RuneRegistry, RuneSemanticAnalyzer, RuneTextureGenerator, RuneVisualSpec, Susu609Mod | - |
 | `RuneVisualSpec` | record | 44 | Halo, RuneEffectType, RuneMode | - |
 
 ### dungeon
@@ -988,6 +1002,7 @@ flowchart LR
 | `PotGameTests` | class | 432 | DungeonBuilder, DungeonPots, ModItemsRegistry, RoomTag | - |
 | `PropPushGameTests` | class | 156 | GateEntity, ModEntitiesRegistry | - |
 | `RoomRewardGameTests` | class | 621 | ChestEntity, ChestRewards, DungeonBuilder, DungeonLayout, DungeonParams, DungeonSavedData, ModEntitiesRegistry, RoomRewards, WorldRandom | - |
+| `RuneEffectGameTests` | class | 650 | DerivedStatHandler, DungeonBuilder, DungeonLayout, DungeonSavedData, DungeonView, EntityResources, ModAttributesRegistry, PlayerRunes, RoomCombat, RoomState, RoomTag, RuneEffects, RuneRegistry | - |
 | `RunePickupGameTests` | class | 175 | ModEntitiesRegistry, PedestalEntity, PlayerRunes, RuneDefinition, RuneRegistry | - |
 | `ShopGameTests` | class | 480 | DungeonLayout, DungeonShop, MerchantEntity, ModEntitiesRegistry, ModItemsRegistry, PlayerRunes, RoomPreset, RoomTag, RuneItem, ShopPrices, ShopSellMenu, TorchBurn, WorldRandom | - |
 | `StackingEffectGameTests` | class | 88 | ModMobEffectsRegistry, StackingMobEffect | - |
@@ -1058,7 +1073,7 @@ flowchart LR
 | `RuneEffectType` | enum | 44 | Halo | - |
 | `RuneEffects` | class | 632 | DerivedStatHandler, DungeonLayout, DungeonView, ModAttributesRegistry, PlayerRunes, RoomState, RoomTag, RuneDefinition, RuneEffectType, RuneMode, Susu609Mod | LivingDeathEvent, LivingHurtEvent, PlayerEvent, PlayerEvent.PlayerChangedDimensionEvent, PlayerEvent.PlayerLoggedInEvent, PlayerEvent.PlayerLoggedOutEvent, PlayerEvent.PlayerRespawnEvent |
 | `RuneMode` | enum | 60 | - | - |
-| `RuneRegistry` | class | 140 | RuneDefinition, RuneEffectType | - |
+| `RuneRegistry` | class | 143 | RuneDefinition, RuneEffectType | - |
 
 ### stat
 
