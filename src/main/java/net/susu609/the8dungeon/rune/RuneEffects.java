@@ -484,6 +484,9 @@ public final class RuneEffects {
     public static int getStacks(
             ServerPlayer p, String runeId) {
 
+        if (!validateCombat(p))
+            return 0;
+
         Map<String, Integer> stacks =
                 COMBAT_STACKS.get(p);
 
@@ -562,6 +565,9 @@ public final class RuneEffects {
     public static void onValidHit(
             ServerPlayer p,
             LivingEntity target) {
+
+        if (!validateCombat(p))
+            return;
 
         if (!isCombatHit(p, target))
             return;

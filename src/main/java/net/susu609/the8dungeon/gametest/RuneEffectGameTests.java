@@ -207,6 +207,13 @@ public final class RuneEffectGameTests {
         ServerPlayer p = player(h);
         try {
             for (String id : ids) add(h, p, id);
+            ObfuscationReflectionHelper.setPrivateValue(
+                    ServerPlayer.class,
+                    p,
+                    0,
+                    "f_8921_"
+            );
+
             p.invulnerableTime = 0;
 
             boolean damaged = p.hurt(
