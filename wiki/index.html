@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111513">
+  <title>The8Dungeon Wiki</title>
+  <link rel="stylesheet" href="./wiki.css">
+  <script src="./catalog.js" defer></script>
+  <script src="./wiki.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Wiki navigation">
+      <a class="brand" href="#home">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span><strong>The8Dungeon</strong><small>WIKI</small></span>
+      </a>
+      <nav id="navigation" class="navigation"></nav>
+      <div class="sidebar-footer">
+        <div class="version-label"><i></i><span>Game version <strong id="version"></strong></span></div>
+        <div class="muted small" id="runtime"></div>
+        <a class="subtle-link" id="source-sidebar" href="https://github.com/susu609/The8Dungeon">View game source <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+    <main id="main" class="main">
+      <header class="topbar">
+        <a class="mobile-brand" href="#home">The8Dungeon Wiki</a>
+        <div class="breadcrumb"><span>Wiki</span><span>/</span><strong>Home</strong></div>
+        <a class="top-source" id="top-source" href="https://github.com/susu609/The8Dungeon"><span aria-hidden="true">⌘</span> GitHub <span aria-hidden="true">↗</span></a>
+      </header>
+
+      <div class="content" id="home">
+        <section class="hero" aria-labelledby="intro-heading">
+          <div class="hero-copy">
+            <div class="hero-label"><span></span> GAME REFERENCE</div>
+            <img id="game-logo" class="game-logo" alt="The8Dungeon">
+            <h1 id="intro-heading">The wiki for your next run.</h1>
+            <p>Explore the dungeon, discover Runes, prepare your character and learn the systems behind every encounter.</p>
+            <a class="primary-button" href="#categories">Browse the wiki <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="hero-art">
+            <div class="rune-frame">
+              <div class="rune-header"><span>RUNE COLLECTION</span><strong id="rune-count"></strong></div>
+              <div id="hero-runes" class="hero-runes"></div>
+              <button id="view-runes" class="rune-link">Explore Runes <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="search-area" aria-label="Search wiki">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="Search Runes, enemies, stats, items…" autocomplete="off" aria-label="Search the game catalog">
+          <kbd>Ctrl + K</kbd>
+        </section>
+
+        <section id="categories" class="categories" aria-labelledby="category-heading">
+          <div class="section-heading">
+            <div><h2 id="category-heading">Explore the wiki</h2><p>Browse the game's registered content and dungeon systems.</p></div>
+            <span id="catalog-count" class="section-count"></span>
+          </div>
+          <div id="category-grid" class="category-grid"></div>
+        </section>
+
+        <section id="catalog" class="catalog" aria-labelledby="catalog-heading">
+          <div class="section-heading">
+            <div><h2 id="catalog-heading">Game catalog</h2><p id="catalog-description">Entries extracted from the current source snapshot.</p></div>
+            <span id="result-count" class="section-count" aria-live="polite"></span>
+          </div>
+          <div id="filters" class="filters" aria-label="Filter catalog"></div>
+          <div id="catalog-list" class="catalog-list"></div>
+          <button class="more-button" id="show-more" hidden>Show more entries <span aria-hidden="true">↓</span></button>
+        </section>
+
+        <footer class="page-footer">
+          <div><strong>The8Dungeon Wiki</strong><span>Source-derived reference · Initial catalog</span></div>
+          <a id="snapshot-link" href="https://github.com/susu609/The8Dungeon">Source snapshot</a>
+        </footer>
+      </div>
+      <noscript><p class="notice">JavaScript is needed to display the generated game catalog.</p></noscript>
+    </main>
+  </div>
+
+  <dialog id="entry-dialog" class="entry-dialog" aria-labelledby="entry-title">
+    <div class="dialog-header">
+      <span class="dialog-type" id="entry-type"></span>
+      <button id="close-dialog" class="close-dialog" aria-label="Close entry">×</button>
+    </div>
+    <div id="entry-icon" class="dialog-icon"></div>
+    <h2 id="entry-title"></h2>
+    <p id="entry-detail"></p>
+    <div class="dialog-source">
+      <span>Source definition</span>
+      <a id="entry-source" target="_blank" rel="noopener noreferrer"></a>
+    </div>
+  </dialog>
+</body>
+</html>
