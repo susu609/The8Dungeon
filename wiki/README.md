@@ -32,5 +32,17 @@ The extractor targets the current Java declaration conventions; changes to
 those conventions may require updating it. The catalog is an initial overview,
 not an exhaustive reference for all Minecraft items, entities or gameplay
 mechanics. Run the generator from a committed source revision so its source
-links match the revision being documented. No automatic publishing workflow is
-configured by this change.
+links match the revision being documented.
+
+## GitHub Pages
+
+The existing `.github/workflows/architecture.yml` workflow builds and deploys
+both the architecture reference and the game Wiki in a single Pages artifact.
+It runs on relevant pushes to `main` and can be run manually under Actions.
+The Wiki is published at <https://susu609.github.io/The8Dungeon/wiki/>; the
+architecture reference remains at the site root.
+
+CI regenerates `catalog.js` from the triggering commit and copies only the
+four public website files into `site/wiki/`. The generated catalog is not
+committed back by CI. If Rune assets are out of sync with the registry, update
+the committed generated game resources before retrying the deployment.

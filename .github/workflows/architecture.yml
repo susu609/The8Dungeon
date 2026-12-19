@@ -6,6 +6,9 @@ on:
     paths:
       - "src/main/java/**"
       - "src/main/resources/**"
+      - "src/generated/resources/**"
+      - "build.gradle"
+      - "wiki/**"
       - "tools/gen_architecture.py"
       - ".github/workflows/architecture.yml"
   workflow_dispatch:
@@ -46,6 +49,15 @@ jobs:
           ls -la build/moddev/artifacts || true
 
       - run: python3 tools/gen_architecture.py
+
+      - name: Build and stage the game Wiki
+        run: |
+          python3 wiki/build_catalog.py --source-ref "$GITHUB_SHA"
+          mkdir -p site/wiki
+          cp wiki/index.html wiki/wiki.css wiki/wiki.js wiki/catalog.js site/wiki/
+          test -s site/index.html
+          test -s site/wiki/index.html
+          test -s site/wiki/catalog.js
 
       - name: Commit ARCHITECTURE.md nếu có thay đổi
         run: |
