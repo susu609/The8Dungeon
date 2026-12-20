@@ -1,16 +1,6 @@
 name: Cập nhật sơ đồ kiến trúc
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/main/java/**"
-      - "src/main/resources/**"
-      - "src/generated/resources/**"
-      - "build.gradle"
-      - "wiki/**"
-      - "tools/gen_architecture.py"
-      - ".github/workflows/architecture.yml"
   workflow_dispatch:
 
 permissions:
