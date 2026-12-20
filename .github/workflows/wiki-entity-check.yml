@@ -1,4 +1,4 @@
-name: Wiki entity export compile check
+name: Wiki entity export render check
 
 on:
   pull_request:
@@ -8,6 +8,7 @@ on:
       - 'build.gradle'
       - 'gradle.properties'
       - '.github/workflows/wiki-entity-check.yml'
+      - '.github/workflows/architecture.yml'
   workflow_dispatch:
 
 permissions:
@@ -30,5 +31,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install headless rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libglx-mesa0 libopenal1
+          python3 -m pip install Pillow
+      - name: Render actual entity icons
+        run: sh wiki/render_entities.sh
+      - name: Save rendered entity PNGs
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiki-entity-icons
+          path: build/wiki-entity-render/run/wiki-export/entity-icons/*.png
+          if-no-files-found: error
+      - name: Save render diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiki-entity-render-logs
+          path: |
+            build/wiki-entity-render/run/logs/latest.log
+            build/wiki-entity-render/run/crash-reports/*.txt
+          if-no-files-found: ignore
       - name: Validate Wiki catalog generation
-        run: python3 wiki/build_catalog.py --source-ref "$GITHUB_SHA"
+        run: python3 wiki/build_catalog.py --source-ref "$GITHUB_SHA" --entity-icons build/wiki-entity-render/run/wiki-export/entity-icons --require-entity-icons

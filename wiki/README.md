@@ -1,7 +1,8 @@
 # The8Dungeon Wiki
 
-This directory contains the first player-facing Wiki page. It is independent of
-the mod build and does not change gameplay or Gradle configuration.
+This directory contains the player-facing Wiki. The static catalog can be
+built independently of the client. Actual entity renders require the isolated
+Forge development client, without changing normal gameplay.
 
 ## Preview
 
@@ -55,20 +56,32 @@ until a representative event-specific block state is selected.
 4. Copy the reviewed PNGs into `wiki/entity-icons/` and commit them. Run
    `python3 wiki/build_catalog.py` to preview the updated Wiki locally.
 
-The catalog associates images with the existing entry IDs. Missing images
-keep their regular text/symbol fallback. GitHub Actions embeds the committed
-PNG images in its generated catalog; it does not need a graphical Minecraft
-client or a copy of the game assets outside of the generated sprite images.
+The catalog associates images with the existing entry IDs. Optional local
+images keep the regular text/symbol fallback when absent. CI instead requires
+all RoomMob and Jammed Chest images and uses actual exported PNGs.
+
+For headless generation on Linux, install Xvfb, Xauth, Mesa software OpenGL,
+OpenAL and Python Pillow, then run `sh wiki/render_entities.sh` from the repo
+root. It creates a fresh game directory at `build/wiki-entity-render/run/`,
+opens a disposable world, captures textures with the real renderers, and
+stops the client. It validates the completion marker, exact expected ID set,
+RGBA dimensions, transparent margins, and distinct Skeleton variants. No
+normal game save or development-client configuration is touched.
 
 ## GitHub Pages
 
 The existing `.github/workflows/architecture.yml` workflow builds and deploys
 both the architecture reference and the game Wiki in a single Pages artifact.
-It runs on relevant pushes to `main` and can be run manually under Actions.
+It runs **only manually** under Actions. Choose the main branch, then
+Run workflow. Before deployment it runs the isolated headless client and
+validates the full image set. If rendering fails, deployment stops and the
+previous published site remains available. Download the image or diagnostics
+artifact on the workflow run page.
 The Wiki is published at <https://susu609.github.io/The8Dungeon/wiki/>; the
 architecture reference remains at the site root.
 
-CI regenerates `catalog.js` from the triggering commit and copies only the
+CI regenerates `catalog.js` using the triggering commit and the freshly rendered
+sprites (embedded as PNG data), then copies only the
 four public website files into `site/wiki/`. The generated catalog is not
 committed back by CI. If Rune assets are out of sync with the registry, update
 the committed generated game resources before retrying the deployment.
