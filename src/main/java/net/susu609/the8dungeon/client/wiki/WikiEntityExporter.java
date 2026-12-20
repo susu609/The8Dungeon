@@ -187,14 +187,15 @@ public final class WikiEntityExporter {
                 if (mob == null) throw new IOException("Cannot create " + variant);
                 prepareMob(variant, mob);
                 capture(mc, target, buffers, mob,
-                        directory.resolve(variant.name().toLowerCase(Locale.ROOT) + ".png"));
+                        directory.resolve(variant.name().toLowerCase(Locale.ROOT) + ".png"),
+                        variant == RoomMob.SPIDER_SMALL ? 2.0F : 1.0F);
                 count++;
             }
             // This event has a dedicated chest renderer. Other event props
             // require a representative block state and are not exported here.
             Entity chest = ModEntitiesRegistry.JAMMED_CHEST.get().create(mc.level);
             if (chest == null) throw new IOException("Cannot create jammed_chest");
-            capture(mc, target, buffers, chest, directory.resolve("jammed_chest.png"));
+            capture(mc, target, buffers, chest, directory.resolve("jammed_chest.png"), 1.0F);
             return count + 1;
         } finally {
             try {
@@ -232,7 +233,7 @@ public final class WikiEntityExporter {
 
     private static void capture(Minecraft mc, TextureTarget target,
                                 MultiBufferSource.BufferSource buffers,
-                                Entity entity, Path path) throws IOException {
+                                Entity entity, Path path, float frameScale) throws IOException {
         entity.setPos(mc.player.getX(), mc.player.getY(), mc.player.getZ());
         entity.setYRot(0);
         entity.setXRot(0);
@@ -247,7 +248,8 @@ public final class WikiEntityExporter {
         // instead of scaling the model (keeps normals and fog predictable).
         float span = Math.max(entity.getBbHeight(), entity.getBbWidth() * 1.414214F)
                 + entity.getBbWidth() * 0.82F;
-        float half = Math.max(0.5F, span * 0.62F);
+        // Keep the small spider visibly smaller than its normal variant.
+        float half = Math.max(0.5F, span * 0.62F * frameScale);
         EntityRenderer<? super Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
         for (int attempt = 0; attempt < 3; attempt++, half *= 1.5F) {
             target.setClearColor(0, 0, 0, 0);

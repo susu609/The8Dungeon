@@ -44,6 +44,12 @@ def validate(directory: Path) -> None:
         with Image.open(icons / "skeleton_archer.png") as archer, Image.open(icons / "skeleton_melee.png") as melee:
             if archer.tobytes() == melee.tobytes():
                 raise ValueError("Skeleton variants unexpectedly have identical pixels")
+    if {"spider", "spider_small"} <= expected:
+        with Image.open(icons / "spider.png") as spider, Image.open(icons / "spider_small.png") as small:
+            full = spider.getchannel("A").getbbox()
+            reduced = small.getchannel("A").getbbox()
+            if (reduced[2] - reduced[0]) >= (full[2] - full[0]) * 0.75:
+                raise ValueError("Small Spider does not appear smaller than Spider")
     print(f"Validated {len(expected)} rendered entity sprites.")
 
 
