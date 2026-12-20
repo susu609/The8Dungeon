@@ -37,9 +37,14 @@ links match the revision being documented.
 
 ## Capture isometric entity icons
 
-The development client can export transparent 256 × 256 PNGs using the actual
+The development client can export transparent 512 × 512 PNGs using the actual
 registered entity renderers. The orthographic front-right view uses yaw 45°
-and pitch 35.26439°. The export includes every `RoomMob` variant and the
+and pitch 35.26439°. A neutral lightmap and camera-space key/fill lights
+keep the sprites independent of the preview world's ambient light. The lightmap
+is restored after capture. Actual alpha bounds are measured before a second
+native-resolution render, so the longest edge fills roughly 84% of the square
+and Small Spider remains at half scale. Pixel RGB is not brightness-filtered.
+The export includes every `RoomMob` variant and the
 Jammed Chest event. Separate archer/melee equipment and the room slime size
 are reflected. Unknown Elixir and Ancient Shrine are left as fallback symbols
 until a representative event-specific block state is selected.
@@ -65,7 +70,8 @@ OpenAL and Python Pillow, then run `sh wiki/render_entities.sh` from the repo
 root. It creates a fresh game directory at `build/wiki-entity-render/run/`,
 opens a disposable world, captures textures with the real renderers, and
 stops the client. It validates the completion marker, exact expected ID set,
-RGBA dimensions, transparent margins, and distinct Skeleton variants. No
+RGBA dimensions, transparent margins, measured silhouette coverage and center,
+and distinct Skeleton and Spider variants. No
 normal game save or development-client configuration is touched.
 
 ## GitHub Pages
