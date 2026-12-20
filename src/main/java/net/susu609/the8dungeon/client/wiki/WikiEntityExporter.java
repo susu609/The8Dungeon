@@ -9,10 +9,14 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -21,9 +25,18 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -49,7 +62,13 @@ public final class WikiEntityExporter {
     // Orthographic front-right view: a forward (+Z) face projects to the right.
     private static final float YAW = 45.0F;
     private static final float PITCH = 35.26439F;
+    private static final boolean AUTOMATED = !FMLEnvironment.production
+            && Boolean.getBoolean("susu609.wikiExport");
+    private static final String PREVIEW_WORLD = "WikiEntityPreview";
     private static boolean requested;
+    private static boolean worldStarted;
+    private static boolean exportStarted;
+    private static int readyTicks;
 
     private WikiEntityExporter() {}
 
@@ -63,6 +82,50 @@ public final class WikiEntityExporter {
                 }));
     }
 
+    /** Opt-in CI driver. Never open, delete or replace a normal gameplay save. */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (!AUTOMATED || event.phase != TickEvent.Phase.END || exportStarted) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (!worldStarted && mc.getOverlay() == null && mc.screen instanceof TitleScreen) {
+            worldStarted = true;
+            try {
+                if (mc.getLevelSource().levelExists(PREVIEW_WORLD)) {
+                    throw new IllegalStateException("Preview world already exists; use a fresh isolated run directory.");
+                }
+                createPreviewWorld(mc);
+            } catch (RuntimeException error) {
+                Susu609Mod.LOGGER.error("Cannot start Wiki preview world", error);
+                mc.stop();
+            }
+            return;
+        }
+        if (worldStarted && mc.level != null && mc.player != null
+                && mc.getOverlay() == null && mc.screen == null) {
+            if (++readyTicks >= 20) {
+                exportStarted = true;
+                requested = true;
+            }
+        } else {
+            readyTicks = 0;
+        }
+    }
+
+    private static void createPreviewWorld(Minecraft mc) {
+        // Same world-generation API and void preset as ModTitleScreen.
+        LevelSettings settings = new LevelSettings(PREVIEW_WORLD, GameType.CREATIVE,
+                false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+        WorldOptions options = new WorldOptions(609L, false, false);
+        ResourceKey<WorldPreset> presetKey = ResourceKey.create(Registries.WORLD_PRESET,
+                ResourceLocation.fromNamespaceAndPath(Susu609Mod.MODID, "void"));
+        mc.createWorldOpenFlows().createFreshLevel(PREVIEW_WORLD, settings, options, access -> {
+            WorldPreset preset = access.registryOrThrow(Registries.WORLD_PRESET).get(presetKey);
+            if (preset == null) throw new IllegalStateException("Missing Wiki preview void preset");
+            return WorldPresets.createNormalWorldDimensions(access).replaceOverworldGenerator(
+                    access, preset.overworld().orElseThrow().generator());
+        });
+    }
+
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         if (!requested) return;
@@ -72,6 +135,7 @@ public final class WikiEntityExporter {
         if (mc.options.graphicsMode().get() == GraphicsStatus.FABULOUS) {
             mc.player.displayClientMessage(
                     Component.literal("Wiki export: use Fast or Fancy graphics."), false);
+            if (AUTOMATED) mc.stop();
             return;
         }
         // Drain HUD rendering before changing framebuffers.
@@ -81,10 +145,16 @@ public final class WikiEntityExporter {
             int count = exportAll(mc, directory);
             mc.player.displayClientMessage(Component.literal(
                     "Wiki export: " + count + " PNGs in " + directory), false);
+            if (AUTOMATED) {
+                Files.writeString(directory.getParent().resolve("complete.txt"), Integer.toString(count));
+                Susu609Mod.LOGGER.info("Wiki export complete: {} entity PNGs", count);
+            }
         } catch (IOException | RuntimeException error) {
             Susu609Mod.LOGGER.error("Wiki entity export failed", error);
             mc.player.displayClientMessage(Component.literal(
                     "Wiki export failed. See latest.log; do not publish partial output."), false);
+        } finally {
+            if (AUTOMATED) mc.stop();
         }
     }
 

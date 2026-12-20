@@ -40,9 +40,32 @@ jobs:
 
       - run: python3 tools/gen_architecture.py
 
+      - name: Install headless rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libglx-mesa0 libopenal1
+          python3 -m pip install Pillow
+      - name: Render actual entity icons
+        run: sh wiki/render_entities.sh
+      - name: Save rendered entity PNGs
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiki-entity-icons
+          path: build/wiki-entity-render/run/wiki-export/entity-icons/*.png
+          if-no-files-found: error
+      - name: Save render diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiki-entity-render-logs
+          path: |
+            build/wiki-entity-render/run/logs/latest.log
+            build/wiki-entity-render/run/crash-reports/*.txt
+          if-no-files-found: ignore
+
       - name: Build and stage the game Wiki
         run: |
-          python3 wiki/build_catalog.py --source-ref "$GITHUB_SHA"
+          python3 wiki/build_catalog.py --source-ref "$GITHUB_SHA" --entity-icons build/wiki-entity-render/run/wiki-export/entity-icons --require-entity-icons
           mkdir -p site/wiki
           cp wiki/index.html wiki/wiki.css wiki/wiki.js wiki/catalog.js site/wiki/
           test -s site/index.html
