@@ -8,8 +8,9 @@ from PIL import Image
 
 from build_catalog import ROOT, JAVA, enum_constants, read
 
-SIZE = 256
-MARGIN = 4
+SIZE = 512
+MARGIN = 12
+FRAME_FILL = 0.84
 
 
 def validate(directory: Path) -> None:
@@ -36,8 +37,13 @@ def validate(directory: Path) -> None:
             left, top, right, bottom = bounds
             if left < MARGIN or top < MARGIN or right > SIZE - MARGIN or bottom > SIZE - MARGIN:
                 raise ValueError(f"{name}: clipped sprite at {bounds}")
-            if (right - left) * (bottom - top) < 256:
-                raise ValueError(f"{name}: sprite is too small: {bounds}")
+            # Long edge fills the frame; preserve Small Spider at half size.
+            target = SIZE * FRAME_FILL / (2 if name == "spider_small" else 1)
+            longest = max(right - left, bottom - top)
+            if abs(longest - target) > 10:
+                raise ValueError(f"{name}: unexpected frame coverage {longest}px, target {target:.1f}px")
+            if abs((left + right) / 2 - SIZE / 2) > 5 or abs((top + bottom) / 2 - SIZE / 2) > 5:
+                raise ValueError(f"{name}: silhouette is not centered: {bounds}")
             print(f"{name}: {image.size}, content bounds {bounds}")
     # Two variants must not silently collapse into the same visual.
     if {"skeleton_archer", "skeleton_melee"} <= expected:

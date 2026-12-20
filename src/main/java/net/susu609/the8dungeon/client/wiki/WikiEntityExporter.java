@@ -45,6 +45,8 @@ import net.susu609.the8dungeon.dungeon.RoomMob;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
 import net.susu609.the8dungeon.world.entity.GraveKnight;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.lwjgl.opengl.GL11;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -58,7 +60,10 @@ import java.util.Locale;
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WikiEntityExporter {
-    private static final int SIZE = 256;
+    private static final int SIZE = 512;
+    private static final int MARGIN = 12;
+    private static final int LIGHTMAP_SIZE = 16;
+    private static final float FRAME_FILL = 0.84F;
     // Orthographic front-right view: a forward (+Z) face projects to the right.
     private static final float YAW = 45.0F;
     private static final float PITCH = 35.26439F;
@@ -169,6 +174,12 @@ public final class WikiEntityExporter {
         float[] color = RenderSystem.getShaderColor().clone();
         float fogStart = RenderSystem.getShaderFogStart();
         float fogEnd = RenderSystem.getShaderFogEnd();
+        int originalLightSampler = RenderSystem.getShaderTexture(2);
+        int lightmapId = 0;
+        int wrapS = GL11.GL_REPEAT, wrapT = GL11.GL_REPEAT;
+        int minFilter = GL11.GL_LINEAR, magFilter = GL11.GL_LINEAR;
+        boolean lightmapSaved = false;
+        NativeImage originalLightmap = new NativeImage(LIGHTMAP_SIZE, LIGHTMAP_SIZE, true);
         TextureTarget target = null;
 
         modelView.pushPose();
@@ -178,7 +189,30 @@ public final class WikiEntityExporter {
             RenderSystem.setShaderColor(1, 1, 1, 1);
             RenderSystem.setShaderFogStart(1000.0F);
             RenderSystem.setShaderFogEnd(1001.0F);
-            Lighting.setupForEntityInInventory();
+
+            // FULL_BRIGHT selects the last texel of the live world lightmap,
+            // which can still be tinted by effects or dimension lighting.
+            // All standard entity RenderTypes bind this same texture, so
+            // supply neutral white texels only for the duration of this export.
+            mc.gameRenderer.lightTexture().turnOnLightLayer();
+            lightmapId = RenderSystem.getShaderTexture(2);
+            if (lightmapId <= 0) throw new IOException("Missing game lightmap");
+            RenderSystem.bindTexture(lightmapId);
+            if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != LIGHTMAP_SIZE
+                    || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != LIGHTMAP_SIZE) {
+                throw new IOException("Unexpected game lightmap dimensions");
+            }
+            wrapS = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S);
+            wrapT = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T);
+            minFilter = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER);
+            magFilter = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER);
+            originalLightmap.downloadTexture(0, false);
+            lightmapSaved = true;
+            try (NativeImage neutral = new NativeImage(LIGHTMAP_SIZE, LIGHTMAP_SIZE, true)) {
+                neutral.fillRect(0, 0, LIGHTMAP_SIZE, LIGHTMAP_SIZE, 0xFFFFFFFF);
+                neutral.upload(0, 0, 0, 0, 0, LIGHTMAP_SIZE, LIGHTMAP_SIZE,
+                        true, false, false, false);
+            }
             target = new TextureTarget(SIZE, SIZE, true, Minecraft.ON_OSX);
 
             int count = 0;
@@ -201,19 +235,33 @@ public final class WikiEntityExporter {
             try {
                 buffers.endBatch();
             } finally {
-                if (target != null) target.destroyBuffers();
-                mc.getMainRenderTarget().bindWrite(true);
-                modelView.popPose();
-                RenderSystem.applyModelViewMatrix();
-                RenderSystem.setProjectionMatrix(projection, sorting);
-                RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
-                RenderSystem.setShaderFogStart(fogStart);
-                RenderSystem.setShaderFogEnd(fogEnd);
-                Lighting.setupFor3DItems();
-                RenderSystem.defaultBlendFunc();
-                RenderSystem.disableBlend();
-                RenderSystem.enableDepthTest();
-                RenderSystem.depthMask(true);
+                try {
+                    if (lightmapSaved) {
+                        RenderSystem.bindTexture(lightmapId);
+                        originalLightmap.upload(0, 0, 0, 0, 0, LIGHTMAP_SIZE, LIGHTMAP_SIZE,
+                                true, false, false, false);
+                        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, wrapS);
+                        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, wrapT);
+                        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, minFilter);
+                        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, magFilter);
+                    }
+                } finally {
+                    originalLightmap.close();
+                    RenderSystem.setShaderTexture(2, originalLightSampler);
+                    if (target != null) target.destroyBuffers();
+                    mc.getMainRenderTarget().bindWrite(true);
+                    modelView.popPose();
+                    RenderSystem.applyModelViewMatrix();
+                    RenderSystem.setProjectionMatrix(projection, sorting);
+                    RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
+                    RenderSystem.setShaderFogStart(fogStart);
+                    RenderSystem.setShaderFogEnd(fogEnd);
+                    Lighting.setupFor3DItems();
+                    RenderSystem.defaultBlendFunc();
+                    RenderSystem.disableBlend();
+                    RenderSystem.enableDepthTest();
+                    RenderSystem.depthMask(true);
+                }
             }
         }
     }
@@ -248,15 +296,20 @@ public final class WikiEntityExporter {
         // instead of scaling the model (keeps normals and fog predictable).
         float span = Math.max(entity.getBbHeight(), entity.getBbWidth() * 1.414214F)
                 + entity.getBbWidth() * 0.82F;
-        // Keep the small spider visibly smaller than its normal variant.
+        // Use a conservative first pass and measure the real alpha silhouette
+        // (including armor, weapons and effects). Then reframe and render at
+        // the final resolution, without resizing or recoloring the PNG.
         float half = Math.max(0.5F, span * 0.62F * frameScale);
+        float centerX = 0.0F, centerY = 0.0F;
+        float targetSpan = SIZE * FRAME_FILL / frameScale;
         EntityRenderer<? super Entity> renderer = mc.getEntityRenderDispatcher().getRenderer(entity);
-        for (int attempt = 0; attempt < 3; attempt++, half *= 1.5F) {
+        for (int attempt = 0; attempt < 5; attempt++) {
             target.setClearColor(0, 0, 0, 0);
             target.clear(Minecraft.ON_OSX);
             target.bindWrite(true);
             RenderSystem.setProjectionMatrix(
-                    new Matrix4f().setOrtho(-half, half, -half, half, -100, 100),
+                    new Matrix4f().setOrtho(centerX - half, centerX + half,
+                            centerY - half, centerY + half, -100, 100),
                     VertexSorting.ORTHOGRAPHIC_Z);
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(true);
@@ -267,6 +320,11 @@ public final class WikiEntityExporter {
 
             // Call the actual renderer (including armor, held items, eyes,
             // and custom models) without dispatcher shadows or debug hitboxes.
+            // Camera-space key and fill. Both illuminate the visible faces,
+            // with a brighter top and a softer side to preserve depth.
+            RenderSystem.setShaderLights(
+                    new Vector3f(-0.40F, 0.80F, 0.44F).normalize(),
+                    new Vector3f(-0.05F, -0.35F, 0.935F).normalize());
             renderer.render(entity, 0.0F, 0.0F, pose, buffers, LightTexture.FULL_BRIGHT);
             buffers.endBatch();
 
@@ -274,26 +332,56 @@ public final class WikiEntityExporter {
             try (NativeImage image = new NativeImage(SIZE, SIZE, true)) {
                 image.downloadTexture(0, false);
                 image.flipY();
-                if (fits(image)) {
+                Bounds bounds = bounds(image);
+                if (bounds == null) throw new IOException("Blank entity sprite: " + path);
+                if (!bounds.fits()) {
+                    half *= 1.35F;
+                    continue;
+                }
+                float actualSpan = Math.max(bounds.right - bounds.left, bounds.bottom - bounds.top);
+                float offsetX = (bounds.left + bounds.right) * 0.5F - SIZE * 0.5F;
+                float offsetY = SIZE * 0.5F - (bounds.top + bounds.bottom) * 0.5F;
+                if (Math.abs(actualSpan - targetSpan) <= 8.0F
+                        && Math.abs(offsetX) <= 4.0F && Math.abs(offsetY) <= 4.0F) {
                     image.writeToFile(path);
                     return;
                 }
+                // Translate the camera by the measured screen-space offset;
+                // ortho half-extents then determine the exact target coverage.
+                float worldPerPixel = 2.0F * half / SIZE;
+                centerX += offsetX * worldPerPixel;
+                centerY += offsetY * worldPerPixel;
+                half *= actualSpan / targetSpan;
             } finally {
                 target.unbindRead();
             }
         }
-        throw new IOException("Blank or clipped entity sprite: " + path);
+        throw new IOException("Could not frame entity sprite: " + path);
     }
 
-    private static boolean fits(NativeImage image) {
-        boolean visible = false;
+    private record Bounds(int left, int top, int right, int bottom) {
+        boolean fits() {
+            return left >= MARGIN && top >= MARGIN
+                    && right <= SIZE - MARGIN && bottom <= SIZE - MARGIN;
+        }
+    }
+
+    private static Bounds bounds(NativeImage image) {
+        int left = SIZE, top = SIZE, right = 0, bottom = 0;
         for (int y = 0; y < SIZE; y++) {
             for (int x = 0; x < SIZE; x++) {
-                if ((image.getPixelRGBA(x, y) >>> 24) == 0) continue;
-                visible = true;
-                if (x < 4 || y < 4 || x >= SIZE - 4 || y >= SIZE - 4) return false;
+                int pixel = image.getPixelRGBA(x, y);
+                if ((pixel >>> 24) == 0) {
+                    // Avoid hidden RGB in fully transparent border pixels.
+                    if (pixel != 0) image.setPixelRGBA(x, y, 0);
+                    continue;
+                }
+                left = Math.min(left, x);
+                top = Math.min(top, y);
+                right = Math.max(right, x + 1);
+                bottom = Math.max(bottom, y + 1);
             }
         }
-        return visible;
+        return right == 0 ? null : new Bounds(left, top, right, bottom);
     }
 }
