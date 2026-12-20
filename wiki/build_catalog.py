@@ -67,6 +67,11 @@ def main() -> None:
             assets[key] = "data:image/png;base64," + base64.b64encode(data).decode("ascii")
         return key
 
+    def entity_icon(id_: str) -> dict:
+        # Use only images captured by the development client and committed to the repo.
+        path = Path("wiki/entity-icons") / f"{id_}.png"
+        return {"icon": image(path, f"entity-{id_}")} if (ROOT / path).is_file() else {}
+
     def add(category, id_, name, detail, source, **extra):
         entries.append({
             "id": f"{category}:{id_}", "category": category, "name": name,
@@ -114,7 +119,7 @@ def main() -> None:
         id_ = mob.lower()
         name = lang.get(f"entity.susu609.{id_}", "Small Spider" if id_ == "spider_small" else title(id_))
         group = "Boss" if mob in bosses else "Elite" if mob in elite else "Room enemy"
-        add("enemies", id_, name, group, mob_path, group=group)
+        add("enemies", id_, name, group, mob_path, group=group, **entity_icon(id_))
 
     class_path = JAVA / "character/CharacterClass.java"
     for id_, bonus in required(re.findall(r'\b[A-Z_]+\s*\(\s*"([a-z_]+)"\s*,\s*(-?\d+)\s*\)', enum_constants(read(class_path))), "classes"):
@@ -141,7 +146,8 @@ def main() -> None:
 
     event_path = JAVA / "dungeon/EventType.java"
     for id_, weight in required(re.findall(r'\b([A-Z_]+)\s*\(\s*ModEntitiesRegistry\.[A-Z_]+\s*,\s*(\d+)\s*\)', enum_constants(read(event_path))), "events"):
-        add("events", id_.lower(), title(id_), f"Dungeon event · selection weight {weight}", event_path)
+        add("events", id_.lower(), title(id_), f"Dungeon event · selection weight {weight}", event_path,
+            **entity_icon(id_.lower()))
 
     effect_path = JAVA / "init/ModMobEffectsRegistry.java"
     for id_ in required(re.findall(r'EFFECTS\.register\s*\(\s*"([a-z_]+)"', clean_java(read(effect_path))), "status effects"):
