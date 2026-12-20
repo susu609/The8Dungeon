@@ -41,7 +41,9 @@ function categoryIcon(category, containerClass = "category-icon") {
   el.setAttribute("aria-hidden", "true");
   el.style.setProperty("--tone", category.tone);
   const asset = category.id === "runes" ? byId.get("runes:flow") ?? data.entries.find(e => e.category === "runes") :
-    category.id === "items" ? byId.get("items:torch_off") : null;
+    category.id === "items" ? byId.get("items:torch_off") :
+    category.id === "enemies" ? byId.get("enemies:grave_knight") :
+    category.id === "events" ? byId.get("events:jammed_chest") : null;
   if (asset?.icon) el.append(sprite(asset));
   else el.textContent = category.icon;
   return el;

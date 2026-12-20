@@ -34,6 +34,32 @@ not an exhaustive reference for all Minecraft items, entities or gameplay
 mechanics. Run the generator from a committed source revision so its source
 links match the revision being documented.
 
+## Capture isometric entity icons
+
+The development client can export transparent 256 × 256 PNGs using the actual
+registered entity renderers. The orthographic front-right view uses yaw 45°
+and pitch 35.26439°. The export includes every `RoomMob` variant and the
+Jammed Chest event. Separate archer/melee equipment and the room slime size
+are reflected. Unknown Elixir and Ancient Shrine are left as fallback symbols
+until a representative event-specific block state is selected.
+
+1. Launch the development client (`./gradlew runClient`) and enter a world.
+2. Use Fast or Fancy graphics, keep the HUD visible, and run
+   `/wiki_export_entities` in chat. The command is development-only, local to
+   the client, and does not spawn preview entities in the world.
+3. Inspect the PNGs in the client game directory under
+   `wiki-export/entity-icons/` (normally `run/wiki-export/entity-icons/`).
+   Check that the front faces right, equipment is correct, and edges are
+   transparent and unclipped. If the command failed, do not publish partial
+   output; check `latest.log`.
+4. Copy the reviewed PNGs into `wiki/entity-icons/` and commit them. Run
+   `python3 wiki/build_catalog.py` to preview the updated Wiki locally.
+
+The catalog associates images with the existing entry IDs. Missing images
+keep their regular text/symbol fallback. GitHub Actions embeds the committed
+PNG images in its generated catalog; it does not need a graphical Minecraft
+client or a copy of the game assets outside of the generated sprite images.
+
 ## GitHub Pages
 
 The existing `.github/workflows/architecture.yml` workflow builds and deploys

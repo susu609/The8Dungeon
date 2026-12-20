@@ -55,14 +55,8 @@ public class ShopSellMenu extends AbstractContainerMenu {
         // Positions match ShopSellScreen.
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
-                addSlot(new Slot(box, c + r * COLS,
-                        8 + c * 18, 18 + r * 18) {
-                    @Override
-                    public boolean mayPlace(
-                            @NotNull ItemStack s) {
-                        return ShopPrices.accepted(s);
-                    }
-                });
+                addSlot(new SellSlot(box, c + r * COLS,
+                        8 + c * 18, 18 + r * 18));
         for (int r = 0; r < 3; r++)
             for (int c = 0; c < 9; c++)
                 addSlot(new Slot(inv, 9 + c + r * 9,
@@ -70,6 +64,18 @@ public class ShopSellMenu extends AbstractContainerMenu {
         for (int c = 0; c < 9; c++)
             addSlot(new Slot(inv, c, 8 + c * 18,
                     INV_Y + 58));
+    }
+
+    /** A sell slot accepts only items with a shop price. */
+    private static final class SellSlot extends Slot {
+        private SellSlot(Container container, int index, int x, int y) {
+            super(container, index, x, y);
+        }
+
+        @Override
+        public boolean mayPlace(@NotNull ItemStack stack) {
+            return ShopPrices.accepted(stack);
+        }
     }
 
     /** Client constructor (extra data). */
