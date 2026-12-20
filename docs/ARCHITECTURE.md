@@ -3,7 +3,7 @@
 > File này được sinh tự động bởi `tools/gen_architecture.py`. Đừng sửa tay.
 
 - Package gốc: `net.susu609.the8dungeon`
-- 185 class/kiểu Java, 26189 dòng, 547 phụ thuộc nội bộ
+- 186 class/kiểu Java, 26583 dòng, 551 phụ thuộc nội bộ
 
 Mũi tên `A --> B` nghĩa là A có dùng tới B. Khối bo tròn là entry point `@Mod`.
 
@@ -85,6 +85,9 @@ flowchart LR
     PropRenderer["PropRenderer<br/><small>class · 40 dòng</small>"]
     SmallSpiderRenderer["SmallSpiderRenderer<br/><small>class · 31 dòng</small>"]
     TargetDummyRenderer["TargetDummyRenderer<br/><small>class · 102 dòng</small>"]
+  end
+  subgraph pkg_client_wiki["client.wiki"]
+    WikiEntityExporter["WikiEntityExporter<br/><small>class · 388 dòng</small>"]
   end
   subgraph pkg_datagen["datagen"]
     ModDataGenerators["ModDataGenerators<br/><small>class · 30 dòng</small>"]
@@ -233,7 +236,7 @@ flowchart LR
     PacedMelee["PacedMelee<br/><small>interface · 18 dòng</small>"]
   end
   subgraph pkg_world_inventory["world.inventory"]
-    ShopSellMenu["ShopSellMenu<br/><small>class · 217 dòng</small>"]
+    ShopSellMenu["ShopSellMenu<br/><small>class · 223 dòng</small>"]
   end
   subgraph pkg_world_item["world.item"]
     RuneItem["RuneItem<br/><small>class · 78 dòng</small>"]
@@ -807,6 +810,10 @@ flowchart LR
   UnknownElixirEntity --> EventResult
   UnknownElixirEntity --> ModAttributesRegistry
   VoidSpawn --> Susu609Mod
+  WikiEntityExporter --> GraveKnight
+  WikiEntityExporter --> ModEntitiesRegistry
+  WikiEntityExporter --> RoomMob
+  WikiEntityExporter --> Susu609Mod
 ```
 
 ## Class theo package
@@ -926,6 +933,12 @@ flowchart LR
 | `PropRenderer` | class | 40 | PropEntity | - |
 | `SmallSpiderRenderer` | class | 31 | - | - |
 | `TargetDummyRenderer` | class | 102 | FloatingDamageRenderer, TargetDummyEntity, TargetDummyModel | - |
+
+### client.wiki
+
+| Class | Loại | Dòng | Dùng tới | Event Forge |
+|---|---|---|---|---|
+| `WikiEntityExporter` | class | 388 | GraveKnight, ModEntitiesRegistry, RoomMob, Susu609Mod | RegisterClientCommandsEvent, RenderGuiEvent, RenderGuiEvent.Post, TickEvent, TickEvent.ClientTickEvent, TickEvent.Phase |
 
 ### datagen
 
@@ -1122,7 +1135,7 @@ flowchart LR
 
 | Class | Loại | Dòng | Dùng tới | Event Forge |
 |---|---|---|---|---|
-| `ShopSellMenu` | class | 217 | ModMenusRegistry, ShopPrices | - |
+| `ShopSellMenu` | class | 223 | ModMenusRegistry, ShopPrices | - |
 
 ### world.item
 
