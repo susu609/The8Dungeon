@@ -63,8 +63,8 @@
   "screen.susu609.character.reset_confirm": "Xác nhận đặt lại",
   "screen.susu609.character.reset_warning": "Nhấn Đặt lại lần nữa để xóa mọi lựa chọn.",
   "screen.susu609.character.ready": "Sẵn sàng bắt đầu",
-  "screen.susu609.character.positive_count": "Tích cực %s/%s",
-  "screen.susu609.character.negative_count": "Tiêu cực %s/%s",
+  "screen.susu609.character.positive_count": "Tích cực (%s)",
+  "screen.susu609.character.negative_count": "Tiêu cực (%s)",
   "screen.susu609.character.stat.str": "Sức mạnh | Cơ sở %s, dự kiến %s (%s)",
   "screen.susu609.character.stat.dex": "Khéo léo | Cơ sở %s, dự kiến %s (%s)",
   "screen.susu609.character.stat.con": "Thể chất | Cơ sở %s, dự kiến %s (%s). Ảnh hưởng máu và sức bền tối đa.",
@@ -97,6 +97,7 @@
   "commands.susu609.dungeon.failed": "Không dựng được dungeon: %s",
   "commands.susu609.dungeon.built": "Dungeon seed %s: %s phòng, %s phòng cụt",
   "message.susu609.dungeon_inspector": "Dungeon Inspector: %s",
+
   "key.categories.susu609": "The8Dungeon",
   "key.susu609.dungeon_inspector": "Bật/tắt Dungeon Inspector",
   "effect.susu609.bleeding": "Chảy máu",

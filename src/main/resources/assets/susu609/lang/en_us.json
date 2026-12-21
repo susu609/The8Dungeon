@@ -65,8 +65,8 @@
   "screen.susu609.character.reset_confirm": "Confirm reset",
   "screen.susu609.character.reset_warning": "Click Reset again to clear all choices.",
   "screen.susu609.character.ready": "Ready to start",
-  "screen.susu609.character.positive_count": "Positive %s/%s",
-  "screen.susu609.character.negative_count": "Negative %s/%s",
+  "screen.susu609.character.positive_count": "Positive (%s)",
+  "screen.susu609.character.negative_count": "Negative (%s)",
   "screen.susu609.character.stat.str": "Strength | Base %s, preview %s (%s)",
   "screen.susu609.character.stat.dex": "Dexterity | Base %s, preview %s (%s)",
   "screen.susu609.character.stat.con": "Constitution | Base %s, preview %s (%s). Affects max HP and stamina.",
@@ -100,5 +100,6 @@
   "commands.susu609.dungeon.overworld_only": "The dungeon can only be built in the Overworld.",
   "commands.susu609.dungeon.failed": "Could not build the dungeon: %s",
   "commands.susu609.dungeon.built": "Dungeon seed %s: %s rooms, %s dead ends",
+
   "message.susu609.dungeon_inspector": "Dungeon Inspector: %s"
 }

@@ -1,5 +1,7 @@
 package net.susu609.the8dungeon.character;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
@@ -16,9 +18,6 @@ public final class CharacterCreation {
     }
 
     public static final int BASE_POINTS = 10;
-    public static final int MAX_POSITIVE_TRAITS = 2;
-    public static final int MAX_NEGATIVE_TRAITS = 2;
-    public static final int MAX_TRAIT_REFUND = 6;
     private final Set<StarterItem> selectedItems = EnumSet.noneOf(StarterItem.class);
     private final Set<CharacterTrait> selectedTraits = EnumSet.noneOf(CharacterTrait.class);
     private CharacterClass selectedClass = CharacterClass.CLASSLESS;
@@ -35,9 +34,7 @@ public final class CharacterCreation {
     }
 
     public boolean isValid() {
-        if (getRemainingPoints() < 0 || getPositiveTraitCount() > MAX_POSITIVE_TRAITS
-                || getNegativeTraitCount() > MAX_NEGATIVE_TRAITS
-                || getNegativeTraitRefund() > MAX_TRAIT_REFUND) return false;
+        if (getRemainingPoints() < 0) return false;
         for (CharacterTrait trait : selectedTraits) {
             if (findConflictingTrait(trait) != null) return false;
         }
@@ -92,10 +89,12 @@ public final class CharacterCreation {
         return getItemSelectionBlock(item) == SelectionBlock.NONE;
     }
 
-    public boolean toggleItem(StarterItem item) {
-        if (item == null) return false;
-        if (selectedItems.remove(item)) return true;
-        return canSelectItem(item) && selectedItems.add(item);
+    public void toggleItem(StarterItem item) {
+        if (item == null) return;
+        if (selectedItems.remove(item)) return;
+        if (canSelectItem(item)) {
+            selectedItems.add(item);
+        }
     }
 
     public int getPositiveTraitCount() {
@@ -109,7 +108,7 @@ public final class CharacterCreation {
         return count;
     }
 
-    public CharacterTrait findConflictingTrait(CharacterTrait trait) {
+    public @Nullable CharacterTrait findConflictingTrait(CharacterTrait trait) {
         if (trait == null) return null;
         for (CharacterTrait selected : selectedTraits) {
             if (trait.conflictsWith(selected)) return selected;
@@ -118,21 +117,21 @@ public final class CharacterCreation {
     }
 
     public SelectionBlock getTraitSelectionBlock(CharacterTrait trait) {
-        if (trait == null) return SelectionBlock.INVALID;
-        if (hasTrait(trait)) return SelectionBlock.ALREADY_SELECTED;
-        if (findConflictingTrait(trait) != null) return SelectionBlock.CONFLICT;
-        if (trait.isPositive()) {
-            if (getPositiveTraitCount() >= MAX_POSITIVE_TRAITS)
-                return SelectionBlock.POSITIVE_LIMIT;
-            if (getRemainingPoints() < trait.cost) return SelectionBlock.NOT_ENOUGH_POINTS;
-        } else if (trait.isNegative()) {
-            if (getNegativeTraitCount() >= MAX_NEGATIVE_TRAITS)
-                return SelectionBlock.NEGATIVE_LIMIT;
-            if (getNegativeTraitRefund() - trait.cost > MAX_TRAIT_REFUND)
-                return SelectionBlock.REFUND_LIMIT;
-        } else {
+        if (trait == null)
             return SelectionBlock.INVALID;
-        }
+
+        if (hasTrait(trait))
+            return SelectionBlock.ALREADY_SELECTED;
+
+        if (findConflictingTrait(trait) != null)
+            return SelectionBlock.CONFLICT;
+
+        if (trait.isPositive() && getRemainingPoints() < trait.cost)
+            return SelectionBlock.NOT_ENOUGH_POINTS;
+
+        if (!trait.isPositive() && !trait.isNegative())
+            return SelectionBlock.INVALID;
+
         return SelectionBlock.NONE;
     }
 
@@ -149,9 +148,13 @@ public final class CharacterCreation {
     }
 
     public enum SelectionBlock {
-        NONE, INVALID, ALREADY_SELECTED, NOT_ENOUGH_POINTS,
-        CONFLICT, POSITIVE_LIMIT, NEGATIVE_LIMIT, REFUND_LIMIT
+        NONE,
+        INVALID,
+        ALREADY_SELECTED,
+        NOT_ENOUGH_POINTS,
+        CONFLICT
     }
+
     public void reset() {
         selectedClass = CharacterClass.CLASSLESS;
         selectedItems.clear();

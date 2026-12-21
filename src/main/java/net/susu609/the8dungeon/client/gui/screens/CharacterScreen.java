@@ -9,6 +9,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.susu609.the8dungeon.character.CharacterClass;
@@ -20,8 +21,8 @@ import net.susu609.the8dungeon.client.gui.ScreenUtil;
 import net.susu609.the8dungeon.client.gui.widget.character.CharacterPreview;
 import net.susu609.the8dungeon.client.gui.widget.character.CharacterTheme;
 import net.susu609.the8dungeon.client.gui.widget.character.ItemSlotWidget;
-import net.susu609.the8dungeon.client.gui.widget.character.TraitWidget;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,6 +66,7 @@ public class CharacterScreen extends Screen {
     protected void init() {
         clearWidgets();
         setFocused(null);
+        assert minecraft != null;
         preview = new CharacterPreview(minecraft);
         tabs.clear();
         slots.clear();
@@ -110,7 +112,7 @@ public class CharacterScreen extends Screen {
                                         resetArmed =
                                                 false;
                                         rebuildChoices();
-            }));
+                                    }));
             tabs.add(button);
         }
         int buttonWidth = Math.max(1,
@@ -144,6 +146,9 @@ public class CharacterScreen extends Screen {
     private CharacterPreview preview;
     private int previousPoints = Integer.MIN_VALUE;
     private int columns, rowHeight, rowsTop, visibleRows, firstRow, maxScroll;
+    private int positiveRows;
+    private static final int SLOT_SIZE = ItemSlotWidget.SIZE;
+    private static final int GROUP_GAP = 12;
     private long pointsChanged;
 
     private static Component tr(String key, Object... args) {
@@ -185,26 +190,10 @@ public class CharacterScreen extends Screen {
         }
         up = down = null;
         choices.clear();
-        columns = switch (tab) {
-            case CLASS -> choicesWidth >= 330 ?
-                    2 : 1;
-            // Bare slots on the vanilla 18px
-            // grid, max 9 like a hotbar row.
-            case EQUIPMENT -> Math.max(1,
-                    Math.min(9, choicesWidth
-                            /
-                            ItemSlotWidget.SIZE));
-            case TRAITS -> choicesWidth >= 260 ? 2 : 1;
-        };
-        rowHeight = switch (tab) {
-            case CLASS -> 22;
-            case EQUIPMENT ->
-                    ItemSlotWidget.SIZE;
-            case TRAITS -> TraitWidget.HEIGHT +
-                    2;
-        };
-        rowsTop = PANEL_TOP + PAD + 2 +
-                (tab == Tab.TRAITS ? 12 : 0);
+        columns = Math.max(1, Math.min(9, choicesWidth / SLOT_SIZE));
+        rowHeight = SLOT_SIZE;
+        rowsTop = PANEL_TOP + PAD + 2 + (tab == Tab.TRAITS ? GROUP_GAP : 0);
+        positiveRows = 0;
         switch (tab) {
             case CLASS -> {
                 for (CharacterClass cls : CharacterClass.values())
@@ -215,70 +204,41 @@ public class CharacterScreen extends Screen {
                     choices.add(new Choice(null, item, null));
             }
             case TRAITS -> {
-                // Wide layouts pair positive and negative columns; compact layouts keep groups
-                // in order.
-                List<CharacterTrait> positive = new ArrayList<>(), negative = new ArrayList<>();
+                List<CharacterTrait> positives = new ArrayList<>();
+                List<CharacterTrait> negatives = new ArrayList<>();
                 for (CharacterTrait trait : CharacterTrait.values()) {
-                    (trait.isPositive() ? positive : negative).add(trait);
+                    (trait.isPositive() ? positives : negatives).add(trait);
                 }
-                if (columns == 2 && positive.size() == negative.size()) {
-                    for (int i = 0; i < positive.size(); i++) {
-                        choices.add(new Choice(null, null, positive.get(i)));
-                        choices.add(new Choice(null, null, negative.get(i)));
-                    }
-                } else {
-                    // If future groups differ in size, fall back to one column instead of
-                    // mislabelling.
-                    columns = 1;
-                    for (CharacterTrait trait : positive)
-                        choices.add(new Choice(null, null, trait));
-                    for (CharacterTrait trait : negative)
-                        choices.add(new Choice(null, null, trait));
+                for (CharacterTrait trait : positives)
+                    choices.add(new Choice(null, null, trait));
+                positiveRows = (positives.size() + columns - 1) / columns;
+                while (choices.size() < positiveRows * columns) choices.add(null);
+                // Preserve matching columns even if enum order changes.
+                for (CharacterTrait positive : positives) {
+                    CharacterTrait opposite = negatives.stream()
+                            .filter(positive::conflictsWith).findFirst().orElse(null);
+                    choices.add(opposite == null ? null : new Choice(null, null, opposite));
+                    negatives.remove(opposite);
                 }
+                for (CharacterTrait trait : negatives)
+                    choices.add(new Choice(null, null, trait));
             }
         }
-        int rows = (choices.size() + columns -
-                1) / columns;
-        visibleRows = Math.max(1,
-                (innerBottom - rowsTop) /
-                        rowHeight);
+        int rows = (choices.size() + columns - 1) / columns;
+        int gap = tab == Tab.TRAITS ? GROUP_GAP : 0;
+        visibleRows = Math.max(1, (innerBottom - rowsTop - gap) / rowHeight);
         if (rows > visibleRows)
-            visibleRows = Math.max(1,
-                    (innerBottom - rowsTop - 18) / rowHeight);
+            visibleRows = Math.max(1, (innerBottom - rowsTop - gap - 18) / rowHeight);
         visibleRows = Math.min(visibleRows, Math.max(1, rows));
         maxScroll = Math.max(0, rows - visibleRows);
         firstRow = Math.max(0, Math.min(firstRow, maxScroll));
-        int cellWidth = tab == Tab.EQUIPMENT ?
-                ItemSlotWidget.SIZE :
-                choicesWidth / columns;
         for (int i = 0; i < visibleRows * columns; i++) {
             final int index = i;
-            int x = choicesX + (i % columns) * cellWidth;
-            int y = rowsTop + (i / columns) * rowHeight;
-            int w = Math.max(1, cellWidth - 3);
-            AbstractWidget button = switch (tab) {
-                case CLASS -> addRenderableWidget(
-                        Button.builder(Component.literal(""),
-                                        b -> choose(
-                                                index))
-                                .bounds(x + 1,
-                                        y + 1
-                                        ,
-                                        w - 2
-                                        , 20).build());
-                case EQUIPMENT ->
-                        addRenderableWidget(
-                                new ItemSlotWidget(
-                                        font, x,
-                                        y,
-                                        () -> choose(index)));
-                case TRAITS ->
-                        addRenderableWidget(
-                                new TraitWidget(
-                                        font, x,
-                                        y, w,
-                                        () -> choose(index)));
-            };
+            int x = choicesX + (i % columns) * SLOT_SIZE;
+            int y = slotY(i / columns);
+            AbstractWidget button = tab == Tab.EQUIPMENT
+                    ? addRenderableWidget(new ItemSlotWidget(font, x, y, () -> choose(index)))
+                    : addRenderableWidget(new IconSlotWidget(x, y, () -> choose(index)));
             slots.add(new Slot(button, i));
         }
         if (maxScroll > 0) {
@@ -297,9 +257,20 @@ public class CharacterScreen extends Screen {
         updateButtons();
     }
 
-    private Choice choiceAt(int index) {
+    private @Nullable Choice choiceAt(int index) {
         int actual = firstRow * columns + index;
-        return actual < choices.size() ? choices.get(actual) : null;
+
+        if (actual >= choices.size()) return null;
+
+        Choice choice = choices.get(actual);
+
+        if (choice == null) return null;
+        if (choice.trait() != null &&
+                creation.findConflictingTrait(choice.trait()) != null) {
+            return null;
+        }
+
+        return choice;
     }
 
     private boolean selected(Choice c) {
@@ -352,19 +323,22 @@ public class CharacterScreen extends Screen {
     }
 
     private Component reason(Choice c) {
-        if (selected(c)) return tr(c.cls() != null ? "selected" : "remove_hint");
+        if (selected(c))
+            return tr(c.cls() != null ? "selected" : "remove_hint");
+
         return switch (block(c)) {
             case NONE -> tr("select_hint");
-            case NOT_ENOUGH_POINTS -> tr("blocked.points", Math.max(0,
-                    (c.item() != null ? c.item().cost : c.trait().cost) -
-                            creation.getRemainingPoints()));
-            case CONFLICT ->
-                    tr("blocked.conflict", traitName(creation.findConflictingTrait(c.trait())));
-            case POSITIVE_LIMIT -> tr("blocked.positive", CharacterCreation.MAX_POSITIVE_TRAITS);
-            case NEGATIVE_LIMIT -> tr("blocked.negative", CharacterCreation.MAX_NEGATIVE_TRAITS);
-            case REFUND_LIMIT -> tr("blocked.refund", CharacterCreation.MAX_TRAIT_REFUND);
+
+            case NOT_ENOUGH_POINTS -> tr("blocked.points",
+                    Math.max(0,
+                            (c.item() != null
+                                    ? c.item().cost
+                                    : c.trait().cost)
+                                    - creation.getRemainingPoints()));
+
+            case CONFLICT, INVALID -> tr("blocked.invalid");
+
             case ALREADY_SELECTED -> tr("selected");
-            case INVALID -> tr("blocked.invalid");
         };
     }
 
@@ -393,33 +367,26 @@ public class CharacterScreen extends Screen {
         for (Slot slot : slots) {
             AbstractWidget button = slot.button();
             Choice c = choiceAt(slot.index());
+            button.setY(slotY(slot.index() / columns));
             button.visible = c != null;
             button.active =
                     c != null && (selected(c) ? c.cls() == null : block(c) == SelectionBlock.NONE);
-            if (c == null) continue;
+            if (c == null) {
+                if (getFocused() == button) setFocused(null);
+                continue;
+            }
             boolean selected = selected(c);
             if (button instanceof ItemSlotWidget itemWidget) {
                 ItemStack stack = c.item().createStack();
                 itemWidget.setStack(stack);
                 itemWidget.setChoice(stack.getHoverName(), points(c), selected, button.active,
                         reason(c));
-            } else if (button instanceof TraitWidget traitWidget) {
-                traitWidget.setChoice(traitName(c.trait()), points(c), selected, button.active,
-                        reason(c));
-                traitWidget.setPositive(
-                        c.trait().isPositive());
-            } else {
-                // Selection is drawn as a
-                // frame + check in
-                // renderChoiceDecorations.
-                String suffix =
-                        "  " + points(c);
-                String title = fit(name(c),
-                        button.getWidth() - 28 -
-                                font.width(
-                                        suffix));
-                button.setMessage(
-                        Component.literal(title + suffix));
+            } else if (button instanceof IconSlotWidget iconWidget) {
+                iconWidget.setMessage(Component.literal(name(c)));
+                iconWidget.texture = ResourceLocation.fromNamespaceAndPath("susu609",
+                        "textures/gui/character/" + (c.cls() != null
+                                ? "class/" + c.cls().id : "trait/" + c.trait().id) + ".png");
+                iconWidget.selected = selected;
             }
         }
         if (up != null) up.active = firstRow > 0;
@@ -729,23 +696,20 @@ public class CharacterScreen extends Screen {
                 bottom - PANEL_TOP);
         renderSummary(g, mouseX, mouseY);
         if (tab == Tab.TRAITS) {
-            String pos = tr("positive_count", creation.getPositiveTraitCount(),
-                    CharacterCreation.MAX_POSITIVE_TRAITS).getString();
-            String neg = tr("negative_count", creation.getNegativeTraitCount(),
-                    CharacterCreation.MAX_NEGATIVE_TRAITS).getString();
-            int half = choicesWidth / 2;
-            int headerY = PANEL_TOP + PAD + 2;
-            g.drawString(font,
-                    fit(pos, half - 3),
-                    choicesX + 1, headerY,
-                    CharacterTheme.GREEN_DARK,
-                    false);
-            g.drawString(font,
-                    fit(neg, half - 3),
-                    choicesX + half + 1,
-                    headerY,
-                    CharacterTheme.RED_DARK,
-                    false);
+            String pos = tr("positive_count",
+                    creation.getPositiveTraitCount()).getString();
+
+            String neg = tr("negative_count",
+                    creation.getNegativeTraitCount()).getString();
+            if (firstRow < positiveRows) {
+                g.drawString(font, fit(pos, choicesWidth), choicesX,
+                        rowsTop - GROUP_GAP, CharacterTheme.GREEN_DARK, false);
+            }
+            int negativeRow = Math.max(0, positiveRows - firstRow);
+            if (negativeRow < visibleRows) {
+                g.drawString(font, fit(neg, choicesWidth), choicesX,
+                        slotY(negativeRow) - GROUP_GAP, CharacterTheme.RED_DARK, false);
+            }
         }
         if (maxScroll > 0) {
             int totalRows = (choices.size() +
@@ -767,30 +731,45 @@ public class CharacterScreen extends Screen {
         // reset warning are tooltips now
         // (renderHover), not screen text.
         super.render(g, mouseX, mouseY, partialTick);
-        renderChoiceDecorations(g);
         renderHover(g, mouseX, mouseY);
     }
 
-    private void renderChoiceDecorations(GuiGraphics g) {
-        for (Slot slot : slots) {
-            Choice c = choiceAt(slot.index());
-            if (c == null) continue;
-            AbstractWidget b = slot.button();
-            if (c.cls() != null &&
-                    selected(c)) {
-                // Frame around the native
-                // button plus a check,
-                // instead of a colored fill.
-                CharacterTheme.outline(g,
-                        b.getX() - 1,
-                        b.getY() - 1,
-                        b.getWidth() + 2,
-                        b.getHeight() + 2,
-                        CharacterTheme.GREEN_DARK);
-                CharacterTheme.check(g,
-                        b.getX() + 5,
-                        b.getY() + 7);
-            }
+    private int slotY(int row) {
+        int gap = tab == Tab.TRAITS && firstRow + row >= positiveRows ? GROUP_GAP : 0;
+        return rowsTop + row * rowHeight + gap;
+    }
+
+    private static final class IconSlotWidget extends AbstractButton {
+        private final Runnable action;
+        private ResourceLocation texture;
+        private boolean selected;
+
+        private IconSlotWidget(int x, int y, Runnable action) {
+            super(x, y, SLOT_SIZE, SLOT_SIZE, Component.empty());
+            this.action = action;
+        }
+
+        @Override
+        public void onPress() {
+            action.run();
+        }
+
+        @Override
+        protected void updateWidgetNarration(@NotNull NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+
+        @Override
+        protected void renderWidget(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            int x = getX(), y = getY();
+            CharacterTheme.recessed(g, x, y, SLOT_SIZE, SLOT_SIZE, CharacterTheme.SLOT);
+            if (texture != null)
+                g.blit(texture, x + 1, y + 1, 0, 0, 16, 16, 16, 16);
+            if (!active && !selected)
+                g.fill(x + 1, y + 1, x + 17, y + 17, CharacterTheme.DISABLED_OVERLAY);
+            else if (isHoveredOrFocused())
+                g.fill(x + 1, y + 1, x + 17, y + 17, CharacterTheme.SLOT_HOVER_OVERLAY);
+            if (selected) CharacterTheme.check(g, x + 10, y + 1);
         }
     }
 
@@ -810,6 +789,7 @@ public class CharacterScreen extends Screen {
                 continue;
             List<Component> lines = new ArrayList<>();
             if (c.item() != null) {
+                assert minecraft != null;
                 lines.addAll(Screen.getTooltipFromItem(minecraft, c.item().createStack()));
                 lines.add(Component.literal(points(c)));
             } else {
