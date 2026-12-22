@@ -1,0 +1,149 @@
+name: Character Screen visual smoke test
+
+on:
+  push:
+    branches:
+      - test/runclient-character-screen-20261222
+    paths:
+      - .github/workflows/character-screen-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Install virtual display and capture tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth xdotool imagemagick tesseract-ocr libgl1-mesa-dri libglx-mesa0 libopenal1
+      - name: Run Minecraft and capture real Character Screen
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          MCREATOR_JVM_OPTIONS: '-Xmx3G'
+        run: |
+          set -euo pipefail
+          mkdir -p run build/character-screen-evidence
+          git rev-parse HEAD > build/character-screen-evidence/workflow-commit.txt
+          git rev-parse HEAD^ > build/character-screen-evidence/source-commit.txt
+          cat > run/options.txt <<'OPT'
+          onboardAccessibility:false
+          lang:en_us
+          narrator:0
+          soundCategory_master:0.0
+          tutorialStep:none
+          pauseOnLostFocus:false
+          renderDistance:3
+          simulationDistance:5
+          graphicsMode:1
+          maxFps:30
+          enableVsync:false
+          guiScale:2
+          fullscreen:false
+          overrideWidth:1280
+          overrideHeight:720
+          OPT
+          chmod +x gradlew
+          xvfb-run -a -s "-screen 0 1280x720x24" bash <<'CAPTURE'
+          set -euo pipefail
+          out="$PWD/build/character-screen-evidence"
+          ./gradlew runClient --console=plain --no-configuration-cache > "$out/gradle.log" 2>&1 &
+          client=$!
+          cleanup() {
+            code=$?
+            if [ "$code" != 0 ]; then
+              import -window root "$out/failure-display.png" || true
+              tail -100 "$out/gradle.log" || true
+            fi
+            kill "$client" 2>/dev/null || true
+            if [ -f run/logs/latest.log ]; then cp run/logs/latest.log "$out/latest.log"; fi
+            if [ -d run/crash-reports ]; then cp -r run/crash-reports "$out/"; fi
+          }
+          trap cleanup EXIT
+          wid=""
+          ocr() { convert "$1" -resize 200% -colorspace Gray -contrast-stretch 1%x1% png:- | tesseract stdin stdout --psm 11 2>/dev/null; }
+          # Wait until the real title menu is visible, not only the loading window.
+          for attempt in $(seq 1 200); do
+            if ! kill -0 "$client" 2>/dev/null; then echo "Gradle exited before title menu"; exit 1; fi
+            wid=$(xdotool search --onlyvisible --name 'Minecraft' 2>/dev/null | tail -1 || true)
+            if [ -n "$wid" ]; then
+              xdotool windowsize "$wid" 1280 720 || true
+              xdotool windowmove "$wid" 0 0 || true
+              xdotool windowfocus "$wid" || true
+              sleep 2
+              import -window "$wid" "$out/loading.png" || true
+              if [ -f "$out/loading.png" ] && ocr "$out/loading.png" | grep -Eiq 'new[[:space:]]*game|continue'; then
+                cp "$out/loading.png" "$out/00-title.png"
+                rm "$out/loading.png"
+                break
+              fi
+            fi
+            sleep 5
+          done
+          test -f "$out/00-title.png"
+          xdotool getwindowgeometry "$wid" | tee "$out/window-geometry.txt"
+          test "$(identify -format '%wx%h' "$out/00-title.png")" = "1280x720"
+          move() { xdotool mousemove --window "$wid" "$1" "$2"; sleep 0.7; }
+          click() { move "$1" "$2"; xdotool click 1; sleep 1; }
+          shot() { sleep 0.6; import -window "$wid" "$out/$1.png"; test "$(identify -format '%wx%h' "$out/$1.png")" = "1280x720"; ocr "$out/$1.png" > "$out/$1.txt"; }
+          clear_mouse() { move 1250 28; }
+          # The coordinates below follow ModTitleScreen and CharacterScreen layout at GUI scale 2.
+          click 192 368
+          sleep 2
+          clear_mouse
+          shot 01-class-default
+          if ! grep -Eiq 'creation[[:space:]]*points|equipment|traits' "$out/01-class-default.txt"; then echo "Character screen not detected"; exit 1; fi
+          move 432 136
+          shot 02-class-rogue-tooltip
+          click 432 136
+          clear_mouse
+          shot 03-class-rogue-selected
+          click 814 84
+          clear_mouse
+          shot 04-equipment-default
+          move 468 136
+          shot 05-equipment-iron-sword-tooltip
+          click 468 136
+          click 540 136
+          clear_mouse
+          shot 06-equipment-selected
+          click 1112 84
+          clear_mouse
+          shot 07-traits-default
+          move 396 160
+          shot 08-traits-strong-tooltip
+          click 432 220
+          click 396 160
+          clear_mouse
+          shot 09-traits-selected
+          move 396 220
+          shot 10-traits-conflict-tooltip
+          click 636 680
+          clear_mouse
+          shot 11-reset-confirmation
+          click 636 680
+          clear_mouse
+          shot 12-reset-complete
+          echo "Captured real Minecraft client screenshots."
+          CAPTURE
+      - name: Upload screenshots and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-screen-evidence
+          path: build/character-screen-evidence/
+          if-no-files-found: error
+          retention-days: 7
