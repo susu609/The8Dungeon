@@ -38,7 +38,10 @@ public final class DungeonSync {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         DungeonView view = DungeonView.of(player.serverLevel());
-        if (view == null) return;                          // chưa có dungeon: không dịch, không gửi gì
+        if (view == null) {
+            sendSnapshot(player);
+            return;
+        }
         view.data().setState(view.layout().start().id(), RoomState.CLEARED);   // idempotent, đặt lại nhiều lần cũng được
         CompoundTag tag = player.getPersistentData();
         if (!tag.getBoolean("entered_dungeon")) {
@@ -46,9 +49,28 @@ public final class DungeonSync {
             player.teleportTo(s.getX() + 0.5, s.getY(), s.getZ() + 0.5);
             tag.putBoolean("entered_dungeon", true);
         }
+        sendSnapshot(player);
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
+    }
+
+    @SubscribeEvent
+    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
+    }
+
+    public static void sendSnapshot(ServerPlayer player) {
+        DungeonView view = DungeonView.of(player.serverLevel());
         PacketDistributor.PacketTarget me = PacketDistributor.PLAYER.with(() -> player);
+        if (view == null) {
+            Susu609Mod.PACKET_HANDLER.send(me, new ClientboundDungeonSeedPacket(false, 0L));
+            return;
+        }
+        // The seed resets the old snapshot before the visited rooms arrive.
         sendSeed(me, view.data().seed());
-        // Gửi SAU seed: client cần layout trước mới vẽ được phòng.
         Susu609Mod.PACKET_HANDLER.send(me, new ClientboundVisitedRoomsPacket(view.data().knownRooms()));
     }
 }

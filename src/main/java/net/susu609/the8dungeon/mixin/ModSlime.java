@@ -4,6 +4,8 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
+import net.susu609.the8dungeon.dungeon.RoomClear;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.Level;
 import net.susu609.the8dungeon.dungeon.DungeonPots;
@@ -100,5 +102,13 @@ public abstract class ModSlime {
                     slime.getSize());
         }
         return original.call(level, child);
+    }
+    @Inject(method = "remove", at = @At("TAIL"))
+    private void susu609$afterSplit(Entity.RemovalReason reason, CallbackInfo ci) {
+        Slime slime = (Slime) (Object) this;
+        if (reason == Entity.RemovalReason.KILLED && slime.getSize() > 1
+                && slime.isDeadOrDying() && slime.level() instanceof ServerLevel level) {
+            RoomClear.tryClear(level, slime);
+        }
     }
 }

@@ -33,7 +33,7 @@ public record DungeonView(DungeonSavedData data, DungeonLayout layout, BlockPos 
     }
 
     public static boolean isPlaying(ServerPlayer player) {
-        if (player.isCreative() || player.isSpectator()) {
+        if (!player.isAlive() || player.isCreative() || player.isSpectator()) {
             return false;
         }
 

@@ -8,6 +8,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
@@ -39,6 +41,8 @@ public final class DoorAutoWalk {
             // position at the previous input
             // update
     private static int ticks, cooldown;
+    private static LocalPlayer owner;
+    private static DungeonLayout ownerLayout;
 
     private DoorAutoWalk() {
     }
@@ -49,9 +53,7 @@ public final class DoorAutoWalk {
         BlockPos o = DungeonBuilder.fixedOrigin(layout.params());
         for (DungeonLayout.Door d : layout.doors()) {
             int dir =
-                    DungeonBuilder.doorCrossing(
-                            d, o, from.x,
-                            from.z, to.x, to.z);
+                    DungeonBuilder.doorWalkCrossing(d, o, from, to);
             if (dir == 0) continue;
 
             int ax = d.east() ?
@@ -79,13 +81,25 @@ public final class DoorAutoWalk {
     public static void onInput(MovementInputUpdateEvent event) {
         LocalPlayer p = Minecraft.getInstance().player;
         DungeonLayout layout = DungeonClientState.layout();
-        if (p == null || layout == null ||
-                event.getEntity() != p) {
-            last = null;
+        if (event.getEntity() != p) return;
+        if (p == null || !DungeonClientState.ready() || layout == null
+                || !p.isAlive() || p.isSpectator() || p.isCreative()
+                || p.isPassenger() || p.level().dimension() != Level.OVERWORLD) {
+            reset();
             return;
         }
         Vec3 now = p.position();
+        if (owner != p || ownerLayout != layout) {
+            reset();
+            owner = p;
+            ownerLayout = layout;
+        }
         Vec3 prev = last;
+        if (prev != null && prev.distanceToSqr(now) > 4.0) {
+            // A server teleport or discontinuous position must not start a walk.
+            stop(0);
+            prev = null;
+        }
         last = now;
         if (cooldown > 0) {
             cooldown--;
@@ -96,6 +110,10 @@ public final class DoorAutoWalk {
                     layout);
         if (target == null) return;
 
+        if (Math.abs(target.y - now.y) > 2.0) {
+            stop(0);
+            return;
+        }
         Vec3 to = target.subtract(now);
         if (to.horizontalDistance() < 0.4) {
             stop(0);
@@ -125,6 +143,24 @@ public final class DoorAutoWalk {
         in.up = in.down = in.left = in.right =
                 in.jumping =
                         in.shiftKeyDown = false;
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        reset();
+        DungeonClientState.apply(false, 0L);
+    }
+
+    @SubscribeEvent
+    public static void onClone(ClientPlayerNetworkEvent.Clone event) {
+        reset();
+    }
+
+    private static void reset() {
+        stop(0);
+        last = null;
+        owner = null;
+        ownerLayout = null;
     }
 
     private static void stop(int rest) {

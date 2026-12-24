@@ -5,6 +5,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 
@@ -17,17 +18,17 @@ public final class RoomClear {
     private RoomClear() {
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onMobDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
-        Integer id = RoomTag.roomIdOf(mob);
-        if (id == null) return;                                         // quái thường, không thuộc phòng
-        // A slime above size 1 splits later,
-        // in remove(): its children (same
-        // room tag) keep the room in COMBAT.
-        if (mob instanceof Slime slime &&
-                slime.getSize() > 1) return;
+        // Completion is checked after the split, not while the parent is dying.
+        if (mob instanceof Slime slime && slime.getSize() > 1) return;
+        tryClear(level, mob);
+    }
 
+    public static void tryClear(ServerLevel level, Mob mob) {
+        Integer id = RoomTag.roomIdOf(mob);
+        if (id == null) return;
         DungeonView view = DungeonView.of(level);
         if (view == null || view.data().state(id) != RoomState.COMBAT) return;
         DungeonLayout.Room room = view.room(id);

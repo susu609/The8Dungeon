@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -118,6 +119,7 @@ public final class RoomCombat {
 
     /** Vừa bước vào phòng HIDDEN: có quái → COMBAT (khoá cửa, quái lao tới), không → CLEARED. */
     public static void enter(ServerPlayer player, DungeonView view, DungeonLayout.Room room) {
+        if (!DungeonView.isPlaying(player) || view.data().state(room.id()) != RoomState.HIDDEN) return;
         ServerLevel level = player.serverLevel();
         AABB box = DungeonBuilder.roomBox(view.origin(), room);
         List<Mob> mobs = mobsOf(level, box, room);
@@ -169,6 +171,10 @@ public final class RoomCombat {
                 room);   // once per room,
         // persisted
         for (GateEntity g : gates(level, DungeonBuilder.roomBox(view.origin(), room))) {
+            if (neighborState(view, room, g) == RoomState.COMBAT) {
+                g.setLocked(true);
+                continue;
+            }
             g.setLocked(false);                                    // ai cũng được bấm mở lại
             if (leadsToCleared(view, room, g)) g.setOpen(true);    // chỉ cửa sang phòng đã khám phá tự mở
         }
@@ -179,13 +185,16 @@ public final class RoomCombat {
      * Cửa này dẫn sang một phòng đã CLEARED (khác phòng đang xét)?
      */
     private static boolean leadsToCleared(DungeonView view, DungeonLayout.Room room, GateEntity g) {
+        return neighborState(view, room, g) == RoomState.CLEARED;
+    }
+
+    private static RoomState neighborState(DungeonView view, DungeonLayout.Room room, GateEntity g) {
         boolean east = Math.floorMod(Math.round(g.getYRot() / 90F), 2) == 1;   // yaw 90/270 = cửa đông
         double dx = east ? 0.5 : 0, dz = east ? 0 : 0.5;
         DungeonLayout.Room a = roomAtBlock(view, g.getX() - dx, g.getZ() - dz);
         DungeonLayout.Room b = roomAtBlock(view, g.getX() + dx, g.getZ() + dz);
         DungeonLayout.Room other = (a != null && a.id() == room.id()) ? b : a;
-        return other != null && other.id() != room.id()
-                && view.data().state(other.id()) == RoomState.CLEARED;
+        return other != null && other.id() != room.id() ? view.data().state(other.id()) : RoomState.HIDDEN;
     }
 
     private static DungeonLayout.Room roomAtBlock(DungeonView view, double x, double z) {
@@ -194,7 +203,14 @@ public final class RoomCombat {
     /** Số quái còn sống của phòng, không tính 'except' (con đang chết). */
     public static int aliveExcept(ServerLevel level, DungeonView view, DungeonLayout.Room room, Mob except) {
         AABB box = DungeonBuilder.roomBox(view.origin(), room);
-        return (int) mobsOf(level, box, room).stream().filter(m -> m != except).count();
+        return level.getEntitiesOfClass(Mob.class, box, mob -> mob != except
+                && mob.getTags().contains(RoomTag.of(room)) && blocksClear(mob)).size();
+    }
+
+    /** A dying large slime is a threat until vanilla finishes creating its children. */
+    public static boolean blocksClear(Mob mob) {
+        return !mob.isRemoved() && (mob.isAlive()
+                || mob instanceof Slime slime && slime.getSize() > 1 && slime.isDeadOrDying());
     }
 
     private static List<Mob> mobsOf(ServerLevel level, AABB box, DungeonLayout.Room room) {

@@ -8,6 +8,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.susu609.the8dungeon.dungeon.DungeonBuilder;
 import net.susu609.the8dungeon.dungeon.DungeonLayout;
+import net.susu609.the8dungeon.dungeon.DungeonClientState;
 
 /**
  * GameTests for the AutoWalk trigger
@@ -111,6 +112,49 @@ public class DoorCrossingGameTests {
             expect(h, d,
                     "diagonal but mostly along",
                     1, -0.15, -0.3, 0.15, -0.2);
+        }
+        h.succeed();
+    }
+
+    @GameTest(batch = "door", template = "empty")
+    public static void walkCrossingRejectsDiscontinuities(GameTestHelper h) {
+        for (DungeonLayout.Door d : new DungeonLayout.Door[]{EAST, SOUTH}) {
+            Vec3 c = DungeonBuilder.doorCenter(d, O);
+            Vec3 step = d.east() ? new Vec3(0.2, 0, 0) : new Vec3(0, 0, 0.2);
+            Vec3 a = c.subtract(step), b = c.add(step);
+            h.assertTrue(DungeonBuilder.doorWalkCrossing(d, O, a, b) == 1, "forward");
+            h.assertTrue(DungeonBuilder.doorWalkCrossing(d, O, b, a) == -1, "reverse");
+            h.assertTrue(DungeonBuilder.doorWalkCrossing(d, O,
+                    c.subtract(step.scale(10)), c.add(step.scale(10))) == 0, "teleport");
+            for (double y : new double[]{-1, 5}) {
+                h.assertTrue(DungeonBuilder.doorWalkCrossing(d, O,
+                        a.add(0, y, 0), b.add(0, y, 0)) == 0, "outside door height");
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(batch = "door", template = "empty")
+    public static void snapshotReplacesVisited(GameTestHelper h) {
+        try {
+            DungeonClientState.apply(true, 123L);
+            h.assertTrue(!DungeonClientState.ready() && DungeonClientState.visited().isEmpty(),
+                    "seed alone must not enable AutoWalk");
+            DungeonClientState.setVisited(new int[]{1, 2});
+            var old = DungeonClientState.visited();
+            h.assertTrue(DungeonClientState.ready() && old.contains(1), "snapshot missing");
+            DungeonClientState.setVisited(new int[]{3});
+            h.assertTrue(!DungeonClientState.visited().contains(1) && old.contains(1),
+                    "snapshot not replaced");
+            DungeonClientState.apply(true, 456L);
+            h.assertTrue(!DungeonClientState.ready() && DungeonClientState.visited().isEmpty(),
+                    "old layout state leaked");
+            DungeonClientState.apply(false, 0L);
+            DungeonClientState.setVisited(new int[]{4});
+            h.assertTrue(DungeonClientState.layout() == null && !DungeonClientState.ready()
+                    && DungeonClientState.visited().isEmpty(), "late snapshot after disconnect");
+        } finally {
+            DungeonClientState.apply(false, 0L);
         }
         h.succeed();
     }

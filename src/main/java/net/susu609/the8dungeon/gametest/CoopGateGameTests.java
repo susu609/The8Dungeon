@@ -8,6 +8,10 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -15,6 +19,9 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.susu609.the8dungeon.dungeon.DungeonBuilder;
 import net.susu609.the8dungeon.dungeon.DungeonView;
 import net.susu609.the8dungeon.dungeon.RoomState;
+import net.susu609.the8dungeon.dungeon.RoomCombat;
+import net.susu609.the8dungeon.dungeon.RoomMob;
+import net.susu609.the8dungeon.dungeon.RoomTag;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 
@@ -122,6 +129,77 @@ public class CoopGateGameTests {
             list.remove(p);
             channel.finishAndReleaseAll();
             gate.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "p1_lifecycle")
+    public static void splitKeepsEncounterAndSharedGateLocked(GameTestHelper h) {
+        var level = h.getLevel();
+        var view = DungeonView.of(level);
+        if (view == null) throw new IllegalStateException("Dungeon required");
+        var room = view.layout().start();
+        var door = view.layout().doors().stream()
+                .filter(d -> d.oppositeRoom(room.id()) >= 0).findFirst().orElseThrow();
+        int neighbor = door.oppositeRoom(room.id());
+        var data = view.data();
+        var original = data.state(room.id());
+        var originalNeighbor = data.state(neighbor);
+        Vec3 pos = DungeonBuilder.roomCenter(view.origin(), room);
+        Vec3 center = DungeonBuilder.doorCenter(door, view.origin());
+        level.getChunk((int) Math.floor(pos.x) >> 4, (int) Math.floor(pos.z) >> 4);
+        level.getChunk((int) Math.floor(center.x) >> 4, (int) Math.floor(center.z) >> 4);
+        var box = DungeonBuilder.roomBox(view.origin(), room);
+        var existing = level.getEntitiesOfClass(GateEntity.class, box.inflate(1));
+        var locked = existing.stream().map(GateEntity::isLocked).toList();
+        var open = existing.stream().map(GateEntity::isOpen).toList();
+        String tag = RoomTag.of(room);
+        var parent = EntityType.SLIME.create(level);
+        var cow = EntityType.COW.create(level);
+        var gate = ModEntitiesRegistry.GATE.get().create(level);
+        h.assertTrue(RoomCombat.aliveExcept(level, view, room, null) == 0, "start must be empty");
+        try {
+            data.setState(room.id(), RoomState.COMBAT);
+            data.setState(neighbor, RoomState.COMBAT);
+            parent.addTag(tag);
+            RoomMob.SLIME.equip(parent);
+            RoomMob.sizeSlime(parent, 2);
+            parent.setNoAi(true);
+            parent.moveTo(pos);
+            level.addFreshEntity(parent);
+            cow.addTag(tag);
+            cow.moveTo(pos.add(1, 0, 0));
+            level.addFreshEntity(cow);
+            gate.setPos(center.x, center.y, center.z);
+            gate.setYRot(door.east() ? 90 : 0);
+            gate.setLocked(true);
+            level.addFreshEntity(gate);
+            parent.kill();
+            cow.kill();
+            h.assertTrue(data.state(room.id()) == RoomState.COMBAT, "cleared before split");
+            h.assertTrue(RoomCombat.aliveExcept(level, view, room, null) == 1,
+                    "dying parent not counted");
+            // Invoke the actual vanilla split now, rather than waiting for the death animation.
+            parent.remove(Entity.RemovalReason.KILLED);
+            var children = level.getEntitiesOfClass(Slime.class, box,
+                    s -> s.isAlive() && s.getTags().contains(tag));
+            h.assertTrue(children.size() >= 2 && data.state(room.id()) == RoomState.COMBAT,
+                    "split did not retain encounter");
+            for (Slime child : children) child.kill();
+            h.assertTrue(data.state(room.id()) == RoomState.CLEARED, "last child did not clear room");
+            h.assertTrue(gate.isLocked() && !gate.isOpen(), "adjacent combat gate was opened");
+        } finally {
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, box, m -> m.getTags().contains(tag)))
+                mob.discard();
+            if (!parent.isRemoved()) parent.discard();
+            cow.discard();
+            gate.discard();
+            data.setState(room.id(), original);
+            data.setState(neighbor, originalNeighbor);
+            for (int i = 0; i < existing.size(); i++) {
+                existing.get(i).setLocked(locked.get(i));
+                existing.get(i).setOpen(open.get(i));
+            }
         }
         h.succeed();
     }

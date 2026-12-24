@@ -18,6 +18,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.susu609.the8dungeon.dungeon.DungeonArcherGoal;
 import net.susu609.the8dungeon.dungeon.RoomMob;
+import net.susu609.the8dungeon.dungeon.RoomCombat;
 import net.susu609.the8dungeon.dungeon.RoomTag;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
@@ -130,6 +131,7 @@ public class DungeonMobGameTests {
                                 10,
                                 AttributeModifier.Operation.ADDITION));
         s.kill();
+        h.assertTrue(RoomCombat.blocksClear(s), "dying parent must block room clear");
         h.succeedWhen(() -> {
             AABB box = new AABB(h.absolutePos(
                     BlockPos.ZERO)).inflate(8);
@@ -140,7 +142,9 @@ public class DungeonMobGameTests {
                             Slime::isAlive);
             if (kids.size() < 2)
                 h.fail("no split yet");
+            h.assertTrue(!RoomCombat.blocksClear(s), "removed parent must not block clear");
             for (Slime k : kids) {
+                h.assertTrue(RoomCombat.blocksClear(k), "living child must block clear");
                 if (!k.getTags().contains(
                         RoomTag.of(0)))
                     h.fail("child lost room " +

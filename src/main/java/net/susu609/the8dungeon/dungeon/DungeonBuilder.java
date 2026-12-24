@@ -104,6 +104,16 @@ public final class DungeonBuilder {
                 : new Vec3(base.getX() + DOOR_HI, y, base.getZ() + WALL_B);
     }
 
+    /** Walking samples must be within the door height and near each other. */
+    public static int doorWalkCrossing(Door door, BlockPos origin, Vec3 from, Vec3 to) {
+        double y = doorCenter(door, origin).y;
+        if (from.distanceToSqr(to) > 4.0
+                || from.y < y - 0.01 || to.y < y - 0.01
+                || from.y > y + DOOR_HEIGHT - 1.0
+                || to.y > y + DOOR_HEIGHT - 1.0) return 0;
+        return doorCrossing(door, origin, from.x, from.z, to.x, to.z);
+    }
+
     /**
      * Door threshold crossing, used by the
      * client AutoWalk. The threshold is the

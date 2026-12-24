@@ -11,13 +11,16 @@ import java.util.Set;
  */
 public final class DungeonClientState {
 
-    private static final Set<Integer> visited = new HashSet<>();
+    private static Set<Integer> visited = Set.of();
+    private static boolean ready;
     private static volatile DungeonLayout layout;
 
     private DungeonClientState() {
     }
 
     public static void apply(boolean present, long seed) {
+        visited = Set.of();
+        ready = false;
         layout = present ? DungeonLayout.generate(new WorldRandom(seed), DungeonParams.current()) : null;
     }
 
@@ -27,8 +30,15 @@ public final class DungeonClientState {
     }
 
     public static void setVisited(int[] ids) {
-        visited.clear();
-        for (int id : ids) visited.add(id);
+        if (layout == null) return;
+        Set<Integer> next = new HashSet<>();
+        for (int id : ids) next.add(id);
+        visited = Set.copyOf(next);
+        ready = true;
+    }
+
+    public static boolean ready() {
+        return ready;
     }
 
     public static Set<Integer> visited() {

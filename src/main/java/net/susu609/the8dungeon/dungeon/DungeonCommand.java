@@ -11,7 +11,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
 import net.susu609.the8dungeon.Susu609Mod;
 
 /**
@@ -46,8 +45,8 @@ public final class DungeonCommand {
         }
 
         // build đã lưu seed và trạng thái phòng; báo cho mọi client để minimap vẽ lại theo layout mới.
-        DungeonSync.sendSeed(PacketDistributor.ALL.noArg(), seed);
-        DungeonSync.sendRooms(DungeonSavedData.get(source.getLevel()));
+        for (ServerPlayer member : source.getServer().getPlayerList().getPlayers())
+            DungeonSync.sendSnapshot(member);
 
         // Đưa người chơi vào giữa phòng vào, đứng trên sàn.
         Vec3 p = DungeonService.startPos(layout);
