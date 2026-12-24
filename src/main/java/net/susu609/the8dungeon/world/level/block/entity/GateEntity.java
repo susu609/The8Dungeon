@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AnimationState;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.susu609.the8dungeon.dungeon.RoomCombat;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -62,6 +64,15 @@ public class GateEntity extends PropEntity {
         // Closing/locking stays with the
         // dungeon (RoomCombat ->
         // setLocked/setOpen).
+        if (isLocked() && hand ==
+                InteractionHand.MAIN_HAND
+                &&
+                player instanceof ServerPlayer serverPlayer
+                &&
+                RoomCombat.tryJoin(serverPlayer,
+                        this)) {
+            return InteractionResult.CONSUME;
+        }
         if (isOpen() || isLocked())
             return InteractionResult.PASS;
         // no state change, no animation

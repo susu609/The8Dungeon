@@ -23,6 +23,9 @@ public final class RoomEntry {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (!player.isAlive() ||
+                player.isSpectator() ||
+                player.isCreative()) return;
         DungeonView view = DungeonView.of(player.serverLevel());
         if (view == null) return;
 

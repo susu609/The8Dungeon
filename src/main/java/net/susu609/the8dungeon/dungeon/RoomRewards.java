@@ -474,7 +474,8 @@ public final class RoomRewards {
                                     x, z,
                                     doors))
                         continue;
-                    if (valid(level,
+                    if (isFreeWalkableCell(
+                            level,
                             corner.offset(x, 1,
                                     z)))
                         return new int[]{x, z};
@@ -484,7 +485,7 @@ public final class RoomRewards {
 
     // ---- spawning -------------------------
 
-    private static boolean valid(
+    static boolean isFreeWalkableCell(
             ServerLevel level, BlockPos p) {
         BlockPos below = p.below();
         if (!level.getBlockState(below)

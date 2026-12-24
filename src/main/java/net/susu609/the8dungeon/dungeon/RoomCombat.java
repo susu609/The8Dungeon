@@ -1,11 +1,13 @@
 package net.susu609.the8dungeon.dungeon;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.susu609.the8dungeon.rune.RuneEffects;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 
@@ -18,6 +20,100 @@ import java.util.List;
 public final class RoomCombat {
 
     private RoomCombat() {
+    }
+
+    // Reuse the existing encounter. Never
+    // reopen the gate, respawn mobs or roll
+    // rewards.
+    public static boolean tryJoin(
+            ServerPlayer player,
+            GateEntity gate) {
+        if (!gate.isLocked() ||
+                !gate.isAlive() ||
+                player.level() != gate.level()
+                || !player.isAlive() ||
+                player.isPassenger() ||
+                !DungeonView.isPlaying(player)
+                || player.distanceToSqr(gate) >
+                25 ||
+                !player.hasLineOfSight(gate))
+            return false;
+        ServerLevel level =
+                player.serverLevel();
+        DungeonView view =
+                DungeonView.of(level);
+        if (view == null) return false;
+        DungeonLayout.Room from =
+                view.roomAtChunk(
+                        player.getBlockX() >> 4,
+                        player.getBlockZ() >>
+                                4);
+        if (from == null) return false;
+        for (DungeonLayout.Door door :
+                view.layout()
+                .doors()) {
+            int next = door.oppositeRoom(
+                    from.id());
+            if (next < 0 || !view.data()
+                    .state(from.id())
+                    .allowsReinforcementTo(
+                            view.data()
+                                    .state(next)))
+                continue;
+            Vec3 center =
+                    DungeonBuilder.doorCenter(
+                            door,
+                            view.origin());
+            if (gate.position()
+                    .distanceToSqr(center) >
+                    0.01) continue;
+            DungeonLayout.Room room =
+                    view.room(next);
+            if (room == null) return false;
+            Vec3 landing =
+                    landingNearGate(player,
+                            DungeonBuilder.roomBox(
+                                    view.origin(),
+                                    room),
+                            center);
+            if (landing == null) return false;
+            player.teleportTo(landing.x,
+                    landing.y, landing.z);
+            RuneEffects.resetCombat(player);
+            return true;
+        }
+        return false;
+    }
+
+    private static Vec3 landingNearGate(
+            ServerPlayer player, AABB room,
+            Vec3 gate) {
+        ServerLevel level =
+                player.serverLevel();
+        Vec3 best = null;
+        double nearest =
+                Double.POSITIVE_INFINITY;
+        for (int x = (int) room.minX + 2;
+             x < room.maxX - 2; x++) {
+            for (int z = (int) room.minZ + 2;
+                 z < room.maxZ - 2; z++) {
+                Vec3 feet = new Vec3(x + 0.5,
+                        gate.y, z + 0.5);
+                double distance =
+                        feet.distanceToSqr(
+                                gate);
+                if (distance >= nearest)
+                    continue;
+                BlockPos pos =
+                        BlockPos.containing(
+                                feet);
+                if (!RoomRewards.isFreeWalkableCell(
+                        level, pos)) continue;
+                best = feet;
+                nearest = distance;
+            }
+        }
+        return best;
     }
 
     /** Vừa bước vào phòng HIDDEN: có quái → COMBAT (khoá cửa, quái lao tới), không → CLEARED. */

@@ -407,6 +407,10 @@ public final class DungeonLayout {
      * east = false: giữa ô (cx, cz) và ô (cx, cz + 1)
      */
     public record Door(int a, int b, int cx, int cz, boolean east) {
+        public int oppositeRoom(int from) {
+            return a == from ? b :
+                    b == from ? a : -1;
+        }
     }
 
     // Một lối ra của phòng: nhìn từ phòng này, cửa ở phía side (E, W, S, N) và dẫn tới phòng toRoom.
