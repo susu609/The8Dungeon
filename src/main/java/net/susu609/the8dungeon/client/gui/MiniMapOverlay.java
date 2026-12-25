@@ -12,10 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.ToastAddEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
@@ -56,6 +53,7 @@ public final class MiniMapOverlay {
     private static final int CELL_PX = 8;                 // 1 ô dungeon = 8 px (ảnh 16 px thu nhỏ 1/2)
     private static final int SIZE = GRID * CELL_PX;       // 104 px
     private static final int MARGIN = 8;
+    static final int EDGE = MARGIN - 2;                   // distance from the screen edge to the map border
     private static final int ORIGIN_OFFSET = 96;          // fixedOrigin = -96 → cộng 96 để góc dungeon thành 0
     private static final int VIEW = 5;                     // 5x5 ô
     private static final int SMALL_SCALE = 2;              // phóng 2 lần cho dễ nhìn
@@ -72,17 +70,17 @@ public final class MiniMapOverlay {
         return (float) ((p.getZ() + ORIGIN_OFFSET) * CELL_PX / 16F);
     }
 
-    // Not in a world yet, or F1.
-    private static boolean isShown(Minecraft mc) {
-        return mc.player != null && mc.level != null && !mc.options.hideGui;
-    }
-
     private static boolean isBig(Minecraft mc) {
         return mc.options.keyPlayerList.isDown();
     }
 
     private static int boxSize(Minecraft mc) {
         return isBig(mc) ? SIZE : BOX;
+    }
+
+    /** First free y under the map and its coordinate line, for HUD parts stacked below it. */
+    static int bottom(Minecraft mc) {
+        return MARGIN + boxSize(mc) + 6 + mc.font.lineHeight + 3;
     }
 
     /**
@@ -99,31 +97,11 @@ public final class MiniMapOverlay {
         }
     }
 
-    /**
-     * The map is drawn after the vanilla HUD and would cover the effect icons, so they are drawn to its left.
-     * LOWEST: if another mod cancels this overlay, Post never fires and the pose must not have been pushed.
-     */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onEffectIconsPre(RenderGuiOverlayEvent.Pre event) {
-        if (event.getOverlay() != VanillaGuiOverlay.POTION_ICONS.type()) return;
-        Minecraft mc = Minecraft.getInstance();
-        event.getGuiGraphics().pose().pushPose();
-        if (isShown(mc)) {
-            event.getGuiGraphics().pose().translate(-(boxSize(mc) + MARGIN + 2), 0, 0);   // 2 = map border
-        }
-    }
-
-    @SubscribeEvent
-    public static void onEffectIconsPost(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.POTION_ICONS.type()) return;
-        event.getGuiGraphics().pose().popPose();
-    }
-
     // Forge gọi mỗi khung hình, sau khi HUD vanilla đã vẽ xong.
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!isShown(mc)) return;
+        if (mc.player == null || mc.level == null || mc.options.hideGui) return;   // chưa vào world / F1
         GuiGraphics g = event.getGuiGraphics();
 
         // ---- 1. Vị trí + tỉ lệ ----
