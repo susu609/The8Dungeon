@@ -306,6 +306,44 @@ public class RoomRewardGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty", batch = "floor_state")
+    public static void floorStateMigratesAndResets(GameTestHelper h) {
+        DungeonSavedData old = data();
+        old.setState(4, RoomState.CLEARED);
+        old.completeReward(4);
+        Pending pending = RoomRewards.pendingOrResolve(old, 5, () -> 5);
+        CompoundTag legacy = old.save(new CompoundTag());
+        legacy.remove("floor");
+        DungeonSavedData restored = DungeonSavedData.load(legacy);
+        h.assertTrue(restored.floor() == 1 && restored.seed() == 123L,
+                "legacy save must remain Floor 1");
+        h.assertTrue(restored.state(4) == RoomState.CLEARED && restored.rewardDone(4)
+                        && pending.equals(restored.rewardPending(5)),
+                "migration must preserve room and reward state");
+
+        restored.set(123L, 2);
+        h.assertTrue(restored.floor() == 2 && restored.state(4) == RoomState.HIDDEN
+                        && !restored.rewardDone(4) && !restored.hasPendingRewards(),
+                "new floor must not inherit old room or reward state");
+        restored.setState(1, RoomState.COMBAT);
+        DungeonSavedData roundTrip = DungeonSavedData.load(restored.save(new CompoundTag()));
+        h.assertTrue(roundTrip.present() && roundTrip.floor() == 2 && roundTrip.seed() == 123L
+                        && roundTrip.state(1) == RoomState.COMBAT,
+                "saved floor identity and state must survive reload");
+        try {
+            roundTrip.set(999L, 0);
+            h.fail("invalid floor accepted");
+        } catch (IllegalArgumentException expected) {
+            h.assertTrue(roundTrip.floor() == 2 && roundTrip.seed() == 123L
+                            && roundTrip.state(1) == RoomState.COMBAT,
+                    "invalid floor must not mutate state");
+        }
+        roundTrip.set(789L);
+        h.assertTrue(roundTrip.floor() == 1 && roundTrip.state(1) == RoomState.HIDDEN,
+                "new dungeon must start at Floor 1");
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void eligibleRoles(
             GameTestHelper h) {

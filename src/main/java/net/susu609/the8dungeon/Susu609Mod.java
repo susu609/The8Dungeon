@@ -35,12 +35,12 @@ public class Susu609Mod {
     public static final Logger LOGGER = LogManager.getLogger(Susu609Mod.class); // Dùng: Susu609Mod.LOGGER.info("...")
     public static final String MODID = "susu609"; // Phải giống trong @Mod và mods.toml
     // ===== MẠNG (NETWORK): gửi dữ liệu giữa client và server =====
-    private static final String PROTOCOL_VERSION = "1"; // Client và server phải cùng phiên bản mới kết nối được
+    private static final String PROTOCOL_VERSION = "2"; // Client và server phải cùng phiên bản mới kết nối được
 
     // Start of user code block mod methods
     // End of user code block mod methods
     // Tạo 1 kênh gói tin tên "susu609:susu609".
-    // 2 tham số cuối: kiểm tra phiên bản bên client / server có bằng "1" không
+    // 2 tham số cuối: kiểm tra phiên bản bên client / server matches the protocol version
     public static final SimpleChannel PACKET_HANDLER = NetworkRegistry.newSimpleChannel(ResourceLocation.fromNamespaceAndPath(MODID, MODID), () -> PROTOCOL_VERSION,      // lambda: trả về phiên bản của mình
             PROTOCOL_VERSION::equals,    // method reference: kiểm tra phiên bản client
             PROTOCOL_VERSION::equals);   // kiểm tra phiên bản server

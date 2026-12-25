@@ -140,21 +140,73 @@ public class DoorCrossingGameTests {
             DungeonClientState.apply(true, 123L);
             h.assertTrue(!DungeonClientState.ready() && DungeonClientState.visited().isEmpty(),
                     "seed alone must not enable AutoWalk");
-            DungeonClientState.setVisited(new int[]{1, 2});
+            DungeonClientState.setVisited(123L, 1, new int[]{1, 2});
             var old = DungeonClientState.visited();
             h.assertTrue(DungeonClientState.ready() && old.contains(1), "snapshot missing");
-            DungeonClientState.setVisited(new int[]{3});
+            DungeonClientState.setVisited(123L, 1, new int[]{3});
             h.assertTrue(!DungeonClientState.visited().contains(1) && old.contains(1),
                     "snapshot not replaced");
             DungeonClientState.apply(true, 456L);
             h.assertTrue(!DungeonClientState.ready() && DungeonClientState.visited().isEmpty(),
                     "old layout state leaked");
             DungeonClientState.apply(false, 0L);
-            DungeonClientState.setVisited(new int[]{4});
+            DungeonClientState.setVisited(456L, 1, new int[]{4});
             h.assertTrue(DungeonClientState.layout() == null && !DungeonClientState.ready()
                     && DungeonClientState.visited().isEmpty(), "late snapshot after disconnect");
         } finally {
             DungeonClientState.apply(false, 0L);
+        }
+        h.succeed();
+    }
+
+    @GameTest(batch = "floor_state", template = "empty")
+    public static void floorSnapshotRejectsStaleRooms(GameTestHelper h) {
+        try {
+            DungeonClientState.apply(true, 123L, 1);
+            DungeonClientState.setVisited(123L, 1, new int[]{4});
+            h.assertTrue(DungeonClientState.ready() && DungeonClientState.floor() == 1,
+                    "Floor 1 snapshot missing");
+
+            DungeonClientState.apply(true, 123L, 2);
+            DungeonClientState.setVisited(123L, 1, new int[]{4});
+            DungeonClientState.setVisited(999L, 2, new int[]{5});
+            h.assertTrue(DungeonClientState.floor() == 2 && !DungeonClientState.ready()
+                            && DungeonClientState.visited().isEmpty(),
+                    "old floor or seed snapshot enabled AutoWalk");
+
+            DungeonClientState.setVisited(123L, 2, new int[]{0});
+            h.assertTrue(DungeonClientState.ready() && DungeonClientState.visited().contains(0)
+                            && !DungeonClientState.visited().contains(4),
+                    "current floor snapshot missing");
+            DungeonClientState.apply(false, 0L, 0);
+            DungeonClientState.setVisited(123L, 2, new int[]{0});
+            h.assertTrue(DungeonClientState.floor() == 0 && DungeonClientState.layout() == null
+                            && !DungeonClientState.ready(), "disconnect kept floor data");
+        } finally {
+            DungeonClientState.apply(false, 0L, 0);
+        }
+        h.succeed();
+    }
+
+    @GameTest(batch = "floor_state", template = "empty")
+    public static void floorPacketRoundTrip(GameTestHelper h) {
+        net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(
+                io.netty.buffer.Unpooled.buffer());
+        try {
+            var seed = new net.susu609.the8dungeon.network.ClientboundDungeonSeedPacket(true, 123L, 2);
+            net.susu609.the8dungeon.network.ClientboundDungeonSeedPacket.encode(seed, buf);
+            var decoded = new net.susu609.the8dungeon.network.ClientboundDungeonSeedPacket(buf);
+            h.assertTrue(decoded.present && decoded.seed == 123L && decoded.floor == 2
+                            && buf.readableBytes() == 0, "seed packet lost floor");
+            var rooms = new net.susu609.the8dungeon.network.ClientboundVisitedRoomsPacket(
+                    123L, 2, new int[]{0, 4});
+            net.susu609.the8dungeon.network.ClientboundVisitedRoomsPacket.encode(rooms, buf);
+            var decodedRooms = new net.susu609.the8dungeon.network.ClientboundVisitedRoomsPacket(buf);
+            h.assertTrue(decodedRooms.seed == 123L && decodedRooms.floor == 2
+                            && java.util.Arrays.equals(decodedRooms.rooms, rooms.rooms)
+                            && buf.readableBytes() == 0, "visited packet lost identity");
+        } finally {
+            buf.release();
         }
         h.succeed();
     }

@@ -13,15 +13,25 @@ public final class DungeonClientState {
 
     private static Set<Integer> visited = Set.of();
     private static boolean ready;
+    private static long seed;
+    private static int floor;
     private static volatile DungeonLayout layout;
 
     private DungeonClientState() {
     }
 
     public static void apply(boolean present, long seed) {
+        apply(present, seed, present ? 1 : 0);
+    }
+
+    public static void apply(boolean present, long seed, int floor) {
         visited = Set.of();
         ready = false;
-        layout = present ? DungeonLayout.generate(new WorldRandom(seed), DungeonParams.current()) : null;
+        boolean active = present && floor > 0;
+        DungeonClientState.seed = active ? seed : 0L;
+        DungeonClientState.floor = active ? floor : 0;
+        // Phase 3.1 transports floor identity; per-floor generation follows separately.
+        layout = active ? DungeonLayout.generate(new WorldRandom(seed), DungeonParams.current()) : null;
     }
 
     // null nếu chưa có dungeon.
@@ -29,8 +39,12 @@ public final class DungeonClientState {
         return layout;
     }
 
-    public static void setVisited(int[] ids) {
-        if (layout == null) return;
+    public static int floor() {
+        return floor;
+    }
+
+    public static void setVisited(long seed, int floor, int[] ids) {
+        if (layout == null || DungeonClientState.seed != seed || DungeonClientState.floor != floor) return;
         Set<Integer> next = new HashSet<>();
         for (int id : ids) next.add(id);
         visited = Set.copyOf(next);

@@ -24,14 +24,14 @@ public final class DungeonSync {
     /**
      * Gửi seed để client tự dựng layout. target: PLAYER (người vừa vào) hoặc ALL (vừa dựng lại dungeon).
      */
-    public static void sendSeed(PacketDistributor.PacketTarget target, long seed) {
-        Susu609Mod.PACKET_HANDLER.send(target, new ClientboundDungeonSeedPacket(true, seed));
+    public static void sendSeed(PacketDistributor.PacketTarget target, DungeonSavedData data) {
+        Susu609Mod.PACKET_HANDLER.send(target, new ClientboundDungeonSeedPacket(true, data.seed(), data.floor()));
     }
 
     /** Gửi danh sách phòng đã biết cho MỌI người (dữ liệu chung của cả nhóm). */
     public static void sendRooms(DungeonSavedData data) {
         Susu609Mod.PACKET_HANDLER.send(PacketDistributor.ALL.noArg(),
-                new ClientboundVisitedRoomsPacket(data.knownRooms()));
+                new ClientboundVisitedRoomsPacket(data.seed(), data.floor(), data.knownRooms()));
     }
 
     @SubscribeEvent
@@ -66,11 +66,11 @@ public final class DungeonSync {
         DungeonView view = DungeonView.of(player.serverLevel());
         PacketDistributor.PacketTarget me = PacketDistributor.PLAYER.with(() -> player);
         if (view == null) {
-            Susu609Mod.PACKET_HANDLER.send(me, new ClientboundDungeonSeedPacket(false, 0L));
+            Susu609Mod.PACKET_HANDLER.send(me, new ClientboundDungeonSeedPacket(false, 0L, 0));
             return;
         }
         // The seed resets the old snapshot before the visited rooms arrive.
-        sendSeed(me, view.data().seed());
-        Susu609Mod.PACKET_HANDLER.send(me, new ClientboundVisitedRoomsPacket(view.data().knownRooms()));
+        sendSeed(me, view.data());
+        Susu609Mod.PACKET_HANDLER.send(me, new ClientboundVisitedRoomsPacket(view.data().seed(), view.data().floor(), view.data().knownRooms()));
     }
 }

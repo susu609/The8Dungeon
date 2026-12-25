@@ -31,6 +31,7 @@ public final class DungeonSavedData extends SavedData {
             new HashMap<>();
     private boolean present;
     private long seed;
+    private int floor = 1;
 
     public DungeonSavedData() {
     }
@@ -44,6 +45,8 @@ public final class DungeonSavedData extends SavedData {
         DungeonSavedData data = new DungeonSavedData();
         data.present = tag.getBoolean("present");
         data.seed = tag.getLong("seed");
+        // Legacy saves have no floor key and belong to Floor 1.
+        data.floor = Math.max(1, tag.getInt("floor"));
         int[] ids = tag.getIntArray("room_ids");
         int[] st = tag.getIntArray("room_states");
         for (int i = 0; i < ids.length; i++) data.states.put(ids[i], RoomState.values()[st[i]]);
@@ -80,6 +83,13 @@ public final class DungeonSavedData extends SavedData {
     }
 
     public void set(long seed) {
+        set(seed, 1);
+    }
+
+    /** Replace the shared floor state only after the new layout has been built. */
+    public void set(long seed, int floor) {
+        if (floor < 1) throw new IllegalArgumentException("Floor must be positive");
+        this.floor = floor;
         this.present = true;
         this.seed = seed;
         states.clear();
@@ -90,6 +100,10 @@ public final class DungeonSavedData extends SavedData {
 
     public boolean present() {
         return present;
+    }
+
+    public int floor() {
+        return floor;
     }
 
     public long seed() {
@@ -137,6 +151,7 @@ public final class DungeonSavedData extends SavedData {
     public @NotNull CompoundTag save(CompoundTag tag) {
         tag.putBoolean("present", present);
         tag.putLong("seed", seed);
+        tag.putInt("floor", floor);
         int[] ids = states.keySet().stream().mapToInt(Integer::intValue).toArray();
         int[] st = Arrays.stream(ids).map(id -> states.get(id).ordinal()).toArray();
         tag.putIntArray("room_ids", ids);
