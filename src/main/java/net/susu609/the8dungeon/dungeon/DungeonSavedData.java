@@ -32,6 +32,8 @@ public final class DungeonSavedData extends SavedData {
     private boolean present;
     private long seed;
     private int floor = 1;
+    /** The whole party died; stays true until a new dungeon is built. */
+    private boolean runOver;
 
     public DungeonSavedData() {
     }
@@ -47,6 +49,8 @@ public final class DungeonSavedData extends SavedData {
         data.seed = tag.getLong("seed");
         // Legacy saves have no floor key and belong to Floor 1.
         data.floor = Math.max(1, tag.getInt("floor"));
+        // Missing in older saves: getBoolean returns false, so their run continues.
+        data.runOver = tag.getBoolean("run_over");
         int[] ids = tag.getIntArray("room_ids");
         int[] st = tag.getIntArray("room_states");
         for (int i = 0; i < ids.length; i++) data.states.put(ids[i], RoomState.values()[st[i]]);
@@ -92,6 +96,7 @@ public final class DungeonSavedData extends SavedData {
         this.floor = floor;
         this.present = true;
         this.seed = seed;
+        this.runOver = false;
         states.clear();
         rewardDone.clear();
         rewardPending.clear();
@@ -104,6 +109,17 @@ public final class DungeonSavedData extends SavedData {
 
     public int floor() {
         return floor;
+    }
+
+    public boolean runOver() {
+        return runOver;
+    }
+
+    /** Idempotent: only the first call marks the data for saving. */
+    public void endRun() {
+        if (runOver) return;
+        runOver = true;
+        setDirty();
     }
 
     public long seed() {
@@ -152,6 +168,7 @@ public final class DungeonSavedData extends SavedData {
         tag.putBoolean("present", present);
         tag.putLong("seed", seed);
         tag.putInt("floor", floor);
+        tag.putBoolean("run_over", runOver);
         int[] ids = states.keySet().stream().mapToInt(Integer::intValue).toArray();
         int[] st = Arrays.stream(ids).map(id -> states.get(id).ordinal()).toArray();
         tag.putIntArray("room_ids", ids);
