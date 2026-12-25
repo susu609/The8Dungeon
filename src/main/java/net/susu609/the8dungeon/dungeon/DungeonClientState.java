@@ -1,7 +1,5 @@
 package net.susu609.the8dungeon.dungeon;
 
-import net.susu609.the8dungeon.world.WorldRandom;
-
 import java.util.HashSet;
 import java.util.Set;
 
@@ -27,11 +25,10 @@ public final class DungeonClientState {
     public static void apply(boolean present, long seed, int floor) {
         visited = Set.of();
         ready = false;
-        boolean active = present && floor > 0;
+        boolean active = present && DungeonParams.supportsFloor(floor);
         DungeonClientState.seed = active ? seed : 0L;
         DungeonClientState.floor = active ? floor : 0;
-        // Phase 3.1 transports floor identity; per-floor generation follows separately.
-        layout = active ? DungeonLayout.generate(new WorldRandom(seed), DungeonParams.current()) : null;
+        layout = active ? DungeonLayout.generate(seed, floor) : null;
     }
 
     // null nếu chưa có dungeon.

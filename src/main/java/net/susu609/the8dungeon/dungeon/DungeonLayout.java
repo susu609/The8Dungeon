@@ -36,6 +36,18 @@ public final class DungeonLayout {
         for (int[] row : grid) Arrays.fill(row, -1);
     }
 
+    /** Floor 1 retains the original random stream; later floors have separate streams. */
+    public static WorldRandom floorRandom(long seed, int floor) {
+        DungeonParams.forFloor(floor);
+        WorldRandom root = new WorldRandom(seed);
+        return floor == 1 ? root : root.fork("dungeon-floor").at(floor, 0);
+    }
+
+    /** Common deterministic entry point for the server and client. */
+    public static DungeonLayout generate(long seed, int floor) {
+        return generate(floorRandom(seed, floor), DungeonParams.forFloor(floor));
+    }
+
     public static DungeonLayout generate(WorldRandom world, DungeonParams params) {
         WorldRandom base = world.fork("dungeon-layout");
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {

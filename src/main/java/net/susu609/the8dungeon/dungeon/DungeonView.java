@@ -17,7 +17,7 @@ public record DungeonView(DungeonSavedData data, DungeonLayout layout, BlockPos 
         if (level.dimension() != Level.OVERWORLD) return null;
         DungeonSavedData data = DungeonSavedData.get(level);
         if (!data.present()) return null;
-        DungeonLayout layout = DungeonService.layout(data.seed());
+        DungeonLayout layout = DungeonService.layout(data.seed(), data.floor());
         return new DungeonView(data, layout, DungeonBuilder.fixedOrigin(layout.params()));
     }
 

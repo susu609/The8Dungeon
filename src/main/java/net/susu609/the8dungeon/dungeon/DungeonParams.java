@@ -19,18 +19,32 @@ public record DungeonParams(int gridW, int gridD, int minRooms, int maxRooms, in
     // TODO (tầng 1): phòng boss là phòng 1x2 (R16X32) DUY NHẤT của tầng 1; mọi phòng thường chỉ 1x1.
     //       presetWeights hiện {9,1,0} cho 10% phòng thường là 1x2, MÂU THUẪN với quy tắc này: tầng 1 phải là {1,0,0}
     //       và phòng boss được ép thành R16X32 ở DungeonLayout (xem TODO trong assignRoles).
-    // TODO (tầng sau): trọng số R16X32 tăng dần theo số tầng (gợi ý: tầng 2 = {9,1,0}); cần chốt bảng số từng tầng.
-    //       Hiện chỉ có một DEFAULT cho mọi tầng; cần thêm cách chọn bộ thông số theo số tầng.
     public static final int GRID = 13;   // CỐ ĐỊNH mọi tầng
     public static final DungeonParams FLOOR_1 = new DungeonParams(GRID, GRID, 8, 10,                                   // 8..10 phòng (cũ 16..24)
             3,                                       // đúng 3 cụt: boss + kho báu + shop
             new int[]{1, 0, 0},                      // chỉ phòng 1x1
             new DungeonLayout.Role[]{DungeonLayout.Role.TREASURE, DungeonLayout.Role.SHOP}, 1, 0);                                   // 1 phòng "?", chưa có elite
+    // Initial Floor 2 balance; library decoration is a separate feature.
+    public static final DungeonParams FLOOR_2 = new DungeonParams(GRID, GRID, 12, 16,
+            4, new int[]{9, 1, 0},
+            new DungeonLayout.Role[]{DungeonLayout.Role.TREASURE, DungeonLayout.Role.SHOP,
+                    DungeonLayout.Role.LIBRARY}, 2, 1);
     public static final DungeonParams DEFAULT = FLOOR_1;
 
+    public static boolean supportsFloor(int floor) {
+        return floor == 1 || floor == 2;
+    }
+
+    public static DungeonParams forFloor(int floor) {
+        return switch (floor) {
+            case 1 -> FLOOR_1;
+            case 2 -> FLOOR_2;
+            default -> throw new IllegalArgumentException("Unsupported dungeon floor: " + floor);
+        };
+    }
+
     /**
-     * Bộ thông số của tầng đang chơi. MỌI nơi cần params đều gọi hàm này (không gọi DEFAULT trực tiếp),
-     * để sau này làm nhiều tầng chỉ phải sửa đúng một chỗ. Đặt trong DungeonParams (dữ liệu thuần) nên client dùng được.
+     * Default parameters for a new dungeon; use forFloor() for saved floors.
      */
     public static DungeonParams current() {
         return FLOOR_1;

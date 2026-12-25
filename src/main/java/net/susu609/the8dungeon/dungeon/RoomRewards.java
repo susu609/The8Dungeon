@@ -237,7 +237,7 @@ public final class RoomRewards {
         Pending p = data.rewardPending(roomId);
         if (p != null) return p;
         p = resolve(rewardSeed(data.seed(),
-                        ChestRewards.FLOOR,
+                        data.floor(),
                         roomId),
                 effectiveLuck(
                         lck.getAsDouble()));
