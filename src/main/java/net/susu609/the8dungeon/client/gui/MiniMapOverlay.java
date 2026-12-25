@@ -4,10 +4,18 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
+import net.minecraft.client.gui.components.toasts.RecipeToast;
+import net.minecraft.client.gui.components.toasts.Toast;
+import net.minecraft.client.gui.components.toasts.TutorialToast;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.ToastAddEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
@@ -64,16 +72,63 @@ public final class MiniMapOverlay {
         return (float) ((p.getZ() + ORIGIN_OFFSET) * CELL_PX / 16F);
     }
 
+    // Not in a world yet, or F1.
+    private static boolean isShown(Minecraft mc) {
+        return mc.player != null && mc.level != null && !mc.options.hideGui;
+    }
+
+    private static boolean isBig(Minecraft mc) {
+        return mc.options.keyPlayerList.isDown();
+    }
+
+    private static int boxSize(Minecraft mc) {
+        return isBig(mc) ? SIZE : BOX;
+    }
+
+    /**
+     * Vanilla toasts slide in over the map. Crafting, tutorial and vanilla advancement toasts say nothing useful
+     * in a dungeon ("find a tree" would even stay up until the player gets wood), so they never get queued.
+     * SystemToast is kept because it reports real problems.
+     */
+    @SubscribeEvent
+    public static void onToastAdd(ToastAddEvent event) {
+        if (DungeonClientState.layout() == null) return;
+        Toast toast = event.getToast();
+        if (toast instanceof RecipeToast || toast instanceof TutorialToast || toast instanceof AdvancementToast) {
+            event.setCanceled(true);
+        }
+    }
+
+    /**
+     * The map is drawn after the vanilla HUD and would cover the effect icons, so they are drawn to its left.
+     * LOWEST: if another mod cancels this overlay, Post never fires and the pose must not have been pushed.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onEffectIconsPre(RenderGuiOverlayEvent.Pre event) {
+        if (event.getOverlay() != VanillaGuiOverlay.POTION_ICONS.type()) return;
+        Minecraft mc = Minecraft.getInstance();
+        event.getGuiGraphics().pose().pushPose();
+        if (isShown(mc)) {
+            event.getGuiGraphics().pose().translate(-(boxSize(mc) + MARGIN + 2), 0, 0);   // 2 = map border
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEffectIconsPost(RenderGuiOverlayEvent.Post event) {
+        if (event.getOverlay() != VanillaGuiOverlay.POTION_ICONS.type()) return;
+        event.getGuiGraphics().pose().popPose();
+    }
+
     // Forge gọi mỗi khung hình, sau khi HUD vanilla đã vẽ xong.
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.options.hideGui) return;   // chưa vào world / F1
+        if (!isShown(mc)) return;
         GuiGraphics g = event.getGuiGraphics();
 
         // ---- 1. Vị trí + tỉ lệ ----
-        boolean big = mc.options.keyPlayerList.isDown();
-        int box = big ? SIZE : BOX;                       // cỡ khung trên màn hình
+        boolean big = isBig(mc);
+        int box = boxSize(mc);                            // cỡ khung trên màn hình
         int x = g.guiWidth() - box - MARGIN;              // luôn ở góc phải trên
         int y = MARGIN;
 

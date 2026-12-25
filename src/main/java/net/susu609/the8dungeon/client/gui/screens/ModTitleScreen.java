@@ -1,8 +1,10 @@
 package net.susu609.the8dungeon.client.gui.screens;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.PlainTextButton;
@@ -73,7 +75,9 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
      */
     private static final ResourceLocation[] STONE_BRICK_TILES = {ResourceLocation.withDefaultNamespace("block/stone_bricks"), ResourceLocation.withDefaultNamespace("block/mossy_stone_bricks"), ResourceLocation.withDefaultNamespace("block/cracked_stone_bricks"), ResourceLocation.withDefaultNamespace("block/chiseled_stone_bricks")};
     // --- Logo mod ---
-    private static final long LOGO_ANIM_MS = 900L;      // logo rơi vào chỗ trong 0,9 giây
+    private static final long INTRO_MS = 400L;          // panel, logos and buttons fade in together
+    /** The intro plays once per launch, not on every return to the title. */
+    private static boolean introPlayed;
     /**
      * Logo mod, file 1024x256 (tỉ lệ 4:1). Đường dẫn lấy từ MODID, không viết cứng.
      */
@@ -116,9 +120,11 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
 
     // ===================== 3. KHỞI TẠO VÀ VÒNG ĐỜI =====================
     /**
-     * Thời điểm màn hình được tạo; mọi chuyển động (nền, logo) tính từ mốc này.
+     * Thời điểm màn hình được tạo; chuyển động của nền tính từ mốc này.
      */
     private final long openedAt = System.currentTimeMillis();
+    /** When the intro started; 0 while the loading overlay still covers the screen. */
+    private long introStart;
     /**
      * Kích thước/vị trí panel và nút. Tính lại trong init() mỗi lần resize.
      */
@@ -246,17 +252,44 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
     @Override
     public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderStoneBackground(g);   // 1. nền đá trôi
+        float fade = introAlpha();
+        // Font draws an almost transparent color as opaque, so the first frames show the background only.
+        if (fade < 0.02f) return;
+        g.setColor(1f, 1f, 1f, fade);
         renderPanel(g);
-        renderTitle(g);// 2. title rơi vào chỗ
+        RenderSystem.enableBlend();   // fill() turns blending off; blit() needs it on to fade
+        renderTitle(g);             // 2. hai logo
+        g.setColor(1f, 1f, 1f, 1f);
         // 3. widget (không gọi super.render vì nó vẽ panorama và logo vanilla)
         for (Renderable r : renderables) {
+            if (r instanceof AbstractWidget widget) widget.setAlpha(fade);
+            // ImageButton ignores its own alpha; text buttons apply it themselves.
+            if (r instanceof ImageButton) {
+                g.setColor(1f, 1f, 1f, fade);
+                RenderSystem.enableBlend();
+            }
             r.render(g, mouseX, mouseY, partialTick);
+            g.setColor(1f, 1f, 1f, 1f);
         }
-
         // 4. chấm cập nhật của Forge, vẽ sau cùng để nằm trên cùng
         if (modUpdateNotification != null) {
+            g.setColor(1f, 1f, 1f, fade);
+            RenderSystem.enableBlend();
             modUpdateNotification.render(g, mouseX, mouseY, partialTick);
+            g.setColor(1f, 1f, 1f, 1f);
         }
+    }
+
+    /**
+     * Shared opacity of everything above the background: 0 to 1 on the first showing, then always 1.
+     */
+    private float introAlpha() {
+        if (introPlayed) return 1f;
+        if (mc.getOverlay() != null) return 0f;   // do not spend the intro behind the loading screen
+        if (introStart == 0L) introStart = System.currentTimeMillis();
+        float t = (System.currentTimeMillis() - introStart) / (float) INTRO_MS;
+        if (t >= 1f) introPlayed = true;
+        return Math.min(1f, t);
     }
 
     // ===================== 8. KIỂU DỮ LIỆU =====================
@@ -490,17 +523,12 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
     }
 
     /**
-     * Vẽ logo Minecraft và logo mod. Trong LOGO_ANIM_MS mili giây đầu, cụm logo dịch dần về vị trí chuẩn theo đường cong ease-out; sau đó đứng yên. Logo mod nằm chồng lên phần đáy logo Minecraft.
+     * Vẽ logo Minecraft và logo mod. Logo mod nằm chồng lên phần đáy logo Minecraft.
      */
     private void renderTitle(GuiGraphics g) {
-        // Chuyển động rơi nhẹ (giống renderModLogo cũ)
-        float t = Math.min(1f, (System.currentTimeMillis() - openedAt) / (float) LOGO_ANIM_MS);
-        float ease = 1f - (1f - t) * (1f - t) * (1f - t);
-        int drop = Math.round((1f - ease) * 30f);
-
         int x = layout.buttonX();
         int w = layout.buttonWidth();
-        int top = titleTop() - drop;
+        int top = titleTop();
         int vH = vanillaLogoHeight();
 
         // 1. Logo Minecraft: co theo chiều rộng nút
