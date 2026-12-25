@@ -21,6 +21,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.WorldDimensions;
@@ -364,11 +365,43 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
     /**
      * Xóa world có tên The8Dungeons trong thư mục saves. Dùng try-with-resources để tự giải phóng khóa truy cập sau khi xóa. Có thể ném IOException nếu xóa thất bại.
      */
-    private void deleteOldWorld() throws IOException {
+    private static void deleteOldWorld() throws IOException {
         // try-with-resources: tự đóng access (giải phóng khóa thư mục) kể cả khi lỗi
         try (LevelStorageSource.LevelStorageAccess access = mc.getLevelSource().createAccess(WORLD_NAME)) {
             access.deleteLevel();
         }
+    }
+
+    /**
+     * Leaves a finished run and deletes its world, then opens character creation or the title.
+     * A guest, or the host of any other world, only leaves: nothing is deleted.
+     */
+    static void leaveFinishedRun(boolean playAgain) {
+        boolean delete = ownsRunWorld();   // read first: the server is gone after clearLevel
+        boolean local = mc.isLocalServer();
+        if (mc.level != null) mc.level.disconnect();
+        // clearLevel returns only after the integrated server has stopped, so the folder is unlocked.
+        if (local) mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+        else mc.clearLevel();
+
+        ModTitleScreen title = new ModTitleScreen();
+        if (delete) {
+            try {
+                deleteOldWorld();
+            } catch (IOException e) {
+                // The world stays marked as over: Continue shows the run over screen again.
+                LOGGER.error("Could not delete the finished run", e);
+                mc.setScreen(title);
+                return;
+            }
+        }
+        mc.setScreen(playAgain ? new CharacterScreen(title, title::onNewGame) : title);
+    }
+
+    /** True only for the host of the mod's own world. */
+    static boolean ownsRunWorld() {
+        var server = mc.getSingleplayerServer();
+        return server != null && server.getWorldPath(LevelResource.ROOT).normalize().endsWith(WORLD_NAME);
     }
 
     /**

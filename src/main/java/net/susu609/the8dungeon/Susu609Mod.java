@@ -35,7 +35,7 @@ public class Susu609Mod {
     public static final Logger LOGGER = LogManager.getLogger(Susu609Mod.class); // Dùng: Susu609Mod.LOGGER.info("...")
     public static final String MODID = "susu609"; // Phải giống trong @Mod và mods.toml
     // ===== MẠNG (NETWORK): gửi dữ liệu giữa client và server =====
-    private static final String PROTOCOL_VERSION = "2"; // Client và server phải cùng phiên bản mới kết nối được
+    private static final String PROTOCOL_VERSION = "3"; // Client và server phải cùng phiên bản mới kết nối được
 
     // Start of user code block mod methods
     // End of user code block mod methods

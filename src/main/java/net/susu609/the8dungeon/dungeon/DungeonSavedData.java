@@ -1,6 +1,8 @@
 package net.susu609.the8dungeon.dungeon;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
@@ -34,6 +36,8 @@ public final class DungeonSavedData extends SavedData {
     private int floor = 1;
     /** The whole party died; stays true until a new dungeon is built. */
     private boolean runOver;
+    /** Death message of the last player, kept for the run over screen after a reload. */
+    private Component runOverCause = CommonComponents.EMPTY;
 
     public DungeonSavedData() {
     }
@@ -51,6 +55,9 @@ public final class DungeonSavedData extends SavedData {
         data.floor = Math.max(1, tag.getInt("floor"));
         // Missing in older saves: getBoolean returns false, so their run continues.
         data.runOver = tag.getBoolean("run_over");
+        Component cause = tag.contains("run_over_cause")
+                ? Component.Serializer.fromJson(tag.getString("run_over_cause")) : null;
+        if (cause != null) data.runOverCause = cause;
         int[] ids = tag.getIntArray("room_ids");
         int[] st = tag.getIntArray("room_states");
         for (int i = 0; i < ids.length; i++) data.states.put(ids[i], RoomState.values()[st[i]]);
@@ -97,6 +104,7 @@ public final class DungeonSavedData extends SavedData {
         this.present = true;
         this.seed = seed;
         this.runOver = false;
+        this.runOverCause = CommonComponents.EMPTY;
         states.clear();
         rewardDone.clear();
         rewardPending.clear();
@@ -115,10 +123,15 @@ public final class DungeonSavedData extends SavedData {
         return runOver;
     }
 
-    /** Idempotent: only the first call marks the data for saving. */
-    public void endRun() {
+    public Component runOverCause() {
+        return runOverCause;
+    }
+
+    /** Idempotent: only the first call is stored. */
+    public void endRun(Component cause) {
         if (runOver) return;
         runOver = true;
+        runOverCause = cause;
         setDirty();
     }
 
@@ -169,6 +182,7 @@ public final class DungeonSavedData extends SavedData {
         tag.putLong("seed", seed);
         tag.putInt("floor", floor);
         tag.putBoolean("run_over", runOver);
+        if (runOver) tag.putString("run_over_cause", Component.Serializer.toJson(runOverCause));
         int[] ids = states.keySet().stream().mapToInt(Integer::intValue).toArray();
         int[] st = Arrays.stream(ids).map(id -> states.get(id).ordinal()).toArray();
         tag.putIntArray("room_ids", ids);

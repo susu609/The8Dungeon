@@ -24,7 +24,10 @@ public final class RunEnd {
     public static void onPlayerDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer dead)) return;
         DungeonSavedData data = DungeonSavedData.get(dead.serverLevel());
-        if (endsRun(data, dead, dead.server.getPlayerList().getPlayers())) data.endRun();
+        Collection<ServerPlayer> online = dead.server.getPlayerList().getPlayers();
+        if (!endsRun(data, dead, online)) return;
+        data.endRun(dead.getCombatTracker().getDeathMessage());
+        online.forEach(DungeonSync::sendRunOver);
     }
 
     /**

@@ -11,6 +11,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -652,6 +653,14 @@ public final class RuneEffectGameTests {
                                 pos.z) >> 4);
                 data.setState(r.id(),
                         RoomState.COMBAT);
+                // This is a real room: its own
+                // mobs would keep it uncleared.
+                h.getLevel().getEntitiesOfClass(
+                                Mob.class,
+                                DungeonBuilder.roomBox(
+                                        view.origin(),
+                                        r))
+                        .forEach(Mob::discard);
             }
         }
 

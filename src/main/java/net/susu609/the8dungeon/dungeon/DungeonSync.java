@@ -9,6 +9,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.network.ClientboundDungeonSeedPacket;
+import net.susu609.the8dungeon.network.ClientboundRunOverPacket;
 import net.susu609.the8dungeon.network.ClientboundVisitedRoomsPacket;
 
 /**
@@ -72,5 +73,15 @@ public final class DungeonSync {
         // The seed resets the old snapshot before the visited rooms arrive.
         sendSeed(me, view.data());
         Susu609Mod.PACKET_HANDLER.send(me, new ClientboundVisitedRoomsPacket(view.data().seed(), view.data().floor(), view.data().knownRooms()));
+        // Quitting on the run over screen must not bring the run back.
+        sendRunOver(player);
+    }
+
+    /** Opens the run over screen; does nothing while the run is still going. */
+    public static void sendRunOver(ServerPlayer player) {
+        DungeonView view = DungeonView.of(player.server.overworld());
+        // Creative players are not part of the run and keep control of the world.
+        if (view == null || !view.data().runOver() || player.isCreative()) return;
+        Susu609Mod.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player), ClientboundRunOverPacket.of(view));
     }
 }
