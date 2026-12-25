@@ -139,5 +139,8 @@
   "commands.susu609.dungeon.failed": "Could not build the dungeon: %s",
   "commands.susu609.dungeon.built": "Dungeon seed %s: %s rooms, %s dead ends",
 
+  "message.susu609.fallen.watching": "Watching %s. You return when the party clears a room.",
+  "message.susu609.fallen.waiting": "You have fallen. Waiting for a living teammate.",
+  "message.susu609.fallen.revived": "%s is back in the fight",
   "message.susu609.dungeon_inspector": "Dungeon Inspector: %s"
 }

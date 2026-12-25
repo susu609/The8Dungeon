@@ -134,6 +134,9 @@
   "commands.susu609.dungeon.overworld_only": "Chỉ dựng được dungeon ở Overworld.",
   "commands.susu609.dungeon.failed": "Không dựng được dungeon: %s",
   "commands.susu609.dungeon.built": "Dungeon seed %s: %s phòng, %s phòng cụt",
+  "message.susu609.fallen.watching": "Đang theo dõi %s. Bạn sẽ sống lại khi đồng đội dọn xong phòng.",
+  "message.susu609.fallen.waiting": "Bạn đã gục. Đang chờ đồng đội còn sống.",
+  "message.susu609.fallen.revived": "%s đã sống lại",
   "message.susu609.dungeon_inspector": "Dungeon Inspector: %s",
 
   "key.categories.susu609": "The8Dungeon",

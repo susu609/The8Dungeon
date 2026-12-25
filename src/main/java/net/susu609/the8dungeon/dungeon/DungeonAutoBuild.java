@@ -41,7 +41,7 @@ public final class DungeonAutoBuild {
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
-        player.setGameMode(GameType.SURVIVAL);
+        player.setGameMode(FallenPlayers.isFallen(player) ? GameType.SPECTATOR : GameType.SURVIVAL);
     }
     private static void setupGameRules(MinecraftServer server) {
         server.getGameRules()

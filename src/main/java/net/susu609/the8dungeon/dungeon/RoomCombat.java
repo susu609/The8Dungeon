@@ -167,6 +167,10 @@ public final class RoomCombat {
             }
         }
         resetRoomRunes(level, view, room);
+        // After the clear bonuses, so a returning player has exactly the revive health.
+        // A burning mob may die after the last player: that must not undo the end of the run.
+        if (!view.data().runOver())
+            FallenPlayers.reviveAll(level, view, room);
         RoomRewards.onRoomCleared(level, view,
                 room);   // once per room,
         // persisted

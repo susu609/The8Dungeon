@@ -10,7 +10,7 @@ import net.susu609.the8dungeon.Susu609Mod;
 import java.util.Collection;
 
 /**
- * Ends the run when the last living player dies.
+ * Ends the run when the last living player dies; an earlier death only makes that player fall.
  */
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID)
 public final class RunEnd {
@@ -25,7 +25,14 @@ public final class RunEnd {
         if (!(event.getEntity() instanceof ServerPlayer dead)) return;
         DungeonSavedData data = DungeonSavedData.get(dead.serverLevel());
         Collection<ServerPlayer> online = dead.server.getPlayerList().getPlayers();
-        if (!endsRun(data, dead, online)) return;
+        if (!endsRun(data, dead, online)) {
+            // Outside a run, or for a creative or watching player, vanilla death applies.
+            if (data.present() && !data.runOver() && FallenPlayers.isParticipant(dead)) {
+                event.setCanceled(true);
+                FallenPlayers.fall(dead);
+            }
+            return;
+        }
         data.endRun(dead.getCombatTracker().getDeathMessage());
         online.forEach(DungeonSync::sendRunOver);
     }
@@ -34,11 +41,7 @@ public final class RunEnd {
      * True when {@code dead} was a participant and no other online participant is alive.
      */
     public static boolean endsRun(DungeonSavedData data, ServerPlayer dead, Collection<ServerPlayer> online) {
-        if (!data.present() || !isParticipant(dead)) return false;
-        return online.stream().noneMatch(p -> p != dead && isParticipant(p) && p.isAlive());
-    }
-
-    private static boolean isParticipant(ServerPlayer player) {
-        return !player.isCreative() && !player.isSpectator();
+        if (!data.present() || !FallenPlayers.isParticipant(dead)) return false;
+        return online.stream().noneMatch(p -> p != dead && FallenPlayers.isParticipant(p) && p.isAlive());
     }
 }

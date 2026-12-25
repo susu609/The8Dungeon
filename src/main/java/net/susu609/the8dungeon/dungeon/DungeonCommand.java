@@ -44,6 +44,10 @@ public final class DungeonCommand {
             return 0;
         }
 
+        // A new dungeon is a new run: nobody stays fallen from the old one.
+        DungeonView view = DungeonView.of(source.getLevel());
+        if (view != null) FallenPlayers.reviveAll(source.getLevel(), view, null);
+
         // build đã lưu seed và trạng thái phòng; báo cho mọi client để minimap vẽ lại theo layout mới.
         for (ServerPlayer member : source.getServer().getPlayerList().getPlayers())
             DungeonSync.sendSnapshot(member);
