@@ -25,6 +25,7 @@ import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
 import net.susu609.the8dungeon.rune.RuneEffects;
 import net.susu609.the8dungeon.stat.EntityResources;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
+import net.susu609.the8dungeon.world.combat.MeleeCover;
 import net.susu609.the8dungeon.world.entity.GraveKnight;
 import net.susu609.the8dungeon.world.torch.TorchBurn;
 
@@ -55,6 +56,15 @@ public class CombatEvent {
         }
 
         if (!target.isAlive()) return;
+
+        // The client already drops this click;
+        // the server decides.
+        if (DungeonView.isPlaying(player) &&
+                MeleeCover.blocks(player,
+                        target)) {
+            event.setCanceled(true);
+            return;
+        }
 
         // On-hit works everywhere; the
         // stamina cost below only in the

@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.player.Player;
 import net.susu609.the8dungeon.dungeon.RoomTag;
+import net.susu609.the8dungeon.world.combat.MeleeCover;
 import net.susu609.the8dungeon.world.entity.ai.Charger;
 import net.susu609.the8dungeon.world.entity.ai.PacedMelee;
 import org.spongepowered.asm.mixin.Final;
@@ -142,7 +143,9 @@ public abstract class ModMeleeAttackGoal
                 mob.getPerceivedTargetDistanceSquareForMeleeAttack(
                         target) <=
                         getAttackReachSqr(
-                                target))
+                                target)
+                && !MeleeCover.blocks(mob,
+                target))
             mob.doHurtTarget(target);
         resetAttackCooldown();
         susu609$recovery = susu609$skeleton()
@@ -161,7 +164,10 @@ public abstract class ModMeleeAttackGoal
         if (!susu609$paced()) return;
         ci.cancel();
         if (distSqr > getAttackReachSqr(target)
-                || ticksUntilNextAttack > 0)
+                || ticksUntilNextAttack > 0
+                // Keep walking around the wall
+                // instead of winding up at it.
+                || MeleeCover.blocks(mob, target))
             return;
         susu609$windup = susu609$skeleton()
                 ? SKELETON_WINDUP : WINDUP;
