@@ -18,6 +18,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.susu609.the8dungeon.dungeon.DungeonPots;
@@ -146,7 +148,7 @@ public class PotGameTests {
         return empty / (double) n;
     }
 
-    @GameTest(template = "empty",
+    @GameTest(template = "empty", batch = "pot_slime",
             timeoutTicks = 200)
     public static void potSlimeStats(
             GameTestHelper h) {
@@ -157,7 +159,8 @@ public class PotGameTests {
         Slime s = level.getEntitiesOfClass(
                         Slime.class, new AABB(
                                 BlockPos.containing(
-                                        c)).inflate(2))
+                                        c)).inflate(2),
+                        slime -> slime.getTags().contains(DungeonPots.SLIME_TAG))
                 .get(0);
         h.assertTrue(s.getSize() == 1,
                 "size " + s.getSize());
@@ -174,23 +177,42 @@ public class PotGameTests {
         level.getServer().setDifficulty(
                 net.minecraft.world.Difficulty.NORMAL,
                 true);   // peaceful zeroes
-        // mob damage
+        // Keep the subjects alive and isolated until spawn protection expires.
+        s.setPersistenceRequired();
         ServerPlayer p = player(h);
-        // A fresh player is invulnerable for
-        // 60 ticks after joining.
+        p.setGameMode(GameType.SPECTATOR);
+        p.moveTo(c.add(0, 4, 0));
         h.runAfterDelay(65, () -> {
-            p.moveTo(s.getX(), s.getY(),
-                    s.getZ());
+            h.assertTrue(s.isAlive() && s.isEffectiveAi() && p.isAlive(),
+                    "contact damage fixture is not ready");
+            s.moveTo(c);
+            p.setGameMode(GameType.SURVIVAL);
+            p.moveTo(c.add(0.1, 0, 0));
+            p.invulnerableTime = 0; // Do not measure an unrelated previous hit cooldown.
+            h.assertTrue(s.hasLineOfSight(p), "contact damage fixture has no line of sight");
             float before = p.getHealth();
             s.playerTouch(
                     p);                               // tiny slimes only hurt here if the mixin allows it
             h.assertTrue(p.getHealth() < before,
                     "pot slime dealt no " +
                             "damage");
-            s.hurt(level.damageSources()
-                    .generic(), 100);
+            // Verify that the registered Forge hook cancels this exact entity's
+            // experience event, independently of unrelated nearby experience orbs.
+            h.assertTrue(MinecraftForge.EVENT_BUS.post(
+                            new LivingExperienceDropEvent(s, p, 1)),
+                    "pot slime experience event was not canceled");
+            // Attribute the kill to a player so the experience-drop path is exercised.
+            // Fix the death location and move the player away before checking the drops.
+            s.moveTo(c);
+            h.assertTrue(s.hurt(level.damageSources().playerAttack(p), 100F)
+                            && s.isDeadOrDying(),
+                    "pot slime did not die from player attack");
+            p.moveTo(c.add(0, 12, 0));
+            p.setGameMode(GameType.SPECTATOR);
         });
-        h.runAfterDelay(70, () -> {
+        // Wait for the complete vanilla death animation before checking for drops.
+        h.runAfterDelay(90, () -> {
+            h.assertTrue(s.isRemoved(), "slime death not finished");
             h.assertTrue(
                     level.getEntitiesOfClass(
                                     Slime.class,
@@ -213,7 +235,7 @@ public class PotGameTests {
                                             4))
                             .isEmpty(),
                     "slime dropped xp");
-            p.discard();
+            level.getServer().getPlayerList().remove(p);
             h.succeed();
         });
     }
