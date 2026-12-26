@@ -2,6 +2,7 @@ package net.susu609.the8dungeon.gametest;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -16,12 +17,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.susu609.the8dungeon.dungeon.DungeonBuilder;
-import net.susu609.the8dungeon.dungeon.DungeonView;
-import net.susu609.the8dungeon.dungeon.RoomState;
-import net.susu609.the8dungeon.dungeon.RoomCombat;
-import net.susu609.the8dungeon.dungeon.RoomMob;
-import net.susu609.the8dungeon.dungeon.RoomTag;
+import net.susu609.the8dungeon.dungeon.*;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 
@@ -48,6 +44,18 @@ public class CoopGateGameTests {
                                         0)
                         .findFirst()
                         .orElseThrow();
+        // Built from this layout? Another
+        // test may have left its own seed in
+        // the save.
+        h.assertTrue(level.getBlockState(
+                                BlockPos.containing(
+                                        DungeonBuilder.doorCenter(
+                                                door,
+                                                view.origin())))
+                        .isAir(),
+                "Saved seed does not match " +
+                        "the built dungeon; " +
+                        "delete run/world");
         int id = door.oppositeRoom(start.id());
         var room = view.room(id);
         var data = view.data();

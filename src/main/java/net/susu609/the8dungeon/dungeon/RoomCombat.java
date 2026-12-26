@@ -11,6 +11,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.susu609.the8dungeon.rune.RuneEffects;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -19,45 +20,79 @@ import java.util.List;
  * Không tự nghe event; RoomEntry và RoomClear gọi vào đây.
  */
 public final class RoomCombat {
+    private static final double JOIN_RANGE_SQR =
+            5 * 5;
 
     private RoomCombat() {
     }
 
-    // Reuse the existing encounter. Never
-    // reopen the gate, respawn mobs or roll
-    // rewards.
+    /**
+     * A player at a locked gate joins the
+     * fight behind it. Reuses the existing
+     * encounter:
+     * never reopens the gate, respawns mobs
+     * or rolls rewards.
+     */
     public static boolean tryJoin(
             ServerPlayer player,
             GateEntity gate) {
-        if (!gate.isLocked() ||
-                !gate.isAlive() ||
-                player.level() != gate.level()
-                || !player.isAlive() ||
-                player.isPassenger() ||
-                !DungeonView.isPlaying(player)
-                || player.distanceToSqr(gate) >
-                25 ||
-                !player.hasLineOfSight(gate))
-            return false;
-        ServerLevel level =
-                player.serverLevel();
-        DungeonView view =
-                DungeonView.of(level);
+        if (!canUse(player, gate)) return false;
+        DungeonView view = DungeonView.of(
+                player.serverLevel());
         if (view == null) return false;
+        DungeonLayout.Room room =
+                fightBehind(view, player, gate);
+        if (room == null) return false;
+        Vec3 landing = landingNearGate(player,
+                DungeonBuilder.roomBox(
+                        view.origin(), room),
+                gate.position());
+        if (landing == null) return false;
+
+        player.teleportTo(landing.x, landing.y,
+                landing.z);
+        RuneEffects.resetCombat(player);
+        return true;
+    }
+
+    private static boolean canUse(
+            ServerPlayer player,
+            GateEntity gate) {
+        return gate.isLocked() && gate.isAlive()
+                && player.isAlive() &&
+                !player.isPassenger()
+                &&
+                player.level() == gate.level()
+                && DungeonView.isPlaying(player)
+                && player.distanceToSqr(gate) <=
+                JOIN_RANGE_SQR
+                && player.hasLineOfSight(gate);
+    }
+
+    /**
+     * The room in COMBAT on the other side
+     * of the gate, if the player's room may
+     * join it.
+     */
+    private static @Nullable DungeonLayout.Room fightBehind(
+            DungeonView view,
+            ServerPlayer player,
+            GateEntity gate) {
         DungeonLayout.Room from =
                 view.roomAtChunk(
                         player.getBlockX() >> 4,
                         player.getBlockZ() >>
                                 4);
-        if (from == null) return false;
+        if (from == null) return null;
+        RoomState here =
+                view.data().state(from.id());
         for (DungeonLayout.Door door :
                 view.layout()
                 .doors()) {
             int next = door.oppositeRoom(
                     from.id());
-            if (next < 0 || !view.data()
-                    .state(from.id())
-                    .allowsReinforcementTo(
+            if (next < 0 ||
+                    !here.allowsReinforcementTo(
                             view.data()
                                     .state(next)))
                 continue;
@@ -66,27 +101,18 @@ public final class RoomCombat {
                             door,
                             view.origin());
             if (gate.position()
-                    .distanceToSqr(center) >
-                    0.01) continue;
-            DungeonLayout.Room room =
-                    view.room(next);
-            if (room == null) return false;
-            Vec3 landing =
-                    landingNearGate(player,
-                            DungeonBuilder.roomBox(
-                                    view.origin(),
-                                    room),
-                            center);
-            if (landing == null) return false;
-            player.teleportTo(landing.x,
-                    landing.y, landing.z);
-            RuneEffects.resetCombat(player);
-            return true;
+                    .distanceToSqr(center) <=
+                    0.01)
+                return view.room(next);
         }
-        return false;
+        return null;
     }
 
-    private static Vec3 landingNearGate(
+    /**
+     * Free cell of the room closest to the
+     * gate, at least 2 blocks from the walls.
+     */
+    private static @Nullable Vec3 landingNearGate(
             ServerPlayer player, AABB room,
             Vec3 gate) {
         ServerLevel level =

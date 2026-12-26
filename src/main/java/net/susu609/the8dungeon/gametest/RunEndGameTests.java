@@ -13,33 +13,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.susu609.the8dungeon.dungeon.DungeonAutoBuild;
-import net.susu609.the8dungeon.dungeon.DungeonBuilder;
-import net.susu609.the8dungeon.dungeon.DungeonLayout;
-import net.susu609.the8dungeon.dungeon.DungeonSavedData;
-import net.susu609.the8dungeon.dungeon.DungeonService;
-import net.susu609.the8dungeon.dungeon.DungeonView;
-import net.susu609.the8dungeon.dungeon.FallenPlayers;
-import net.susu609.the8dungeon.dungeon.RoomCombat;
-import net.susu609.the8dungeon.dungeon.RoomState;
-import net.susu609.the8dungeon.dungeon.RunEnd;
+import net.susu609.the8dungeon.dungeon.*;
 import net.susu609.the8dungeon.network.ClientboundRunOverPacket;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Run over flag: set by the last death, saved, cleared by a new dungeon.
@@ -201,7 +188,8 @@ public class RunEndGameTests {
     }
 
     /** Clears the flag with set(), then puts the shared room states back. */
-    private static void restore(DungeonSavedData data, CompoundTag before) {
+    static void restore(DungeonSavedData data,
+                        CompoundTag before) {
         DungeonSavedData old = DungeonSavedData.load(before);
         data.set(old.seed(), old.floor());
         for (int id : old.knownRooms()) data.setState(id, old.state(id));

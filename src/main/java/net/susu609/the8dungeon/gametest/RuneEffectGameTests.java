@@ -4,14 +4,15 @@ import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -610,11 +611,14 @@ public final class RuneEffectGameTests {
         h.succeed();
     }
 
-    // Dungeon tests mutate the disposable
-    // GameTest world's saved dungeon data.
+    // Uses a fixed layout in place of the
+    // world's own, so close() must put the
+    // saved seed back: other tests read it and
+    // expect it to match the blocks.
     private static final class Arena
             implements AutoCloseable {
         final GameTestHelper h;
+        final CompoundTag before;
         final DungeonView view;
         final DungeonLayout.Room room, other;
         final List<ServerPlayer> players =
@@ -627,6 +631,8 @@ public final class RuneEffectGameTests {
             DungeonSavedData data =
                     DungeonSavedData.get(
                             h.getLevel());
+            before = data.save(
+                    new CompoundTag());
             data.set(6102026L);
             view = DungeonView.of(h.getLevel());
             if (view == null)
@@ -687,10 +693,8 @@ public final class RuneEffectGameTests {
             for (Cow c : mobs) c.discard();
             for (ServerPlayer p : players)
                 leave(p);
-            view.data().setState(room.id(),
-                    RoomState.CLEARED);
-            view.data().setState(other.id(),
-                    RoomState.CLEARED);
+            RunEndGameTests.restore(view.data(),
+                    before);
         }
     }
 }
