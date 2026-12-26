@@ -10,6 +10,7 @@ import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.susu609.the8dungeon.rune.RuneEffects;
+import net.susu609.the8dungeon.rune.RuneStacks;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +52,7 @@ public final class RoomCombat {
 
         player.teleportTo(landing.x, landing.y,
                 landing.z);
-        RuneEffects.resetCombat(player);
+        RuneStacks.resetCombat(player);
         return true;
     }
 
@@ -264,6 +265,6 @@ public final class RoomCombat {
                 .filter(p -> box.contains(
                         p.position()))
                 .forEach(
-                        RuneEffects::resetCombat);
+                        RuneStacks::resetCombat);
     }
 }

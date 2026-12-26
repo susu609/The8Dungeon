@@ -23,7 +23,7 @@ import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonView;
 import net.susu609.the8dungeon.effect.StackingMobEffect;
 import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
-import net.susu609.the8dungeon.rune.RuneEffects;
+import net.susu609.the8dungeon.rune.RuneStacks;
 import net.susu609.the8dungeon.stat.EntityResources;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
 import net.susu609.the8dungeon.world.combat.MeleeCover;
@@ -215,7 +215,7 @@ public class CombatEvent {
             ItemStack weapon, Swing swing) {
         if (!swing.charged() || !swing.hitIds()
                 .add(target.getId())) return;
-        RuneEffects.onValidHit(player, target);
+        RuneStacks.onValidHit(player, target);
         applyOnHit(player, target, weapon);
     }
 

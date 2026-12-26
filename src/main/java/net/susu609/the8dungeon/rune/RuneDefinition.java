@@ -43,6 +43,14 @@ public record RuneDefinition(String id,
         params = Map.copyOf(params);
     }
 
+    /**
+     * Numeric parameter, 0 when the rune
+     * does not set it.
+     */
+    public double param(String key) {
+        return params.getOrDefault(key, 0.0);
+    }
+
     public static Builder builder(String id) {
         return new Builder(id);
     }

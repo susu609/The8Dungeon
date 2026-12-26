@@ -23,8 +23,9 @@ import net.susu609.the8dungeon.dungeon.*;
 import net.susu609.the8dungeon.event.DerivedStatHandler;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
 import net.susu609.the8dungeon.rune.PlayerRunes;
-import net.susu609.the8dungeon.rune.RuneEffects;
 import net.susu609.the8dungeon.rune.RuneRegistry;
+import net.susu609.the8dungeon.rune.RuneStacks;
+import net.susu609.the8dungeon.rune.RuneStats;
 import net.susu609.the8dungeon.stat.EntityResources;
 
 import java.util.ArrayList;
@@ -98,7 +99,7 @@ public final class RuneEffectGameTests {
     }
 
     private static void leave(ServerPlayer p) {
-        RuneEffects.resetCombat(p);
+        RuneStacks.resetCombat(p);
         p.serverLevel().getServer()
                 .getPlayerList().remove(p);
     }
@@ -112,13 +113,13 @@ public final class RuneEffectGameTests {
             add(h, p, id);
             eq(h, 7, value(p, a), id);
             for (int i = 0; i < 100; i++)
-                RuneEffects.refresh(p);
+                RuneStats.refresh(p);
             eq(h, 7, value(p, a), "refresh");
             eq(h, 1, Objects.requireNonNull(
                             p.getAttribute(a))
                     .getModifiers().stream()
                     .filter(m -> m.getId()
-                            .equals(RuneEffects.modifierId(
+                            .equals(RuneStats.modifierId(
                                     id)))
                     .count(), "modifier count");
             switch (id) {
@@ -347,7 +348,7 @@ public final class RuneEffectGameTests {
             eq(h, base * 1.2, value(p, a),
                     "regen attribute");
             for (int i = 0; i < 100; i++)
-                RuneEffects.refresh(p);
+                RuneStats.refresh(p);
             eq(h, base * 1.2, value(p, a),
                     "refresh");
             if (mana) {
@@ -455,22 +456,22 @@ public final class RuneEffectGameTests {
                     q = a.join("momentum");
             Cow c = a.target(a.room);
             h.assertTrue(
-                    RuneEffects.isCombatHit(p,
+                    RuneStacks.isCombatHit(p,
                             c),
                     "fixture combat " +
                             "membership");
             swing(p, c, false);
-            eq(h, 0, RuneEffects.getStacks(p,
+            eq(h, 0, RuneStacks.getStacks(p,
                     "momentum"), "uncharged");
             c.setInvulnerable(true);
             swing(p, c, true);
             c.setInvulnerable(false);
-            eq(h, 0, RuneEffects.getStacks(p,
+            eq(h, 0, RuneStacks.getStacks(p,
                     "momentum"), "immune");
             c.invulnerableTime = 0;
             c.hurt(c.damageSources().onFire(),
                     1);
-            eq(h, 0, RuneEffects.getStacks(p,
+            eq(h, 0, RuneStacks.getStacks(p,
                     "momentum"), "indirect");
             double first = 0;
             for (int i = 0; i < 7; i++) {
@@ -488,17 +489,17 @@ public final class RuneEffectGameTests {
                         damage,
                         "damage hit " + i);
                 eq(h, Math.min(i + 1, 5),
-                        RuneEffects.getStacks(p,
+                        RuneStacks.getStacks(p,
                                 "momentum"),
                         "stack hit " + i);
             }
-            eq(h, 0, RuneEffects.getStacks(q,
+            eq(h, 0, RuneStacks.getStacks(q,
                             "momentum"),
                     "coop independence");
             c.discard();
             RoomCombat.clear(h.getLevel(),
                     a.view, a.room);
-            eq(h, 0, RuneEffects.getStacks(p,
+            eq(h, 0, RuneStacks.getStacks(p,
                             "momentum"),
                     "room clear reset");
         }
@@ -513,14 +514,14 @@ public final class RuneEffectGameTests {
             ServerPlayer p = a.join("momentum");
             Cow c = a.target(a.room);
             swing(p, c, true);
-            eq(h, 1, RuneEffects.getStacks(p,
+            eq(h, 1, RuneStacks.getStacks(p,
                             "momentum"),
                     "initial stack");
             p.moveTo(DungeonBuilder.roomCenter(
                     a.view.origin(), a.other));
             Cow next = a.target(a.other);
             swing(p, next, true);
-            eq(h, 1, RuneEffects.getStacks(p,
+            eq(h, 1, RuneStacks.getStacks(p,
                             "momentum"),
                     "new combat must start at" +
                             " zero");
@@ -536,12 +537,12 @@ public final class RuneEffectGameTests {
             ServerPlayer p = a.join("momentum");
             Cow c = a.target(a.room);
             swing(p, c, true);
-            eq(h, 1, RuneEffects.getStacks(p,
+            eq(h, 1, RuneStacks.getStacks(p,
                             "momentum"),
                     "initial stack");
             PlayerRunes.remove(p, "momentum");
             add(h, p, "momentum");
-            eq(h, 0, RuneEffects.getStacks(p,
+            eq(h, 0, RuneStacks.getStacks(p,
                             "momentum"),
                     "remove and reacquire");
         }

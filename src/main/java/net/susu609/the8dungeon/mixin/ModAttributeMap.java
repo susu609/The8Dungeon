@@ -6,7 +6,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.event.DerivedStatHandler;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
-import net.susu609.the8dungeon.rune.RuneEffects;
+import net.susu609.the8dungeon.rune.RuneStats;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,7 +35,7 @@ public abstract class ModAttributeMap implements DerivedStatHandler.EntityOwner 
         LivingEntity owner = this.susu609$owner;
 
         // STR..LCK đổi -> Rune stat cần tính
-        // lại (RuneEffects tự chống tái nhập
+        // lại (RuneStats tự chống tái nhập
         // và gộp theo tick).
         if (owner != null &&
                 !owner.level().isClientSide() &&
@@ -53,7 +53,7 @@ public abstract class ModAttributeMap implements DerivedStatHandler.EntityOwner 
                         ModAttributesRegistry.CHA.get() ||
                         attribute ==
                                 ModAttributesRegistry.LCK.get())) {
-            RuneEffects.onStatChanged(owner);
+            RuneStats.onStatChanged(owner);
         }
 
         if (attribute != ModAttributesRegistry.CON.get()

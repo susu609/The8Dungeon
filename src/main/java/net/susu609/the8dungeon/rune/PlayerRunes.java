@@ -22,7 +22,7 @@ import java.util.*;
  * inventory). Lưu trong player
  * .getPersistentData()["susu609:runes"].
  * Mọi thay đổi đi qua add/remove ->
- * RuneEffects.refresh -> sync, nên dữ liệu
+ * RuneStats.refresh -> sync, nên dữ liệu
  * và modifier luôn khớp.
  */
 @Mod.EventBusSubscriber(
@@ -156,7 +156,7 @@ public final class PlayerRunes {
                 p.getPersistentData().getList(KEY, Tag.TAG_STRING);
         list.add(StringTag.valueOf(runeId));
         p.getPersistentData().put(KEY, list);
-        RuneEffects.refresh(p);
+        RuneStats.refresh(p);
         sync(p);
         return AddResult.ADDED;
     }
@@ -171,8 +171,8 @@ public final class PlayerRunes {
                 new ArrayList<>(get(p));
         if (!ids.remove(runeId)) return false;
         write(p, ids);
-        RuneEffects.resetRuneStacks(p, runeId);
-        RuneEffects.refresh(p);
+        RuneStacks.resetRune(p, runeId);
+        RuneStats.refresh(p);
         sync(p);
         return true;
     }
@@ -234,7 +234,7 @@ public final class PlayerRunes {
                             old.getLong(READY_AT));
     }
 
-    // HIGH: dọn NBT trước khi RuneEffects
+    // HIGH: dọn NBT trước khi RuneStats
     // .refresh (NORMAL) chạy.
     @SubscribeEvent(
             priority = EventPriority.HIGH)
