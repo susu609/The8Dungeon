@@ -63,7 +63,7 @@
         button:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
         pre{flex:1;margin:0;padding:12px;scroll-padding:12px;overflow:auto;background:var(--bg);color:var(--code-ink);font:13px/1.55 "JetBrains Mono",Consolas,ui-monospace,monospace}
         pre .blk.on>.own,pre .blk.on>.fld>.own{background:color-mix(in srgb,var(--hc) 40%,transparent);outline:1px solid var(--hc);border-radius:2px}
-        pre.fields .fld{border-bottom:2px solid var(--fc);background:color-mix(in srgb,var(--fc) 16%,transparent)}
+        pre.fields .fld>.own{background:color-mix(in srgb,var(--fc) 24%,transparent);border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--fc) 24%,transparent)}
         pre .blk.flash>.own,pre .blk.flash>.fld>.own{animation:flash 1.2s ease-out}
         @keyframes flash{0%{background:#ffc66d66}100%{background:transparent}}
         @media(prefers-reduced-motion:reduce){pre .blk.flash>.own,pre .blk.flash>.fld>.own{animation:none;outline:1px solid #ffc66d}}

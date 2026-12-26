@@ -231,6 +231,9 @@
   // stay unlit; line indents are left out.
   function setCode(text) {
     let html = '';
+    let inComment = false; // the text of a comment is a field of its own
+    const show = (t) => (inComment || /^(\/\/|\/\*+|\*+\/)$/.test(t.trim())
+      ? '<span class="c">' + esc(t) + '</span>' : highlight(t));
     const parts = text.split(
       /(\u0001[^\u0002]*\u0002|\u0003|\u0004[^\u0005]*\u0005|\u0006)/);
     for (const part of parts) {
@@ -238,12 +241,16 @@
         html += '<span class="blk" data-b="' + esc(part.slice(1, -1)) + '">';
       } else if (part[0] === '\u0004') {
         const name = part.slice(1, -1).split(':').pop();
+        inComment = name === 'DOC';
         html += '<span class="fld" style="--fc:' +
           (FIELD_COLOURS[name] || '#888') + '">';
-      } else if (part === '\u0003' || part === '\u0006') html += '</span>';
+      } else if (part === '\u0003' || part === '\u0006') {
+        html += '</span>';
+        inComment = false;
+      }
       else {
         html += part.split(/(\s*\n\s*|^\s+|\s+$)/).map((s) =>
-          s.trim() ? '<span class="own">' + highlight(s) + '</span>' : s).join('');
+          s.trim() ? '<span class="own">' + show(s) + '</span>' : s).join('');
       }
     }
     $('code').innerHTML = html;
