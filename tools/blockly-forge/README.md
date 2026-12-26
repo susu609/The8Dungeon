@@ -11,7 +11,9 @@ IDEA and use the browser icon at the top right of the editor. Blockly 13.5.1
 loads from unpkg, so the first load needs internet. Nothing here is part of
 the mod jar.
 
-1. "Open folder": choose the folder of the mod and allow changes to it.
+1. "Open folder" copies the path of the mod
+   (`%USERPROFILE%\IdeaProjects\The8Dungeon`). Paste it into the window that
+   opens, press Enter, and allow changes to the folder.
 2. Open a class from the project tree (or press Shift twice to search), or
    make one with +. Edit its blocks.
 3. "Save" (Ctrl+S) writes the Java file. IDEA shows it at once; build and

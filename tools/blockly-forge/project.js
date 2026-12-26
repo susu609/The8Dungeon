@@ -11,6 +11,17 @@
   const LOOK = 4000; // ms between looks at the folder
   const can = !!window.showDirectoryPicker && window.top === window && !Ide.inside;
 
+  // Where the mod is. A page may not open a path by itself, but the person can
+  // paste it into the window that asks for the folder. Opened as a file, the
+  // page stands in that folder; else it is where IDEA keeps its projects.
+  function placeOf(href) {
+    const m = href.match(/^file:\/\/(\/.+)\/tools\/blockly-forge\//);
+    if (!m) return '%USERPROFILE%\\IdeaProjects\\The8Dungeon';
+    const path = decodeURIComponent(m[1]);
+    return /^\/[A-Za-z]:/.test(path) ? path.slice(1).replace(/\//g, '\\') : path;
+  }
+  const PLACE = placeOf(location.href);
+
   let root = null; // the folder, once it may be used
   let files = {}; // path -> text, with \n
   let times = {}; // path -> when it was changed
@@ -134,6 +145,7 @@
     await Workspace.follow();
     $('save').hidden = false;
     $('rfolder').textContent = 'Open folder';
+    $('rplace').hidden = true;
     buttons();
   }
   async function choose() {
@@ -141,7 +153,10 @@
     const old = $('rfolder').dataset.again && await remembered();
     try {
       if (old && await old.requestPermission({ mode: 'readwrite' }) === 'granted') dir = old;
-      else dir = await showDirectoryPicker({ id: 'the8dungeon', mode: 'readwrite' });
+      else {
+        await navigator.clipboard.writeText(PLACE).catch(() => {});
+        dir = await showDirectoryPicker({ id: 'the8dungeon', mode: 'readwrite' });
+      }
     } catch (e) {
       if (e.name !== 'AbortError') Ide.note('Could not open the folder: ' + e.message);
       return;
@@ -177,6 +192,8 @@
   });
 
   if (can) {
+    $('rplace').hidden = false;
+    $('rplace').querySelector('code').textContent = PLACE;
     $('save').dataset.tip = 'Write this class into the project (Ctrl+S)';
     $('save').onclick = () => { const f = Workspace.unsaved().now; if (f) save([f]); };
     $('saveall').onclick = () => save(Workspace.unsaved().all);
@@ -197,5 +214,5 @@
     });
   }
 
-  window.Project = { can, choose, saveAll: () => save(Workspace.changed()), get linked() { return !!root; } };
+  window.Project = { can, placeOf, choose, saveAll: () => save(Workspace.changed()), get linked() { return !!root; } };
 }
