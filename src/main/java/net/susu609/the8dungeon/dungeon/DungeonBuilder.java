@@ -21,6 +21,7 @@ import net.susu609.the8dungeon.init.ModEntitiesRegistry;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 import net.susu609.the8dungeon.rune.RuneRegistry;
 import net.susu609.the8dungeon.world.WorldRandom;
+import net.susu609.the8dungeon.world.level.block.entity.ChestEntity;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
 import net.susu609.the8dungeon.world.level.block.entity.PropEntity;
@@ -216,29 +217,40 @@ public final class DungeonBuilder {
                 out.add(new MobSpot(m, room.cellsX() * CELL / 2, room.cellsZ() * CELL / 2));
                 continue;
             }
-            int lx, lz, tries = 0;
-            do {
-                lx = r.nextRange(3, room.cellsX() * CELL - 4);          // cách tường ≥ 3 block
-                lz = r.nextRange(3, room.cellsZ() * CELL - 4);
-            } while ((nearDoor(lx, lz, doors) ||
-                    RoomObstacles.blocked(
-                            obstacles, lx,
-                            lz)) &&
-                    ++tries < 10);
-            // Never stand inside an
-            // obstacle: after 10 tries take
-            // the first free cell in scan
-            // order.
-            for (int i = 0;
-                 RoomObstacles.blocked(
-                         obstacles, lx, lz);
-                 i++) {
-                lx = 3 + i % 10;
-                lz = 3 + i / 10;
-            }
-            out.add(new MobSpot(m, lx, lz));
+            int[] c = pickSpot(r, room, doors,
+                    obstacles);
+            out.add(new MobSpot(m, c[0], c[1]));
         }
         return out;
+    }
+
+    /**
+     * Random cell at least 3 blocks from the
+     * walls, away from doors and obstacles.
+     */
+    private static int[] pickSpot(
+            WorldRandom r, Room room,
+            List<int[]> doors,
+            boolean[][] obstacles) {
+        int lx, lz, tries = 0;
+        do {
+            lx = r.nextRange(3,
+                    room.cellsX() * CELL - 4);
+            lz = r.nextRange(3,
+                    room.cellsZ() * CELL - 4);
+        } while ((nearDoor(lx, lz, doors) ||
+                RoomObstacles.blocked(
+                        obstacles, lx, lz)) &&
+                ++tries < 10);
+        // Never stand inside an obstacle: after
+        // 10 tries take the first free cell in
+        // scan order.
+        for (int i = 0; RoomObstacles.blocked(
+                obstacles, lx, lz); i++) {
+            lx = 3 + i % 10;
+            lz = 3 + i / 10;
+        }
+        return new int[]{lx, lz};
     }
 
     private static void decorateRoom(
@@ -305,14 +317,57 @@ public final class DungeonBuilder {
         if (origin.getY() < level.getMinBuildHeight() || origin.getY() + totalHeight() > level.getMaxBuildHeight()) {
             throw new IllegalArgumentException("Dungeon vượt quá giới hạn chiều cao của world.");
         }
-        BlockState stone = Blocks.STONE.defaultBlockState();
-        BlockState bricks = Blocks.STONE_BRICKS.defaultBlockState();
-        BlockState air = Blocks.AIR.defaultBlockState();
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        // Dựng lại thì xoá entity cũ (gate, bệ, quái của phòng); block thì bị ghi đè, entity thì không.
-        AABB area = new AABB(origin.getX(), origin.getY(), origin.getZ(), origin.getX() + layout.params().gridW() * CELL, origin.getY() + totalHeight(), origin.getZ() + layout.params().gridD() * CELL);
-        level.getEntitiesOfClass(PropEntity.class, area).forEach(Entity::discard);
-        level.getEntitiesOfClass(Mob.class, area, RoomTag::isRoomMob).forEach(Entity::discard);
+        clearOld(level, layout, origin);
+        for (Room room : layout.rooms())
+            buildShell(level, room, origin);
+
+        // Khoét cửa sau khi mọi phòng đã
+        // dựng xong, nếu không tường của
+        // phòng dựng sau sẽ lấp lại lỗ.
+        for (Door door : layout.doors()) {
+            carveDoor(level, door, origin);
+        }
+        // Đuốc đặt SAU khi khoét: block
+        // tường cạnh lỗ (local 6 và 9) vẫn
+        // là gạch nên đuốc có chỗ bám.
+        for (Door door : layout.doors()) {
+            placeDoorTorches(level, world, door,
+                    origin);
+        }
+        for (Door door : layout.doors()) {
+            placeDoorGate(level, door, origin);
+        }
+        for (Room room : layout.rooms()) {
+            fillRoom(level, layout, room,
+                    origin, world);
+            decorateRoom(level, layout, room,
+                    origin, world);
+        }
+    }
+
+    /**
+     * Rebuild: blocks get overwritten, entities
+     * do not, so remove the old ones (gates,
+     * pedestals, room mobs, shop).
+     */
+    private static void clearOld(
+            ServerLevel level,
+            DungeonLayout layout,
+            BlockPos origin) {
+        AABB area = new AABB(origin.getX(),
+                origin.getY(), origin.getZ(),
+                origin.getX() + layout.params()
+                        .gridW() * CELL,
+                origin.getY() + totalHeight(),
+                origin.getZ() + layout.params()
+                        .gridD() * CELL);
+        level.getEntitiesOfClass(
+                        PropEntity.class, area)
+                .forEach(Entity::discard);
+        level.getEntitiesOfClass(Mob.class,
+                        area,
+                        RoomTag::isRoomMob)
+                .forEach(Entity::discard);
         level.getEntitiesOfClass(Entity.class,
                         area,
                         e -> e.getTags().contains(
@@ -322,120 +377,168 @@ public final class DungeonBuilder {
         // the old offers (new dungeon = new
         // merchandise).
         DungeonShop.clear(level, area);
-        for (Room room : layout.rooms()) {
-            BlockPos corner = roomCorner(origin, room);
-            int x0 = corner.getX();
-            int z0 = corner.getZ();
-            int sizeX = room.cellsX() * CELL;
-            int sizeZ = room.cellsZ() * CELL;
-
-            for (int dx = 0; dx < sizeX; dx++) {
-                for (int dz = 0; dz < sizeZ; dz++) {
-                    boolean wall = dx == 0 || dz == 0 || dx == sizeX - 1 || dz == sizeZ - 1;
-
-                    level.setBlock(pos.set(x0 + dx, origin.getY(), z0 + dz), stone, FLAGS);
-                    for (int dy = 1; dy <= HEIGHT; dy++) {
-                        level.setBlock(pos.set(x0 + dx, origin.getY() + dy, z0 + dz), wall ? bricks : air, FLAGS);
-                    }
-                    level.setBlock(pos.set(x0 + dx, origin.getY() + HEIGHT + 1, z0 + dz), bricks, FLAGS);
-                }
-            }
-        }
-
-        // Khoét cửa sau khi mọi phòng đã dựng xong, nếu không tường của phòng dựng sau sẽ lấp lại lỗ.
-        for (Door door : layout.doors()) {
-            carveDoor(level, door, origin, air, pos);
-        }
-        // Đuốc đặt SAU khi khoét: block tường cạnh lỗ (local 6 và 9) vẫn là gạch nên đuốc có chỗ bám.
-        for (Door door : layout.doors()) {
-            placeDoorTorches(level, world, door, origin);
-        }
-        for (Door door : layout.doors()) {
-            placeDoorGate(level, door, origin);
-        }
-        for (Room room : layout.rooms()) {
-            spawnRoomMobs(level, layout, room,
-                    origin, world);
-            decorateRoom(level, layout, room,
-                    origin, world);
-        }
     }
 
-    private static void spawnRoomMobs(ServerLevel level, DungeonLayout layout, Room room, BlockPos origin, WorldRandom world) {
+    /**
+     * Floor, walls and ceiling of one room.
+     */
+    private static void buildShell(
+            ServerLevel level, Room room,
+            BlockPos origin) {
+        BlockState stone =
+                Blocks.STONE.defaultBlockState();
+        BlockState bricks =
+                Blocks.STONE_BRICKS.defaultBlockState();
+        BlockState air =
+                Blocks.AIR.defaultBlockState();
+        BlockPos corner =
+                roomCorner(origin, room);
+        BlockPos.MutableBlockPos pos =
+                new BlockPos.MutableBlockPos();
+        int sizeX = room.cellsX() * CELL;
+        int sizeZ = room.cellsZ() * CELL;
+        for (int dx = 0; dx < sizeX; dx++)
+            for (int dz = 0; dz < sizeZ; dz++) {
+                boolean wall =
+                        dx == 0 || dz == 0
+                                ||
+                                dx == sizeX - 1
+                                ||
+                                dz == sizeZ - 1;
+                level.setBlock(
+                        pos.setWithOffset(
+                                corner,
+                                dx, 0, dz),
+                        stone, FLAGS);
+                for (int dy = 1; dy <= HEIGHT;
+                     dy++)
+                    level.setBlock(
+                            pos.setWithOffset(
+                                    corner,
+                                    dx, dy, dz),
+                            wall ? bricks : air,
+                            FLAGS);
+                level.setBlock(
+                        pos.setWithOffset(
+                                corner,
+                                dx, HEIGHT + 1,
+                                dz),
+                        bricks, FLAGS);
+            }
+    }
+
+    /**
+     * Order: obstacles -> pots -> chest -> mobs
+     * -> vegetation. Each step marks or reads
+     * the same mask, so nothing overlaps.
+     */
+    private static void fillRoom(
+            ServerLevel level,
+            DungeonLayout layout, Room room,
+            BlockPos origin,
+            WorldRandom world) {
         Role role = layout.roleOf(room);
-        int tier = role == Role.NORMAL ? tierOf(layout, room) : 0;      // chỉ phòng thường chia tier theo độ sâu
+        // Only normal rooms scale with depth.
+        int tier = role == Role.NORMAL
+                ? tierOf(layout, room) : 0;
         BlockPos corner = roomCorner(origin, room);
+        List<int[]> doors =
+                doorPoints(layout, room,
+                        origin);
+        // null except in NORMAL 1x1 rooms.
         boolean[][] obstacles =
                 RoomObstacles.plan(world, room,
                         role, tier);
-        placeObstacles(level, corner,
+        if (obstacles != null) {
+            placeObstacles(level, corner,
+                    obstacles);
+            placePots(level, room, corner,
+                    obstacles, world);
+            placeNaturalChest(level, room,
+                    corner,
+                    obstacles, doors, world);
+        }
+        List<MobSpot> spots = planMobs(world,
+                room, role, tier, doors,
                 obstacles);
-        if (obstacles !=
-                null) {                          // pots only where obstacles exist (NORMAL 1x1 rooms)
-            BlockState pot =
-                    Blocks.DECORATED_POT.defaultBlockState();
-            for (int[] c : RoomObstacles.pots(
-                    world.fork("pots")
-                            .at(room.cx(),
-                                    room.cz()),
-                    obstacles))
-                level.setBlock(
-                        corner.offset(c[0], 1,
-                                c[1]), pot,
-                        FLAGS);   // also
-            // marked in mask: mobs avoid it
-        }
-        // Natural chest after pots, before
-        // mobs and plants: marked in the mask
-        // so neither lands on it.
-        int[] chest = obstacles == null ? null
-                :
-                ChestRewards.planNatural(world,
-                        room, obstacles,
-                        doorPoints(layout, room,
-                                origin));
-        if (chest != null)
-            ChestRewards.spawn(level,
-                    corner.getX() + chest[0] +
-                            0.5,
-                    origin.getY() + 1,
-                    corner.getZ() + chest[1] +
-                            0.5,
-                    ChestRewards.facingCenter(
-                            chest[0], chest[1],
-                            RoomObstacles.SIZE,
-                            RoomObstacles.SIZE),
-                    ChestRewards.seedFor(world,
-                            "natural",
-                            room.id(), 0),
-                    net.susu609.the8dungeon.world.level.block.entity.ChestEntity.Variant.NATURAL);
-        List<MobSpot> spots =
-                planMobs(world, room,
-                role, tier,
-                doorPoints(layout, room,
-                        origin), obstacles);
-        // Order: room -> obstacles -> pots
-        // -> mobs -> vegetation, so plants
-        // never cover any of them.
         if (role != Role.SHOP
-                && role != Role.MYSTERY) {
+                && role != Role.MYSTERY)
+            placeVegetation(level, room, corner,
+                    obstacles, spots, world);
+        for (MobSpot s : spots)
+            spawnMob(level, room, corner, s);
+    }
 
-            placeVegetation(
-                    level, room, corner,
-                    obstacles, spots, world
-            );
-        }
-        for (MobSpot s : spots) {
-            Mob mob = s.mob().type.get().create(level);
-            if (mob == null) continue;
-            s.mob().equip(mob);
-            mob.moveTo(corner.getX() + s.lx() + 0.5, origin.getY() + 1, corner.getZ() + s.lz() + 0.5, 0F, 0F);
-            mob.setNoAi(true);                  // đứng im
-            mob.setInvulnerable(true);          // đánh không chết, tới khi vào combat
-            mob.setPersistenceRequired();       // không tự biến mất khi người chơi đi xa
-            mob.addTag(RoomTag.of(room));
-            level.addFreshEntity(mob);
-        }
+    /**
+     * pots() also marks its cells in the mask,
+     * so later steps avoid them.
+     */
+    private static void placePots(
+            ServerLevel level, Room room,
+            BlockPos corner,
+            boolean[][] obstacles,
+            WorldRandom world) {
+        BlockState pot = Blocks.DECORATED_POT
+                .defaultBlockState();
+        for (int[] c : RoomObstacles.pots(
+                world.fork("pots")
+                        .at(room.cx(),
+                                room.cz()),
+                obstacles))
+            level.setBlock(corner.offset(
+                            c[0], 1, c[1]),
+                    pot, FLAGS);
+    }
+
+    /**
+     * planNatural() marks the chest cell in the
+     * mask too.
+     */
+    private static void placeNaturalChest(
+            ServerLevel level, Room room,
+            BlockPos corner,
+            boolean[][] obstacles,
+            List<int[]> doors,
+            WorldRandom world) {
+        int[] c =
+                ChestRewards.planNatural(world,
+                        room, obstacles, doors);
+        if (c == null) return;
+        ChestRewards.spawn(level,
+                corner.getX() + c[0] + 0.5,
+                corner.getY() + 1,
+                corner.getZ() + c[1] + 0.5,
+                ChestRewards.facingCenter(
+                        c[0], c[1],
+                        RoomObstacles.SIZE,
+                        RoomObstacles.SIZE),
+                ChestRewards.seedFor(world,
+                        "natural", room.id(),
+                        0),
+                ChestEntity.Variant.NATURAL);
+    }
+
+    /**
+     * Frozen and invulnerable until the room's
+     * combat starts.
+     */
+    private static void spawnMob(
+            ServerLevel level, Room room,
+            BlockPos corner, MobSpot s) {
+        Mob mob = s.mob().type.get()
+                .create(level);
+        if (mob == null) return;
+        s.mob().equip(mob);
+        mob.moveTo(corner.getX() + s.lx() + 0.5,
+                corner.getY() + 1,
+                corner.getZ() + s.lz() + 0.5,
+                0F, 0F);
+        mob.setNoAi(true);
+        mob.setInvulnerable(true);
+        // Stays when players are far away.
+        mob.setPersistenceRequired();
+        mob.addTag(RoomTag.of(room));
+        level.addFreshEntity(mob);
     }
 
     /**
@@ -508,7 +611,6 @@ public final class DungeonBuilder {
     private static void placeObstacles(
             ServerLevel level, BlockPos corner,
             boolean[][] mask) {
-        if (mask == null) return;
         BlockState cobble =
                 Blocks.COBBLESTONE.defaultBlockState();
         BlockState slab =
@@ -561,8 +663,14 @@ public final class DungeonBuilder {
         return Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, facing);
     }
 
-    private static void carveDoor(ServerLevel level, Door door, BlockPos origin, BlockState air, BlockPos.MutableBlockPos pos) {
+    private static void carveDoor(
+            ServerLevel level, Door door,
+            BlockPos origin) {
         BlockPos base = doorBase(door, origin);
+        BlockState air =
+                Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos pos =
+                new BlockPos.MutableBlockPos();
 
         // Hai lớp tường: local 15 của ô này và local 0 của ô bên cạnh (tức WALL_A, WALL_B tính từ góc ô này).
         // Lỗ rộng 2 block: DOOR_LO..DOOR_HI. Cửa đông: tường chạy theo x, lỗ theo z; cửa nam thì ngược lại.

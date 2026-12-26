@@ -18,6 +18,7 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
 import net.susu609.the8dungeon.world.WorldRandom;
@@ -387,50 +388,72 @@ public final class RoomRewards {
         int[] cell = freeCell(level, corner, sx,
                 sz, doors);
         if (cell == null) return false;
-        double x =
-                corner.getX() + cell[0] + 0.5;
-        double y = corner.getY() + 1;
-        double z =
-                corner.getZ() + cell[1] + 0.5;
-        if (p.kind() == Kind.CHEST) {
-            ChestEntity c = ChestRewards.spawn(
-                    level, x, y, z,
-                    ChestRewards.facingCenter(
-                            cell[0], cell[1],
-                            sx,
-                            sz),
-                    chestSeed(p.seed()),
-                    ChestEntity.Variant.BONUS);
-            if (c == null ||
-                    !c.isAddedToWorld())
-                return false;
-            c.addTag(tagOf(p));
-        } else {
-            WorldRandom pos =
-                    stream(p.seed(),
-                            "position");
-            x += (pos.nextDouble() - 0.5) * 0.3;
-            z += (pos.nextDouble() - 0.5) * 0.3;
-            ItemEntity e =
-                    new ItemEntity(level, x,
-                            y + SPAWN_HEIGHT, z,
-                            stack(p));
-            WorldRandom r =
-                    stream(p.seed(),
-                            "ejection");
-            double a =
-                    r.nextDouble() * Math.PI *
-                            2;
-            double h = H_MIN +
-                    r.nextDouble() *
-                            (H_MAX - H_MIN);
-            e.setDeltaMovement(Math.cos(a) * h,
-                    V_SPEED, Math.sin(a) * h);
-            e.setPickUpDelay(PICKUP_DELAY);
-            e.addTag(tagOf(p));
-            if (!level.addFreshEntity(e))
-                return false;
-        }
+        Vec3 at = new Vec3(
+                corner.getX() + cell[0] + 0.5,
+                corner.getY() + 1,
+                corner.getZ() + cell[1] + 0.5);
+        Entity e = p.kind() == Kind.CHEST
+                ? spawnChest(level, at,
+                ChestRewards.facingCenter(
+                        cell[0], cell[1], sx,
+                        sz),
+                p)
+                : spawnItem(level, at, p);
+        if (e == null) return false;
+        playReveal(level, e.getX(), at.y,
+                e.getZ());
+        return true;
+    }
+
+    /**
+     * Null when the level refused the entity.
+     */
+    private static @Nullable Entity spawnChest(
+            ServerLevel level, Vec3 at,
+            float yaw, Pending p) {
+        ChestEntity c =
+                ChestRewards.spawn(level,
+                        at.x, at.y, at.z, yaw,
+                        chestSeed(p.seed()),
+                        ChestEntity.Variant.BONUS);
+        if (c == null || !c.isAddedToWorld())
+            return null;
+        c.addTag(tagOf(p));
+        return c;
+    }
+
+    /**
+     * Item popping out near the cell center.
+     * Null when the level refused the entity.
+     */
+    private static @Nullable Entity spawnItem(
+            ServerLevel level, Vec3 at,
+            Pending p) {
+        WorldRandom pos =
+                stream(p.seed(), "position");
+        double x = at.x +
+                (pos.nextDouble() - 0.5) * 0.3;
+        double z = at.z +
+                (pos.nextDouble() - 0.5) * 0.3;
+        ItemEntity e = new ItemEntity(level, x,
+                at.y + SPAWN_HEIGHT, z,
+                stack(p));
+        WorldRandom r =
+                stream(p.seed(), "ejection");
+        double a = r.nextDouble() * Math.PI * 2;
+        double h = H_MIN + r.nextDouble() *
+                (H_MAX - H_MIN);
+        e.setDeltaMovement(Math.cos(a) * h,
+                V_SPEED, Math.sin(a) * h);
+        e.setPickUpDelay(PICKUP_DELAY);
+        e.addTag(tagOf(p));
+        return level.addFreshEntity(e) ? e :
+                null;
+    }
+
+    private static void playReveal(
+            ServerLevel level, double x,
+            double y, double z) {
         level.playSound(null, x, y, z,
                 SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.BLOCKS, 1.0F, 1.2F);
@@ -438,7 +461,6 @@ public final class RoomRewards {
                 ParticleTypes.HAPPY_VILLAGER,
                 x, y + 0.5, z, 8, 0.3, 0.2, 0.3,
                 0);
-        return true;
     }
 
     /**
