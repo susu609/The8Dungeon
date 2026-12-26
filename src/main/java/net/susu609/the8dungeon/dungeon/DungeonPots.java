@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -118,15 +119,10 @@ public final class DungeonPots {
                 &&
                 event.getLevel() instanceof ServerLevel plantLevel) {
             event.setCanceled(
-                    true);          // no
-            // drops (seeds, mushrooms)
-            // destroyBlock: particles +
-            // sound; the other half of tall
-            // grass
-            // turns to air through its own
-            // shape update, also without drops.
-            plantLevel.destroyBlock(
-                    event.getPos(), false,
+                    true);   // no drops
+            // (seeds, mushrooms)
+            breakPlant(plantLevel,
+                    event.getPos(),
                     event.getPlayer());
             return;
         }
@@ -138,6 +134,18 @@ public final class DungeonPots {
         event.setCanceled(
                 true);                                  // no vanilla drops
         shatter(level, event.getPos(), player);
+    }
+
+    /**
+     * Particles and sound, no drops. The other
+     * half of tall grass turns to air through
+     * its own shape update, also without drops.
+     */
+    private static void breakPlant(
+            ServerLevel level,
+            BlockPos pos,
+            @Nullable Entity breaker) {
+        level.destroyBlock(pos, false, breaker);
     }
 
     /**
@@ -212,23 +220,30 @@ public final class DungeonPots {
                 .interactsWithBlocks())
             return;                                     // mobGriefing off
         event.getAffectedBlocks().removeIf(
-                pos -> {
-                    BlockState state =
-                            level.getBlockState(
-                                    pos);
-                    if (isPot(state)) {
-                        shatter(level, pos,
-                                null);
-                        return true;
-                    }
-                    if (isPlant(state)) {
-                        level.destroyBlock(pos,
-                                false);
-                        return true;
-                    }
-                    return !(level.getBlockEntity(
-                            pos) instanceof Container);
-                });
+                pos -> !breaksAsVanilla(level,
+                        pos));
+    }
+
+    /**
+     * One block in a room mob's blast. Pots and
+     * plants break here, the dungeon way; true
+     * leaves the block to the vanilla
+     * explosion.
+     */
+    private static boolean breaksAsVanilla(
+            ServerLevel level, BlockPos pos) {
+        BlockState state =
+                level.getBlockState(pos);
+        if (isPot(state)) {
+            shatter(level, pos, null);
+            return false;
+        }
+        if (isPlant(state)) {
+            breakPlant(level, pos, null);
+            return false;
+        }
+        return level.getBlockEntity(
+                pos) instanceof Container;
     }
 
     public static void spawnSlime(

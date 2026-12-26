@@ -12,6 +12,7 @@
   const java = ForgeJava.create(Blockly, ForgeBlocks.EVENTS);
   McBlocks.install(Blockly, java);
   CoreBlocks.install(Blockly, java);
+  JavaBlocks.install(Blockly, java);
 
   // Toolbox in the same order, names and hues as MCreator's procedure
   // editor (plugins/mcreator-core: toolbox_procedure.xml and the
@@ -24,6 +25,7 @@
   const mc = (id, extra) => (extra || []).concat(McBlocks.toolboxBlocks(id));
   const b = (type) => ({ kind: 'block', type });
   const TOOLBOX_COLOURS = [
+    ['java', '290'],
     ['events', '230'], ['block', '60'], ['commands', '280'],
     ['damage', '320'], ['direction', '20'], ['entity', '195'],
     ['item', '350'], ['player', '175'], ['projectile', '300'],
@@ -41,6 +43,8 @@
       { kind: 'block', type: 'forge_call' },
       { kind: 'block', type: 'forge_call_value' },
     ]),
+    cat('Java code', 'java', [
+      { kind: 'label', text: 'For classes opened from the repo' }, ...JavaBlocks.TOOLBOX]),
     { kind: 'sep' },
     { kind: 'category', name: 'Block procedures', categorystyle: 'block',
       contents: [cat('Actions', 'block', mc('blockactions')),
@@ -142,6 +146,8 @@
 
   function nameOf(file) {
     const top = file.blocks?.blocks?.blocks || [];
+    const view = top.find((b) => b.type === 'java_class');
+    if (view) return JavaBlocks.nameIn(view.fields?.HEAD);
     const cls = top.find((b) => b.type === 'forge_class');
     if (!cls) return 'Untitled';
     return cls.fields?.CLASS_NAME || 'WelcomeHandler';
@@ -167,8 +173,15 @@
   const state = load();
   const current = () => state.files.find((f) => f.id === state.current);
 
+  // Repo classes without changes are not saved: they can be opened again.
+  let full = false; // browser storage refused the last save
   function persist() {
-    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+    const keep = state.files.filter((f) => !f.repo || f.changed);
+    const at = keep.some((f) => f.id === state.current) ? state.current : keep[0]?.id;
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ ...state, current: at, files: keep }));
+      full = false;
+    } catch (e) { full = true; }
   }
 
   function freeName(base) {
@@ -247,6 +260,12 @@
     EVENT: '#6897bb',
     MODE: '#cc7832',
     TEXT: '#8fb573',
+    HEAD: '#e8bf6a',
+    NAME: '#e8bf6a',
+    PARAMS: '#6897bb',
+    LEFT: '#9876aa',
+    ANN: '#bbb529',
+    DOC: '#7d8c7d',
   };
   const FIELDS = 'the8dungeon-blockly-fields';
   let fieldsOn = true;
@@ -368,6 +387,8 @@
       const b = document.createElement('button');
       b.textContent = nameOf(f) + '.java';
       b.setAttribute('aria-current', f.id === state.current);
+      b.classList.toggle('changed', !!f.repo && !!f.changed);
+      b.title = f.repo ? (f.changed ? 'Changed: ' : 'Same as the repo: ') + f.repo : 'New class';
       b.onclick = () => { open(f.id); showTab('blocks'); };
       li.append(b);
       $('files').append(li);
@@ -378,12 +399,17 @@
   function renderCode() {
     const r = ForgeJava.generateFiles(java, ws, true);
     files = r.files;
+    const f = current();
+    if (f?.repo && files.length) f.changed = hash(JavaBlocks.plain(files[0].code)) !== f.base;
+    $('del').textContent = f?.repo ? 'Close' : 'Delete';
     setCode(files.length
       ? files.map((f) => f.code).join('\n// ----\n\n')
       : '// Drag a "class … when … do" block in from Events.');
     $('path').textContent =
-      files.map((f) => 'src/main/java/' + f.path).join(', ');
-    const warnings = RepoLink.check(ws, files);
+      files.map((f) => 'src/main/java/' + f.path).join(', ') +
+      (f?.repo ? (f.changed ? '  (changed)' : '  (same as the repo)') : '');
+    const warnings = RepoLink.check(ws, files, f?.repo);
+    if (full) warnings.unshift('Browser storage is full: Export now, changes are no longer saved');
     if (r.loose.length) {
       warnings.unshift(r.loose.length + ' block(s) outside a class are ignored');
     }
@@ -399,11 +425,12 @@
   }
 
   ws.addChangeListener((e) => {
-    if (loading || e.isUiEvent) return;
+    // Folding is not an edit.
+    if (loading || e.isUiEvent || e.element === 'collapsed') return;
     current().blocks = Blockly.serialization.workspaces.save(ws);
+    renderCode(); // finds out if a repo class changed
     persist();
     renderFiles();
-    renderCode();
   });
 
   // ---- file buttons ----
@@ -419,6 +446,20 @@
     const cls = blocks.blocks?.blocks?.find(
       (b) => b.type === 'forge_class');
     if (cls) cls.fields = { ...cls.fields, CLASS_NAME: name };
+    const view = blocks.blocks?.blocks?.find((b) => b.type === 'java_class');
+    if (!view) return;
+    // The new name everywhere in the class, constructors included.
+    const old = new RegExp('(?<![\\w$.])' + JavaBlocks.nameIn(view.fields.HEAD).replace(/\$/g, '\\$') + '(?![\\w$])', 'g');
+    const walk = (b) => {
+      for (const t of b.extraState?.t || []) {
+        if (!t.f || t.c || t.f === 'PACKAGE' || t.f === 'IMPORTS') continue;
+        b.fields[t.f] = b.fields[t.f].replace(old, name);
+        if (t.r !== undefined) t.r = t.r.replace(old, name);
+      }
+      for (const i of Object.values(b.inputs || {})) if (i.block) walk(i.block);
+      if (b.next?.block) walk(b.next.block);
+    };
+    walk(view);
   }
 
   $('dup').onclick = () => {
@@ -431,18 +472,22 @@
   };
 
   $('del').onclick = () => {
-    $('atext').textContent = 'Delete ' + nameOf(current()) + '.java?';
+    const f = current();
+    if (f.repo && !f.changed) return remove();
+    $('atext').textContent = f.repo ? 'Close ' + nameOf(f) + '.java and lose your changes?'
+      : 'Delete ' + nameOf(f) + '.java?';
+    $('ayes').textContent = f.repo ? 'Close it' : 'Delete';
     $('ask').showModal();
   };
   $('ano').onclick = () => $('ask').close();
-  $('ayes').onclick = () => {
-    $('ask').close();
+  $('ayes').onclick = () => { $('ask').close(); remove(); };
+  function remove() {
     state.files = state.files.filter((f) => f.id !== state.current);
     if (!state.files.length) {
       state.files.push({ id: uid(), blocks: sheet('WelcomeHandler') });
     }
     open(state.files[0].id);
-  };
+  }
 
   // ---- undo, copy, download ----
 
@@ -467,6 +512,7 @@
     const tmp = new Blockly.Workspace();
     const out = [];
     for (const f of state.files) {
+      if (f.repo && !f.changed) continue;
       tmp.clear();
       Blockly.serialization.workspaces.load(f.blocks, tmp, { recordUndo: false });
       for (const g of ForgeJava.generateFiles(java, tmp, false).files) {
@@ -517,7 +563,7 @@
   function dialog(m) {
     mode = m;
     $('dtitle').textContent = m === 'export'
-      ? 'Export workspace' : 'Import (adds files, keeps yours)';
+      ? 'Export workspace' : 'Import a JSON or a Java class (keeps your files)';
     $('dok').textContent = m === 'export'
       ? (topLevel ? 'Download .json' : 'Copy') : 'Import';
     $('dopen').hidden = m === 'export';
@@ -537,6 +583,13 @@
   };
 
   function importText(text) {
+    if (!/^\s*[{[]/.test(text)) { // a Java class
+      const f = { id: uid(), blocks: javaSheet(text) };
+      state.files.push(f);
+      open(f.id);
+      showTab('blocks');
+      return;
+    }
     const data = JSON.parse(text);
     // Whole workspace, or one Blockly workspace save.
     const list = data?.files || (data?.blocks ? [{ blocks: data }] : null);
@@ -582,13 +635,79 @@
     }
   };
 
-  // Read-only view of a repo file (local folder); any edit returns.
-  function showSource(path, text) {
-    setCode(text || '');
-    $('path').textContent = 'Repo, read-only: ' + path;
-    $('warn').innerHTML = '';
-    $('bar').classList.remove('has-warn');
-    showTab('code');
+  // ---- repo classes as blocks ----
+
+  function hash(text) {
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) | 0;
+    return text.length + ':' + h;
+  }
+
+  // Big classes open as an outline: functions folded.
+  function javaSheet(text) {
+    const cls = JavaParse.parse(text);
+    const count = JSON.stringify(cls).split('"extraState"').length;
+    if (count > (PHONE.matches ? 30 : 80)) {
+      const walk = (b) => {
+        if (/^(event|function)$/.test(b.extraState.k) && b.inputs) b.collapsed = true;
+        for (const i of Object.values(b.inputs || {})) if (i.block?.type === 'java_member') walk(i.block);
+        if (b.next?.block) walk(b.next.block);
+      };
+      walk(cls);
+    }
+    return { blocks: { blocks: [{ ...cls, x: 30, y: 30 }] } };
+  }
+
+  // Opens a repo class, and one of its methods if named.
+  function showClass(path, text, method) {
+    let f = state.files.find((x) => x.repo === path);
+    if (!f) {
+      f = { id: uid(), repo: path, changed: false, blocks: javaSheet(text),
+        base: hash(text.replace(/\r\n?/g, '\n').replace(/^\ufeff/, '')) };
+      state.files.push(f);
+    }
+    open(f.id);
+    showTab('blocks');
+    if (method) goTo(method);
+  }
+
+  const memberNamed = (name) => ws.getAllBlocks(false).find((b) =>
+    /^(java_member|forge_function)$/.test(b.type) && b.getFieldValue('NAME') === name);
+  function goTo(name) {
+    const b = memberNamed(name);
+    if (!b) return;
+    for (let p = b; p; p = p.getSurroundParent()) p.setCollapsed(false);
+    ws.centerOnBlock(b.id);
+    Blockly.common.setSelected(b);
+  }
+
+  // Right-click on code: the functions and repo classes it names.
+  JavaBlocks.links = (block) => {
+    const code = block.src_.t.filter((t) => t.f && !t.c)
+      .map((t) => block.getFieldValue(t.f)).join('\n').replace(/"(?:\\.|[^"\\])*"/g, '""');
+    const out = new Map();
+    for (const m of code.matchAll(/(?:\b([A-Z]\w*)\.)?(\w+)\s*\(/g)) {
+      const path = m[1] && RepoLink.classPath(m[1]);
+      if (path) out.set('Go to ' + m[1] + '.' + m[2], () => RepoLink.openClass(path, m[2]));
+      else if (!m[1] && code[m.index - 1] !== '.' && memberNamed(m[2]) && memberNamed(m[2]) !== block) {
+        out.set('Go to ' + m[2], () => goTo(m[2]));
+      }
+    }
+    for (const m of code.matchAll(/(?<![\w.])[A-Z]\w*/g)) {
+      const path = RepoLink.classPath(m[0]);
+      if (path && path !== current().repo) out.set('Open ' + m[0], () => RepoLink.openClass(path));
+    }
+    return [...out].slice(0, 8);
+  };
+
+  function foldAll() {
+    const list = ws.getAllBlocks(false).filter((b) => b.type === 'java_member'
+      ? /^(event|function)$/.test(b.src_.k) && b.src_.t.some((t) => t.d)
+      : /^forge_(function|event_handler)$/.test(b.type));
+    const fold = list.some((b) => !b.isCollapsed());
+    Blockly.Events.setGroup(true);
+    list.forEach((b) => b.setCollapsed(fold));
+    Blockly.Events.setGroup(false);
   }
 
   // ---- view buttons (own icons, tooltips) ----
@@ -598,6 +717,7 @@
     zoomIn: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M21 21l-5.5-5.5M10.5 7.5v6M7.5 10.5h6"/>',
     zoomOut: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M21 21l-5.5-5.5M7.5 10.5h6"/>',
     reset: '<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>',
+    fold: '<path d="M4 6h16M8 12h12M8 18h12M4 11v2M4 17v2"/>',
     tidy: '<path d="M4 5h10M4 10h16M4 15h8M4 20h13"/>',
   };
   const VIEW = [
@@ -605,6 +725,7 @@
     ['zoomIn', 'Zoom in (Ctrl + wheel)', () => ws.zoomCenter(1)],
     ['zoomOut', 'Zoom out (Ctrl + wheel)', () => ws.zoomCenter(-1)],
     ['reset', 'Fit all blocks', () => ws.zoomToFit()],
+    ['fold', 'Fold or unfold all functions', foldAll],
     ['tidy', 'Tidy up: line blocks up', () => ws.cleanUp()],
   ];
   for (const [icon, tip, run] of VIEW) {
@@ -724,7 +845,7 @@
   applyPhone();
   showTab('blocks');
 
-  RepoLink.init({ onChange: renderCode, showSource });
+  RepoLink.init({ onChange: renderCode, showClass });
 
   if (!current()) state.current = state.files[0].id;
   open(state.current);

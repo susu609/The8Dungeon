@@ -2,12 +2,8 @@ package net.susu609.the8dungeon.network;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.client.effect.ClientEffectStacks;
 
 import java.util.function.Supplier;
@@ -17,9 +13,6 @@ import java.util.function.Supplier;
  * StackingMobEffect on one entity (0 =
  * removed).
  */
-@Mod.EventBusSubscriber(
-        modid = Susu609Mod.MODID,
-        bus = Mod.EventBusSubscriber.Bus.MOD)
 public record ClientboundEffectStacksPacket(
         int entityId, MobEffect effect,
         int stacks) {
@@ -51,15 +44,5 @@ public record ClientboundEffectStacksPacket(
                         p.entityId, p.effect,
                         p.stacks));
         ctx.setPacketHandled(true);
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(
-            FMLCommonSetupEvent event) {
-        Susu609Mod.addNetworkMessage(
-                ClientboundEffectStacksPacket.class,
-                ClientboundEffectStacksPacket::encode,
-                ClientboundEffectStacksPacket::new,
-                ClientboundEffectStacksPacket::handle);
     }
 }

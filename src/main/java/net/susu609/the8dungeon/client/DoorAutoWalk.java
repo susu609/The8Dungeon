@@ -5,11 +5,11 @@ import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraft.world.level.Level;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
@@ -82,13 +82,55 @@ public final class DoorAutoWalk {
         LocalPlayer p = Minecraft.getInstance().player;
         DungeonLayout layout = DungeonClientState.layout();
         if (event.getEntity() != p) return;
-        if (p == null || !DungeonClientState.ready() || layout == null
-                || !p.isAlive() || p.isSpectator() || p.isCreative()
-                || p.isPassenger() || p.level().dimension() != Level.OVERWORLD) {
+        if (!canWalk(p, layout)) {
             reset();
             return;
         }
         Vec3 now = p.position();
+        Vec3 prev = track(p, layout, now);
+        if (cooldown > 0) {
+            cooldown--;
+            return;
+        }
+        if (target == null && prev != null)
+            target = findTarget(prev, now,
+                    layout);
+        if (target == null) return;
+
+        Vec3 to = target.subtract(now);
+        if (Math.abs(to.y) > 2.0 ||
+                to.horizontalDistance() < 0.4) {
+            stop(0);   // fell or climbed
+            // away, or arrived
+        } else if (++ticks > TIMEOUT) {
+            stop(100);
+        } else {
+            steer(event.getInput(), p.getYRot(),
+                    to);
+        }
+    }
+
+    private static boolean canWalk(
+            @Nullable LocalPlayer p,
+            @Nullable DungeonLayout layout) {
+        return p != null && layout != null &&
+                DungeonClientState.ready()
+                && p.isAlive() &&
+                !p.isSpectator() &&
+                !p.isCreative()
+                && !p.isPassenger() &&
+                p.level().dimension() ==
+                        Level.OVERWORLD;
+    }
+
+    /**
+     * Remembers this position and returns the
+     * previous one; null after a new player,
+     * a new layout or a teleport.
+     */
+    private static @Nullable Vec3 track(
+            LocalPlayer p, DungeonLayout layout,
+            Vec3 now) {
         if (owner != p || ownerLayout != layout) {
             reset();
             owner = p;
@@ -101,41 +143,23 @@ public final class DoorAutoWalk {
             prev = null;
         }
         last = now;
-        if (cooldown > 0) {
-            cooldown--;
-            return;
-        }
-        if (target == null && prev != null)
-            target = findTarget(prev, now,
-                    layout);
-        if (target == null) return;
+        return prev;
+    }
 
-        if (Math.abs(target.y - now.y) > 2.0) {
-            stop(0);
-            return;
-        }
-        Vec3 to = target.subtract(now);
-        if (to.horizontalDistance() < 0.4) {
-            stop(0);
-            return;
-        }
-        if (++ticks > TIMEOUT) {
-            stop(100);
-            return;
-        }
-
-        // World direction -> local impulses
-        // for the CURRENT yaw (inverse of
-        // Entity.getInputVector),
-        // so looking around never bends the
-        // path.
+    /**
+     * World direction -> local impulses for the
+     * CURRENT yaw (inverse of
+     * Entity.getInputVector), so looking around
+     * never bends the path. Locks the movement
+     * keys.
+     */
+    private static void steer(Input in,
+                              float yaw,
+                              Vec3 to) {
         double len = to.horizontalDistance();
         double wx = to.x / len, wz = to.z / len;
-        float s = Mth.sin(p.getYRot() *
-                Mth.DEG_TO_RAD), c =
-                Mth.cos(p.getYRot() *
-                        Mth.DEG_TO_RAD);
-        Input in = event.getInput();
+        float s = Mth.sin(yaw * Mth.DEG_TO_RAD);
+        float c = Mth.cos(yaw * Mth.DEG_TO_RAD);
         in.forwardImpulse =
                 (float) (wz * c - wx * s);
         in.leftImpulse =

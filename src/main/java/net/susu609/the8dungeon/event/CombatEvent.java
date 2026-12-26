@@ -19,6 +19,7 @@ import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonView;
 import net.susu609.the8dungeon.effect.StackingMobEffect;
 import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
@@ -28,13 +29,15 @@ import net.susu609.the8dungeon.world.combat.CombatDamage;
 import net.susu609.the8dungeon.world.combat.MeleeCover;
 import net.susu609.the8dungeon.world.entity.GraveKnight;
 import net.susu609.the8dungeon.world.torch.TorchBurn;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-@Mod.EventBusSubscriber
+@Mod.EventBusSubscriber(
+        modid = Susu609Mod.MODID)
 public class CombatEvent {
     /**
      * Burn stacks a lit torch adds on a
@@ -71,19 +74,10 @@ public class CombatEvent {
         // dungeon.
         recordSwing(player, target);
 
-        if (DungeonView.isPlaying(player)) {
-            float cost =
-                    CombatDamage.attackStaminaCost(
-                            player,
-                            getAttackCost(
-                                    player.getMainHandItem()));
-
-            if (!EntityResources.consumeStamina(
-                    player, cost)) {
-                event.setCanceled(true);
-                SWINGS.remove(player);
-                return;   // no swing happened
-            }
+        if (!payStamina(player)) {
+            event.setCanceled(true);
+            SWINGS.remove(player);
+            return;   // no swing happened
         }
 
         // A real direct swing, even if it is
@@ -110,6 +104,23 @@ public class CombatEvent {
         if (!DungeonView.isPlaying(player)) return;
 
         event.setResult(Event.Result.DENY);
+    }
+
+    /**
+     * Takes the stamina cost of one swing.
+     * False: not enough. Free outside the
+     * dungeon.
+     */
+    private static boolean payStamina(
+            ServerPlayer player) {
+        if (!DungeonView.isPlaying(player))
+            return true;
+        float cost =
+                CombatDamage.attackStaminaCost(
+                        player, getAttackCost(
+                                player.getMainHandItem()));
+        return EntityResources.consumeStamina(
+                player, cost);
     }
 
     /**
@@ -151,49 +162,83 @@ public class CombatEvent {
         LivingEntity target = event.getEntity();
         if (target.level().isClientSide ||
                 event.getAmount() <= 0F) return;
-        DamageSource source = event.getSource();
-        if (!source.is(
-                DamageTypes.PLAYER_ATTACK)
-                ||
-                !(source.getDirectEntity() instanceof ServerPlayer player))
-            return;
-
-        Swing swing = SWINGS.get(player);
-        if (swing == null || swing.gameTime() !=
-                player.level().getGameTime())
-            return;
-
-        ItemStack weapon =
-                player.getMainHandItem();
+        ServerPlayer player = meleeAttacker(
+                event.getSource());
+        if (player == null) return;
+        Swing swing = currentSwing(player);
+        if (swing == null) return;
 
         // On-hit first, so the hit that
         // breaks the torch still burns.
-        // Full cooldown, once per target per
-        // swing (sweep targets count
-        // separately).
-        if (swing.charged() && swing.hitIds()
-                .add(target.getId())) {
+        ItemStack weapon =
+                player.getMainHandItem();
+        applyOnHitOnce(player, target, weapon,
+                swing);
+        wearTorch(player, target, weapon,
+                swing);
+    }
 
-            RuneEffects.onValidHit(player,
-                    target);
-
-            applyOnHit(player, target, weapon);
-        }
-
-        // Durability: one wear per landed
-        // swing on the main target, charged
-        // or not.
-        if (target == swing.mainTarget() &&
-                TorchBurn.isTorchItem(weapon)
+    /**
+     * The player whose direct melee hit this
+     * is, else null.
+     */
+    private static @Nullable ServerPlayer meleeAttacker(
+            DamageSource source) {
+        return source.is(
+                DamageTypes.PLAYER_ATTACK)
                 &&
-                !player.getAbilities().instabuild &&
-                TorchBurn.wearOnHit(player)) {
-            player.level().playSound(null,
-                    player.blockPosition(),
-                    SoundEvents.ITEM_BREAK,
-                    SoundSource.PLAYERS, 0.8F,
-                    1.0F);
-        }
+                source.getDirectEntity() instanceof ServerPlayer player ?
+                player : null;
+    }
+
+    /**
+     * The swing the player started in this
+     * tick, else null.
+     */
+    private static @Nullable Swing currentSwing(
+            ServerPlayer player) {
+        Swing swing = SWINGS.get(player);
+        return swing != null &&
+                swing.gameTime() ==
+                        player.level()
+                                .getGameTime() ?
+                swing : null;
+    }
+
+    /**
+     * Full cooldown, once per target per swing
+     * (sweep targets count separately).
+     */
+    private static void applyOnHitOnce(
+            ServerPlayer player,
+            LivingEntity target,
+            ItemStack weapon, Swing swing) {
+        if (!swing.charged() || !swing.hitIds()
+                .add(target.getId())) return;
+        RuneEffects.onValidHit(player, target);
+        applyOnHit(player, target, weapon);
+    }
+
+    /**
+     * Durability: one wear per landed swing on
+     * the main target, charged or not.
+     */
+    private static void wearTorch(
+            ServerPlayer player,
+            LivingEntity target,
+            ItemStack weapon, Swing swing) {
+        if (target != swing.mainTarget() ||
+                !TorchBurn.isTorchItem(weapon)
+                ||
+                player.getAbilities().instabuild)
+            return;
+        if (!TorchBurn.wearOnHit(player))
+            return;
+        player.level().playSound(null,
+                player.blockPosition(),
+                SoundEvents.ITEM_BREAK,
+                SoundSource.PLAYERS, 0.8F,
+                1.0F);
     }
 
     /**

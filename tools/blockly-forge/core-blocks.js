@@ -401,11 +401,14 @@
       return gen.field_(b, 'VAR', v.name) + (v.boxed ? '[0]' : '');
     };
     const START = { double: '0', boolean: 'false', String: '""', Entity: 'null', ItemStack: 'ItemStack.EMPTY' };
+    // The blocks inside owner, without the ones stacked below it.
+    java.inside_ = (owner) => owner.getChildren(false).filter((c) => c !== owner.getNextBlock())
+      .flatMap((c) => c.getDescendants(false));
     // Every variable below an event or function, declared at its top. One that
     // is used in delayed code goes in an array, since lambdas need that.
     java.collectVars_ = function (owner) {
       this.vars_ = new Map();
-      for (const b of owner.getDescendants(false)) {
+      for (const b of java.inside_(owner)) {
         if (!/^forge_var_/.test(b.type)) continue;
         const type = b.type === 'forge_var_change' ? 'double' : b.getFieldValue('TYPE');
         const name = b.getFieldValue('VAR');

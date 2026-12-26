@@ -10,6 +10,8 @@ import net.susu609.the8dungeon.init.ModAttributesRegistry;
 
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID)
 public final class BowHandler {
+    private static final double
+            FULL_DRAW_STRENGTH = 5.0D;
 
     @SubscribeEvent
     public static void onArrowLoose(ArrowLooseEvent event) {
@@ -23,20 +25,26 @@ public final class BowHandler {
 
         if (str == null) return;
 
-        double strength = str.getValue();
-        double requiredStrength = 5.0D;
-
-        double maxPower = Math.min(
-                1.0D,
-                strength / requiredStrength
-        );
-
-        int maxCharge = (int) Math.floor(
-                20.0D * (Math.sqrt(1.0D + 3.0D * maxPower) - 1.0D)
-        );
-
         event.setCharge(
-                Math.min(event.getCharge(), maxCharge)
-        );
+                Math.min(event.getCharge(),
+                        maxCharge(
+                                str.getValue())));
+    }
+
+    /**
+     * Charge ticks this strength can use: full
+     * draw (20) from FULL_DRAW_STRENGTH up.
+     * Solves
+     * vanilla BowItem.getPowerForTime for
+     * the ticks.
+     */
+    private static int maxCharge(
+            double strength) {
+        double maxPower = Math.min(1.0D,
+                strength / FULL_DRAW_STRENGTH);
+        return (int) Math.floor(20.0D *
+                (Math.sqrt(1.0D +
+                        3.0D * maxPower) -
+                        1.0D));
     }
 }

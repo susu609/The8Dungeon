@@ -1,11 +1,7 @@
 package net.susu609.the8dungeon.network;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.network.NetworkEvent;
-import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.character.*;
 
 import java.util.EnumSet;
@@ -13,10 +9,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-@Mod.EventBusSubscriber(
-        modid = Susu609Mod.MODID,
-        bus = Mod.EventBusSubscriber.Bus.MOD
-)
 public class ServerboundCharacterPacket {
 
     private final CharacterClass characterClass;
@@ -125,17 +117,5 @@ public class ServerboundCharacterPacket {
         });
 
         ctx.setPacketHandled(true);
-    }
-
-    @SubscribeEvent
-    public static void registerMessage(
-            FMLCommonSetupEvent event
-    ) {
-        Susu609Mod.addNetworkMessage(
-                ServerboundCharacterPacket.class,
-                ServerboundCharacterPacket::encode,
-                ServerboundCharacterPacket::new,
-                ServerboundCharacterPacket::handle
-        );
     }
 }

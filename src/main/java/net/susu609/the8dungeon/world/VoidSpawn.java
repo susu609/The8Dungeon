@@ -14,25 +14,39 @@ import net.susu609.the8dungeon.Susu609Mod;
 public final class VoidSpawn {
     @SubscribeEvent
     public static void onCreateSpawn(LevelEvent.CreateSpawnPosition event) {
-        // 1. chỉ xử lý nếu event.getLevel() là ServerLevel (dùng instanceof pattern)
-        // event.getLevel() có thể là phía client hoặc server; ta chỉ cần ServerLevel.
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        // Phải là world flat VÀ biome tại gốc tọa độ là the_void, nếu không thì bỏ qua.
-        boolean isFlat = level.getChunkSource().getGenerator() instanceof FlatLevelSource;
-        boolean isVoid = level.getBiome(BlockPos.ZERO).is(Biomes.THE_VOID);
-        if (!isFlat || !isVoid) return;
-        // 2. chỉ xử lý nếu bộ sinh là FlatLevelSource VÀ biome tại (0,64,0) là the_void
-        //    gợi ý: level.getBiome(pos).is(Biomes.THE_VOID)
-        //    (đừng cứ thấy flat là chặn, kẻo phá world flat bình thường)
-        // 3. đặt bệ đá 5x5 ở y = 63 quanh (0,63,0): BlockPos.betweenClosed + setBlockAndUpdate
+        if (!(event.getLevel() instanceof ServerLevel level) ||
+                !isVoidWorld(level)) return;
+        placePlatform(level);
+        // Stand on the platform: y 64 is the
+        // top of the block at y 63.
+        event.getSettings().setSpawn(
+                new BlockPos(0, 64, 0), 0f);
+        event.setCanceled(
+                true);   // vanilla must not
+        // search for a spawn itself
+    }
+
+    /**
+     * Flat world with the void biome; a normal
+     * flat world keeps its vanilla spawn.
+     */
+    private static boolean isVoidWorld(
+            ServerLevel level) {
+        return level.getChunkSource()
+                .getGenerator() instanceof FlatLevelSource
+                && level.getBiome(BlockPos.ZERO)
+                .is(Biomes.THE_VOID);
+    }
+
+    /**
+     * 5x5 stone at y 63 around the origin.
+     */
+    private static void placePlatform(
+            ServerLevel level) {
         BlockPos from = new BlockPos(-2, 63, -2);
         BlockPos to = new BlockPos(2, 63, 2);
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
             level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
         }
-        // 4. event.getSettings().setSpawn(new BlockPos(0, 64, 0), 0f);
-        // 5. event.setCanceled(true);  // báo vanilla "tôi đã đặt spawn rồi, đừng tìm nữa"
-        event.getSettings().setSpawn(new BlockPos(0, 64, 0), 0f);  // đứng trên bệ (y 64 là mặt trên của khối y 63)
-        event.setCanceled(true);                                    // "tôi đã xử lý, đừng tự tìm spawn nữa"
     }
 }

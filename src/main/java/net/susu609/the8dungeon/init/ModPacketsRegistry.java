@@ -1,0 +1,75 @@
+package net.susu609.the8dungeon.init;
+
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.network.*;
+
+/**
+ * Every packet of the mod. The order gives each
+ * packet its id, so changing it needs a new
+ * Susu609Mod.PROTOCOL_VERSION.
+ */
+@Mod.EventBusSubscriber(
+        modid = Susu609Mod.MODID,
+        bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ModPacketsRegistry {
+    private ModPacketsRegistry() {
+    }
+
+    @SubscribeEvent
+    public static void onCommonSetup(
+            FMLCommonSetupEvent event) {
+        Susu609Mod.addNetworkMessage(
+                ClientboundDungeonSeedPacket.class,
+                ClientboundDungeonSeedPacket::encode,
+                ClientboundDungeonSeedPacket::new,
+                ClientboundDungeonSeedPacket::handle);
+        Susu609Mod.addNetworkMessage(
+                ClientboundEffectStacksPacket.class,
+                ClientboundEffectStacksPacket::encode,
+                ClientboundEffectStacksPacket::new,
+                ClientboundEffectStacksPacket::handle);
+        Susu609Mod.addNetworkMessage(
+                ClientboundEventResultPacket.class,
+                ClientboundEventResultPacket::encode,
+                ClientboundEventResultPacket::new,
+                ClientboundEventResultPacket::handle);
+        Susu609Mod.addNetworkMessage(
+                ClientboundOpenEventPacket.class,
+                ClientboundOpenEventPacket::encode,
+                ClientboundOpenEventPacket::new,
+                ClientboundOpenEventPacket::handle);
+        Susu609Mod.addNetworkMessage(
+                ClientboundResourcesPacket.class,
+                ClientboundResourcesPacket::encode,
+                ClientboundResourcesPacket::new,
+                ClientboundResourcesPacket::handle);
+        Susu609Mod.addNetworkMessage(
+                ClientboundRunOverPacket.class,
+                ClientboundRunOverPacket::encode,
+                ClientboundRunOverPacket::new,
+                ClientboundRunOverPacket::handle);
+        Susu609Mod.addNetworkMessage(
+                ClientboundRuneListPacket.class,
+                ClientboundRuneListPacket::encode,
+                ClientboundRuneListPacket::new,
+                ClientboundRuneListPacket::handle);
+        Susu609Mod.addNetworkMessage(
+                ClientboundVisitedRoomsPacket.class,
+                ClientboundVisitedRoomsPacket::encode,
+                ClientboundVisitedRoomsPacket::new,
+                ClientboundVisitedRoomsPacket::handle);
+        Susu609Mod.addNetworkMessage(
+                ServerboundCharacterPacket.class,
+                ServerboundCharacterPacket::encode,
+                ServerboundCharacterPacket::new,
+                ServerboundCharacterPacket::handle);
+        Susu609Mod.addNetworkMessage(
+                ServerboundEventChoicePacket.class,
+                ServerboundEventChoicePacket::encode,
+                ServerboundEventChoicePacket::new,
+                ServerboundEventChoicePacket::handle);
+    }
+}

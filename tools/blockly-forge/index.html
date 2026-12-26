@@ -21,6 +21,10 @@
         #rsrc{margin:0 12px;font-size:13px;color:var(--muted)}
         details{margin:0 6px 10px;font-size:13px}
         summary{cursor:pointer;padding:6px}
+        #rfind{width:100%;margin:2px 0 6px;padding:5px 8px;background:var(--bg);color:var(--code-ink);border:1px solid var(--line);border-radius:3px;font:inherit}
+        #rhandlers .pkg{color:var(--muted);font-size:12px;padding:6px 6px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        #rhandlers .ev::after{content:"event";margin-inline-start:6px;font-size:11px;color:#6897bb}
+        #files .changed::after{content:" ●";color:#e8bf6a}
         #rhandlers a,#rhandlers button{display:block;font-size:13px;padding:3px 10px;color:var(--code-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:0;background:none;border:0;width:100%;text-align:start;text-decoration:none}
         #rhandlers a:hover,#rhandlers button:hover{background:#4b4d4f}
         #files button{min-height:30px;width:100%;text-align:start;background:none;border:0;color:var(--code-ink);border-radius:3px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -118,7 +122,7 @@
     <button class="ghost" data-tip="Undo (Ctrl+Z)" id="undo">Undo</button>
     <button class="ghost" data-tip="Redo (Ctrl+Y)" id="redo">Redo</button>
     <button class="ghost" data-tip="Whole workspace as JSON" id="export">Export</button>
-    <button class="ghost" data-tip="Add files from a JSON" id="import">Import</button>
+    <button class="ghost" data-tip="Add files from a JSON or a pasted Java class" id="import">Import</button>
 </header>
 <main>
     <nav>
@@ -139,6 +143,8 @@
         </div>
         <details hidden id="rlist">
             <summary id="rsum"></summary>
+            <input aria-label="Find a class or an event" autocomplete="off" id="rfind"
+                   placeholder="Find a class or an event" spellcheck="false" type="search">
             <ul id="rhandlers"></ul>
         </details>
     </nav>
@@ -177,8 +183,8 @@
     <textarea id="dtext" spellcheck="false"></textarea>
     <div class="tools">
         <span id="dmsg"></span>
-        <input accept=".json,application/json" hidden id="dfile" type="file">
-        <button class="ghost" id="dopen">Open .json file</button>
+        <input accept=".json,.java,application/json" hidden id="dfile" type="file">
+        <button class="ghost" id="dopen">Open .json or .java file</button>
         <button id="dok"></button>
         <button class="ghost" id="dclose">Close</button>
     </div>
@@ -212,6 +218,8 @@
 <script src="imports-data.js"></script>
 <script src="mc-blocks.js"></script>
 <script src="core-blocks.js"></script>
+<script src="java-parse.js"></script>
+<script src="java-blocks.js"></script>
 <script src="repo-index.js"></script>
 <script src="repo-link.js"></script>
 <script src="workspace.js"></script>

@@ -39,6 +39,16 @@ public class TorchPickupHandler {
         event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
         if (!(event.getLevel() instanceof ServerLevel level)) return;
 
+        takeTorch(level, pos, state, player);
+    }
+
+    /**
+     * Moves the torch block into the
+     * player's empty main hand.
+     */
+    private static void takeTorch(
+            ServerLevel level, BlockPos pos,
+            BlockState state, Player player) {
         ItemStack item = TorchBurn.toItem(level, pos, state);   // read the timer first
         TorchBurn.clearTimer(level, pos);
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);

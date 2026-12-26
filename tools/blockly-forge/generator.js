@@ -26,6 +26,7 @@
       this.loops_ = []; // loops and delayed tasks around the current block
       this.ended_ = new Set(); // blocks after which nothing runs
       this.vars_ = new Map();
+      this.inJava_ = false; // inside a method read from existing code
     };
 
     // Join a block with the blocks stacked below it.
@@ -69,35 +70,41 @@
       return out;
     };
 
-    java.forBlock['forge_class'] = function (block, gen) {
-      const f = (n) => gen.field_(block, n, block.getFieldValue(n));
-      const list = members(block);
+    // Names of the members of a class and what its functions take.
+    // taken: names of methods that are already there.
+    java.members_ = function (list, taken) {
       // Functions first, until nothing changes, so a function may call one
       // defined below it: a call needs to know which deps it takes.
-      gen.functions_ = {};
+      this.functions_ = {};
       // Two members with one name: the later one gets a number.
-      gen.names_ = new Map();
-      const used = new Set();
+      this.names_ = new Map();
+      const used = new Set(taken);
       const give = (m, base) => {
         let n = base;
         for (let i = 2; used.has(n); i++) n = base + i;
         used.add(n);
-        gen.names_.set(m.id, n);
+        this.names_.set(m.id, n);
       };
       const fns = list.filter((m) => m.type === 'forge_function');
       for (const m of fns) {
         const name = m.getFieldValue('NAME');
         give(m, name);
-        gen.functions_[name] ??= { id: m.id, deps: [], ret: m.getFieldValue('RET') };
+        this.functions_[name] ??= { id: m.id, deps: [], ret: m.getFieldValue('RET') };
       }
       for (const m of list) {
         if (m.type === 'forge_event_handler') give(m, EVENTS[m.getFieldValue('EVENT')].method);
       }
       for (let before = '', now = '-'; before !== now;) {
         before = now;
-        fns.forEach((m) => gen.blockToCode(m, true));
-        now = JSON.stringify(gen.functions_);
+        fns.forEach((m) => this.blockToCode(m, true));
+        now = JSON.stringify(this.functions_);
       }
+    };
+
+    java.forBlock['forge_class'] = function (block, gen) {
+      const f = (n) => gen.field_(block, n, block.getFieldValue(n));
+      const list = members(block);
+      gen.members_(list, []);
       gen.events_ = [];
       const code = list.map((m) => gen.blockToCode(m, true)).filter(Boolean);
 
@@ -180,6 +187,29 @@
       return [M.tagFor([kind]) + r.code, 0];
     };
 
+    // Where the event gives entity, world and a position. A block event is
+    // about its block, not about the player who caused it.
+    java.eventDeps_ = function (event, f) {
+      const api = API[event.id] || {};
+      const body3 = !event.player && (event.entity || api.e);
+      // Inside existing code there is no local "player".
+      const who = event.player ? (this.inJava_ ? event.player : 'player')
+        : this.inJava_ ? (event.entity || 'event.getEntity()') : 'entity';
+      const hasWho = !!(event.player || body3);
+      const at = api.p ? ['getX()', 'getY()', 'getZ()'].map((c) => api.p + '.' + c)
+        : hasWho ? ['getX()', 'getY()', 'getZ()'].map((c) => who + '.' + c)
+          : api.v ? ['x', 'y', 'z'].map((c) => api.v + '.' + c) : null;
+      const level = api.w || (hasWho ? who + '.level()' : null);
+      return {
+        entity: event.player ? 'Entity entity = ' + who + ';'
+          : body3 && 'Entity entity = ' + f('EVENT', event.entity || 'event.getEntity()') + ';',
+        world: level && 'LevelAccessor world = ' + level + ';',
+        x: at && 'double x = ' + at[0] + ';',
+        y: at && 'double y = ' + at[1] + ';',
+        z: at && 'double z = ' + at[2] + ';',
+      };
+    };
+
     java.forBlock['forge_event_handler'] = function (block, gen) {
       const event = EVENTS[block.getFieldValue('EVENT')];
       const f = (n, t) => gen.field_(block, n, t);
@@ -188,26 +218,14 @@
       gen.events_?.push(event);
       gen.event_ = event; // null inside functions, which get no event
 
-      // Where the event gives entity, world and a position. A block event is
-      // about its block, not about the player who caused it.
+      const DEP_LINES = gen.eventDeps_(event, f);
       const api = API[event.id] || {};
       const body3 = !event.player && (event.entity || api.e);
       const who = event.player ? 'player' : 'entity';
       const hasWho = !!(event.player || body3);
+      const level = api.w || (hasWho ? who + '.level()' : null);
       gen.hasPlayer_ = !!event.player;
       gen.ret_ = 'void';
-      const at = api.p ? ['getX()', 'getY()', 'getZ()'].map((c) => api.p + '.' + c)
-        : hasWho ? ['getX()', 'getY()', 'getZ()'].map((c) => who + '.' + c)
-          : api.v ? ['x', 'y', 'z'].map((c) => api.v + '.' + c) : null;
-      const level = api.w || (hasWho ? who + '.level()' : null);
-      const DEP_LINES = {
-        entity: event.player ? 'Entity entity = player;'
-          : body3 && 'Entity entity = ' + f('EVENT', event.entity || 'event.getEntity()') + ';',
-        world: level && 'LevelAccessor world = ' + level + ';',
-        x: at && 'double x = ' + at[0] + ';',
-        y: at && 'double y = ' + at[1] + ';',
-        z: at && 'double z = ' + at[2] + ';',
-      };
       gen.depsAvail_ = new Set(DEPS.filter((d) => DEP_LINES[d]));
       gen.depsUsed_ = new Set();
       gen.collectVars_(block);
@@ -277,7 +295,10 @@
       // The entity may be a mob: only players get messages.
       gen.depsUsed_.add('entity');
       gen.imports_.add('net.minecraft.world.entity.player.Player');
-      return 'if (entity instanceof Player player) {\n' + gen.INDENT + send + '}\n';
+      // Existing code may already have a "player".
+      const name = gen.inJava_ ? 'reader' : 'player';
+      return 'if (entity instanceof Player ' + name + ') {\n' + gen.INDENT +
+        send.replace('player', name) + '}\n';
     };
 
     java.javaString = javaString;
@@ -290,6 +311,18 @@
     const files = [];
     const loose = [];
     for (const top of workspace.getTopBlocks(true)) {
+      if (top.type === 'java_class') {
+        java.init(workspace);
+        const code = java.blockToCode(top);
+        java.finish('');
+        files.push({
+          path: (top.getFieldValue('PACKAGE') || '').replace(/\./g, '/') + '/' +
+            /\b(?:class|interface|enum|record)\s+([\w$]+)|$/.exec(top.getFieldValue('HEAD'))[1] + '.java',
+          code,
+          view: true,
+        });
+        continue;
+      }
       if (top.type !== 'forge_class') {
         loose.push(top.type);
         continue;

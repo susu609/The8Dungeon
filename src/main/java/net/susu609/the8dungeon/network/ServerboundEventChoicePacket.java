@@ -3,9 +3,6 @@ package net.susu609.the8dungeon.network;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.PacketDistributor;
@@ -15,10 +12,6 @@ import net.susu609.the8dungeon.world.level.block.entity.event.EventResolution;
 
 import java.util.function.Supplier;
 
-@Mod.EventBusSubscriber(
-        modid = Susu609Mod.MODID,
-        bus = Mod.EventBusSubscriber.Bus.MOD
-)
 public record ServerboundEventChoicePacket(
         int entityId,
         String choiceId
@@ -90,16 +83,5 @@ public record ServerboundEventChoicePacket(
         });
 
         ctx.setPacketHandled(true);
-    }
-    @SubscribeEvent
-    public static void registerMessage(
-            FMLCommonSetupEvent event) {
-
-        Susu609Mod.addNetworkMessage(
-                ServerboundEventChoicePacket.class,
-                ServerboundEventChoicePacket::encode,
-                ServerboundEventChoicePacket::new,
-                ServerboundEventChoicePacket::handle
-        );
     }
 }

@@ -29,7 +29,18 @@ public final class RoomEntry {
 
         DungeonLayout.Room room =
                 view.roomAtChunk(player.getBlockX() >> 4, player.getBlockZ() >> 4);
-        if (room == null) return;
+        if (room != null)
+            onInRoom(player, view, room);
+    }
+
+    /**
+     * Runs every tick for the room the
+     * player stands in.
+     */
+    private static void onInRoom(
+            ServerPlayer player,
+            DungeonView view,
+            DungeonLayout.Room room) {
         RoomState state =
                 view.data().state(room.id());
         if (state == RoomState.CLEARED &&
@@ -38,11 +49,19 @@ public final class RoomEntry {
             RoomRewards.retry(player, view,
                     room);   // spawn failed
             // earlier
-            return;
+        } else if (state == RoomState.HIDDEN &&
+                isDeepInside(player, view,
+                        room)) {
+            RoomCombat.enter(player, view,
+                    room);
         }
-        if (state != RoomState.HIDDEN) return;
+    }
 
+    private static boolean isDeepInside(
+            ServerPlayer player,
+            DungeonView view,
+            DungeonLayout.Room room) {
         AABB core = DungeonBuilder.roomBox(view.origin(), room).deflate(WALL, 0, WALL);
-        if (core.contains(player.position())) RoomCombat.enter(player, view, room);
+        return core.contains(player.position());
     }
 }
