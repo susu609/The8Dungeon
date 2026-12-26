@@ -1,0 +1,46 @@
+// Installs the Blockly plugin of this folder when IntelliJ IDEA loads the
+// project, for a PC that forgets what was installed. IDEA starts using it
+// after a restart. Applied by settings.gradle; other builds skip it.
+import java.nio.file.Files
+import java.util.zip.ZipFile
+
+if (Boolean.getBoolean('idea.sync.active') && System.getenv('APPDATA')) {
+    try {
+        installPlugin(new File(System.getenv('APPDATA'), 'JetBrains'))
+    } catch (IOException e) {
+        logger.warn("Blockly plugin was not installed: $e")
+    }
+}
+
+void installPlugin(File jetbrains) {
+    def version = { File f -> f.name.find(/\d+(\.\d+)+/).tokenize('.')*.toInteger() }
+    def zips = new File(buildscript.sourceFile.parentFile, '.').listFiles()
+            .findAll { it.name ==~ /the8dungeon-blockly-idea-[\d.]+\.zip/ }
+    if (!zips) return
+    def zip = zips.max { a, b ->
+        def (x, y) = [version(a), version(b)]
+        [x, y].transpose().findResult { p, q -> p <=> q ?: null } ?: x.size() <=> y.size()
+    }
+    // A folder for each version: Windows locks the one in use, and IDEA
+    // takes the newest.
+    def name = zip.name - '-idea' - '.zip'
+    def ideas = jetbrains.listFiles()?.findAll { it.directory && it.name ==~ /(IntelliJIdea|IdeaIC)\d.*/ }
+    ideas.each { idea ->
+        def target = new File(idea, "plugins/$name")
+        if (target.exists()) return
+        // Unpacked beside it first, so that IDEA never sees half a plugin.
+        def part = new File(idea, "$name-part")
+        part.deleteDir()
+        new ZipFile(zip).withCloseable { z ->
+            z.entries().findAll { !it.directory }.each { entry ->
+                def out = new File(part, entry.name.substring(entry.name.indexOf('/') + 1))
+                if (!out.canonicalPath.startsWith(part.canonicalPath + File.separator)) return
+                out.parentFile.mkdirs()
+                z.getInputStream(entry).withCloseable { Files.copy(it, out.toPath()) }
+            }
+        }
+        target.parentFile.mkdirs()
+        Files.move(part.toPath(), target.toPath())
+        logger.warn("Blockly plugin installed. Restart IntelliJ IDEA to use it: File > Invalidate Caches... > Just Restart")
+    }
+}

@@ -1,0 +1,32 @@
+<idea-plugin>
+    <id>net.susu609.the8dungeon.blockly</id>
+    <name>The8Dungeon Blockly</name>
+    <version>@VERSION@</version>
+    <vendor>SuSu609</vendor>
+    <description><![CDATA[
+        Shows the classes of The8Dungeon as blocks above their code, and writes the blocks back into it.
+    ]]></description>
+    <idea-version since-build="233"/>
+    <depends>com.intellij.modules.platform</depends>
+    <!-- The built-in browser: part of the platform once, a plugin of its own in newer versions. -->
+    <depends optional="true" config-file="with-jcef.xml">com.intellij.modules.jcef</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="net.susu609.blockly.StartMcp"/>
+    </extensions>
+
+    <projectListeners>
+        <listener class="net.susu609.blockly.FollowEditor"
+                  topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    </projectListeners>
+
+    <actions>
+        <action id="The8Dungeon.OpenInBlockly" class="net.susu609.blockly.OpenInBlocklyAction"
+                text="Show Blocks" description="Show or hide the blocks above the code of this class"
+                icon="/icons/blockly.svg">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift Y"/>
+        </action>
+    </actions>
+</idea-plugin>

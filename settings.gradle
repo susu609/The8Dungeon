@@ -11,3 +11,6 @@ pluginManagement {
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
+
+// Puts the Blockly plugin into IntelliJ IDEA when IDEA loads the project.
+apply from: 'tools/blockly-idea/install.gradle'
