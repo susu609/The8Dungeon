@@ -15,9 +15,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.susu609.the8dungeon.dungeon.*;
-import net.susu609.the8dungeon.dungeon.DungeonShop.BuyResult;
-import net.susu609.the8dungeon.dungeon.DungeonShop.Kind;
-import net.susu609.the8dungeon.dungeon.DungeonShop.Offer;
+import net.susu609.the8dungeon.dungeon.ShopOffers.Kind;
+import net.susu609.the8dungeon.dungeon.ShopOffers.Offer;
+import net.susu609.the8dungeon.dungeon.ShopPurchase.BuyResult;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.susu609.the8dungeon.rune.PlayerRunes;
@@ -72,7 +72,7 @@ public class ShopGameTests {
         DungeonShop.spawnVisuals(h.getLevel(),
                 h.absolutePos(new BlockPos(1, 0, 1)),
                 key, o);
-        DungeonShop.Data.get(h.getLevel())
+        ShopOffers.Data.get(h.getLevel())
                 .put(key, List.of(o));
         return key;
     }
@@ -92,7 +92,7 @@ public class ShopGameTests {
     public static void twelveOffers(
             GameTestHelper h) {
         for (int seed = 0; seed < 20; seed++) {
-            List<Offer> l = DungeonShop.generate(
+            List<Offer> l = ShopOffers.generate(
                     new WorldRandom(seed), room(3, 4));
             int[] n = new int[3];
             for (Offer o : l) n[o.kind.ordinal()]++;
@@ -102,7 +102,8 @@ public class ShopGameTests {
             check(h, !l.get(0).runeId.equals(
                     l.get(1).runeId), "dup rune");
             // Deterministic: same seed, same offers.
-            List<Offer> again = DungeonShop.generate(
+            List<Offer> again =
+                    ShopOffers.generate(
                     new WorldRandom(seed), room(3, 4));
             for (int i = 0; i < 12; i++)
                 check(h, again.get(i).price ==
@@ -185,11 +186,13 @@ public class ShopGameTests {
         Offer o = bread(3);
         String key = stock(h, o);
         Entity hit = hitbox(h, o);
-        check(h, DungeonShop.buy(p, hit, key, 6) ==
+        check(h, ShopPurchase.buy(p, hit, key,
+                6) ==
                 BuyResult.BOUGHT, "not bought");
         Inventory inv = p.getInventory();
-        check(h, DungeonShop.gold(inv) == 2,
-                "wrong gold " + DungeonShop.gold(inv));
+        check(h, ShopPurchase.gold(inv) == 2,
+                "wrong gold " +
+                        ShopPurchase.gold(inv));
         check(h, inv.countItem(Items.BREAD) == 3,
                 "no bread");
         check(h, o.sold && hit.isRemoved(),
@@ -206,10 +209,12 @@ public class ShopGameTests {
                 Items.GOLD_NUGGET, 2));
         Offer o = bread(3);
         String key = stock(h, o);
-        check(h, DungeonShop.buy(p, hitbox(h, o),
+        check(h, ShopPurchase.buy(p,
+                        hitbox(h, o),
                         key, 6) == BuyResult.NO_GOLD,
                 "bought without gold");
-        check(h, DungeonShop.gold(p.getInventory())
+        check(h, ShopPurchase.gold(
+                        p.getInventory())
                         == 2 && !o.sold,
                 "gold or offer changed");
         p.discard();
@@ -229,16 +234,19 @@ public class ShopGameTests {
                                 .RUNE.get(), "might"),
                 "might", 8);
         String key = stock(h, o);
-        check(h, DungeonShop.buy(p, hitbox(h, o),
+        check(h, ShopPurchase.buy(p,
+                        hitbox(h, o),
                         key, 0) == BuyResult.OWNED,
                 "duplicate rune sold");
-        check(h, DungeonShop.gold(p.getInventory())
+        check(h, ShopPurchase.gold(
+                p.getInventory())
                 == 20, "charged for owned rune");
         // A new rune goes through PlayerRunes.
         Offer o2 = new Offer(0, Kind.RUNE,
                 ItemStack.EMPTY, "harvest", 8);
         String k2 = stock(h, o2);
-        check(h, DungeonShop.buy(p, hitbox(h, o2),
+        check(h, ShopPurchase.buy(p,
+                        hitbox(h, o2),
                         k2, 0) == BuyResult.BOUGHT &&
                         PlayerRunes.get(p)
                                 .contains("harvest"),
@@ -259,10 +267,11 @@ public class ShopGameTests {
                     Items.COBBLESTONE, 64));
         Offer o = bread(3);
         String key = stock(h, o);
-        check(h, DungeonShop.buy(p, hitbox(h, o),
+        check(h, ShopPurchase.buy(p,
+                        hitbox(h, o),
                         key, 6) == BuyResult.FULL,
                 "bought into full inventory");
-        check(h, DungeonShop.gold(inv) == 64 &&
+        check(h, ShopPurchase.gold(inv) == 64 &&
                 !o.sold, "lost gold");
         p.discard();
         h.succeed();
@@ -279,14 +288,18 @@ public class ShopGameTests {
         Offer o = bread(3);
         String key = stock(h, o);
         Entity hit = hitbox(h, o);
-        check(h, DungeonShop.buy(a, hit, key, 6)
+        check(h,
+                ShopPurchase.buy(a, hit, key, 6)
                 == BuyResult.BOUGHT, "first failed");
-        check(h, DungeonShop.buy(a, hit, key, 6)
+        check(h,
+                ShopPurchase.buy(a, hit, key, 6)
                 == BuyResult.NO_OFFER, "double click");
-        check(h, DungeonShop.buy(b, hit, key, 6)
+        check(h,
+                ShopPurchase.buy(b, hit, key, 6)
                 == BuyResult.NO_OFFER, "second player");
-        check(h, DungeonShop.gold(a.getInventory())
-                        == 7 && DungeonShop.gold(
+        check(h, ShopPurchase.gold(
+                        a.getInventory())
+                        == 7 && ShopPurchase.gold(
                         b.getInventory()) == 10,
                 "charged twice");
         a.discard();
@@ -335,8 +348,9 @@ public class ShopGameTests {
         int want = menu.total();
         check(h, want == 7, "total " + want);
         menu.clickMenuButton(p, ShopSellMenu.SELL);
-        check(h, DungeonShop.gold(inv) == want,
-                "gold " + DungeonShop.gold(inv));
+        check(h, ShopPurchase.gold(inv) == want,
+                "gold " +
+                        ShopPurchase.gold(inv));
         // Remainders stay in the box.
         int flesh = 0, bone = 0;
         for (int i = 0; i < ShopSellMenu.SIZE; i++) {
@@ -349,7 +363,7 @@ public class ShopGameTests {
                 "left " + flesh + "/" + bone);
         // Selling again cannot pay twice.
         menu.clickMenuButton(p, ShopSellMenu.SELL);
-        check(h, DungeonShop.gold(inv) == want,
+        check(h, ShopPurchase.gold(inv) == want,
                 "sold twice");
         // Closing gives the rest back.
         menu.removed(p);
@@ -418,7 +432,7 @@ public class ShopGameTests {
     public static void noBuyResellProfit(
             GameTestHelper h) {
         for (int seed = 0; seed < 200; seed++)
-            for (Offer o : DungeonShop.generate(
+            for (Offer o : ShopOffers.generate(
                     new WorldRandom(seed),
                     room(seed % 7, 2))) {
                 int back = ShopPrices.quote(
@@ -433,13 +447,13 @@ public class ShopGameTests {
     @GameTest(template = "empty")
     public static void offersSurviveReload(
             GameTestHelper h) {
-        DungeonShop.Data d =
-                new DungeonShop.Data();
-        List<Offer> l = DungeonShop.generate(
+        ShopOffers.Data d =
+                new ShopOffers.Data();
+        List<Offer> l = ShopOffers.generate(
                 new WorldRandom(42), room(1, 1));
         l.get(3).sold = true;
         d.put("k", l);
-        DungeonShop.Data back = DungeonShop.Data
+        ShopOffers.Data back = ShopOffers.Data
                 .load(d.save(new CompoundTag()));
         List<Offer> r = back.offers("k");
         check(h, r != null && r.size() == 12,
@@ -472,7 +486,8 @@ public class ShopGameTests {
         DungeonShop.clear(h.getLevel(), area);
         check(h, m.isRemoved() &&
                 hitbox(h, o) == null, "entities left");
-        check(h, DungeonShop.Data.get(h.getLevel())
+        check(h, ShopOffers.Data.get(
+                        h.getLevel())
                 .offer(key, 6) == null, "offers left");
         h.succeed();
     }
