@@ -338,6 +338,7 @@
       gen.ended_.add(b.id);
       const later = gen.loops_.some((l) => l.kind === 'wait');
       if (!gen.ret_ || gen.ret_ === 'void' || later) return 'return;\n';
+      if (gen.ret_ === 'int') return 'return 1;\n'; // a command worked
       return 'return ' + M.typedInput(b, gen, 'VALUE', gen.ret_) + ';\n';
     };
 
@@ -493,10 +494,12 @@
     G['java_code'] = (b, gen) => {
       const c = b.getFieldValue('CODE').trim();
       if (!c) return '';
+      gen.ownImports_?.(b);
       return M.use(gen, c) || (/[;}]$/.test(c) ? c : c + ';') + '\n';
     };
     G['java_code_get'] = (b, gen) => {
       const c = b.getFieldValue('CODE').trim();
+      gen.ownImports_?.(b);
       const err = c ? M.use(gen, c) : 'empty';
       return [err ? M.missing(b, gen, 'Java value ' + err.replace(/^\/\/ |\n$/g, '')) : '(' + c + ')', ORDER];
     };

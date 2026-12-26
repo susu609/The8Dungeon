@@ -26,6 +26,7 @@
       this.loops_ = []; // loops and delayed tasks around the current block
       this.ended_ = new Set(); // blocks after which nothing runs
       this.vars_ = new Map();
+      this.command_ = null; // the "run" of a command being printed
       this.inJava_ = false; // inside a method read from existing code
     };
 
@@ -92,6 +93,7 @@
         this.functions_[name] ??= { id: m.id, deps: [], ret: m.getFieldValue('RET') };
       }
       for (const m of list) {
+        if (m.type === 'forge_command') this.commandNames_(m, give);
         if (m.type === 'forge_event_handler') give(m, EVENTS[m.getFieldValue('EVENT')].method);
       }
       for (let before = '', now = '-'; before !== now;) {
@@ -106,7 +108,16 @@
       const list = members(block);
       gen.members_(list, []);
       gen.events_ = [];
-      const code = list.map((m) => gen.blockToCode(m, true)).filter(Boolean);
+      const code = [];
+      let noted = false; // annotation or comment: the next member follows directly
+      for (const m of list) {
+        let part = gen.blockToCode(m, true);
+        if (!part) continue;
+        if (m.type.startsWith('java_')) part = gen.prefixLines(part, gen.INDENT);
+        if (noted) code[code.length - 1] += part;
+        else code.push(part);
+        noted = m.type === 'java_ann' || m.src_?.k === 'comment';
+      }
 
       const ev = gen.events_;
       const modBus = ev.some((e) => e.modBus);

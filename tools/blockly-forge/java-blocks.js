@@ -12,12 +12,22 @@
     class: 30, event: 230, function: 290, field: 150, values: 150, comment: '#5b6a5b',
     if: 210, loop: 120, switch: 210, case: 200, try: 20, block: 120,
     var: 150, exit: 0, own: 290, call: 175, code: 250,
+    ann: '#8a8420', expr: '#5d6468',
   };
   const TIPS = {
     event: 'Forge calls this method when the event in its parameter happens.',
     own: 'Calls a method of this class. Right-click: Go to definition.',
     function: 'A method of this class.',
     comment: 'A comment. It does nothing when the mod runs.',
+    expr: 'Custom code: any Java value. A block of the toolbox can take its place.',
+    ann: 'An annotation. Drop it above a function or field, or into the empty slot above a class name.',
+  };
+  // Imports the annotations of the toolbox need.
+  const ANN_IMPORTS = {
+    SubscribeEvent: ['net.minecraftforge.eventbus.api.SubscribeEvent'],
+    Mod: ['net.minecraftforge.fml.common.Mod'],
+    OnlyIn: ['net.minecraftforge.api.distmarker.OnlyIn', 'net.minecraftforge.api.distmarker.Dist'],
+    NotNull: ['org.jetbrains.annotations.NotNull'],
   };
   const MARKS = '(?:\\u0001[^\\u0002]*\\u0002|\\u0004[^\\u0005]*\\u0005|[\\u0003\\u0006])*';
   const LINE = new RegExp('^(?=' + MARKS + '[^\\n\\u0001-\\u0006])', 'gm');
@@ -34,17 +44,46 @@
   const WORLD = /^(final )?((Server|Client)?Level|(Server)?LevelAccessor)$/;
 
   function installBlocks(Blockly) {
+    // Annotations and comments leave alone; Ctrl takes what is below too.
+    const Base = Blockly.dragging?.BlockDragStrategy;
+    const Strategy = Base && class extends Base {
+      shouldHealStack(e) { return !(e && (e.ctrlKey || e.metaKey)); }
+    };
     const shape = {
       // Shown when the block is folded.
       toString(max) {
         const { k, t } = this.src_;
         const get = (n) => this.getFieldValue(n) || '';
         if (get('NAME')) return k + ' ' + get('NAME') + ' (' + get('PARAMS') + ')';
-        const text = k + ' ' + t.filter((x) => x.f && !x.c).map((x) => get(x.f)).join(' ');
+        if (k === 'expr') return get('CODE');
+        const text = k + ' ' + t.filter((x) => (x.f || x.v) && !x.c)
+          .map((x) => (x.f ? get(x.f) : this.getInputTargetBlock(x.v)?.toString() || '')).join(' ');
         return max && text.length > max ? text.slice(0, max) + '…' : text;
       },
       saveExtraState() { return this.src_; },
-      loadExtraState(state) { this.src_ = state; this.build_(); },
+      // Also runs on a block in use (undo, a new slot): keeps what it holds.
+      loadExtraState(state) {
+        this.src_ = state;
+        if (!this.inputList.length) return this.build_();
+        const values = {};
+        const held = {};
+        for (const input of this.inputList) {
+          for (const f of input.fieldRow) if (f.name) values[f.name] = f.getValue();
+          const kid = input.connection?.targetBlock();
+          if (kid) held[input.name] = kid;
+        }
+        Blockly.Events.disable();
+        try {
+          for (const kid of Object.values(held)) kid.unplug(false);
+          for (const input of [...this.inputList]) this.removeInput(input.name || '', true);
+          while (this.inputList.length) this.inputList.pop().dispose();
+          this.build_();
+          for (const [f, value] of Object.entries(values)) if (this.getField(f)) this.setFieldValue(value, f);
+          for (const [d, kid] of Object.entries(held)) {
+            this.getInput(d)?.connection.connect(kid.previousConnection || kid.outputConnection);
+          }
+        } finally { Blockly.Events.enable(); }
+      },
       build_() {
         const { k, t } = this.src_;
         this.setColour(COLOURS[k] ?? 250);
@@ -60,15 +99,27 @@
             const field = new Blockly.FieldTextInput('');
             field.maxDisplayLength = item.f === 'IMPORTS' ? 24 : 72;
             field.setSpellcheck(false);
+            if (k === 'ann') field.setValidator((v) => v.replace(/^[\s@]+/, ''));
             row.appendField(field, item.f);
             if (item.e) row.appendField(item.e);
             if (item.n) row = null;
+          } else if (item.v) {
+            // On the line of the fields before it.
+            this.setInputsInline(true);
+            this.appendValueInput(item.v).setCheck(/^(if|else if|while)$/.test(item.l) ? 'Boolean' : null)
+              .appendField(item.l);
+            row = null;
           } else if (item.d) {
             const input = this.appendStatementInput(item.d)
-              .setCheck(item.m ? 'member' : null);
+              .setCheck(item.ann ? 'annotation' : item.m ? 'member' : null);
             if (item.l) input.appendField(item.l);
             row = null;
           }
+        }
+        if (Strategy && (k === 'ann' || k === 'comment')) this.setDragStrategy?.(new Strategy(this));
+        if (k === 'comment' && this.type === 'java_member') { // also fits in a slot
+          this.previousConnection.setCheck(['annotation', 'member']);
+          this.nextConnection.setCheck(['annotation', 'member']);
         }
         const links = this.customContextMenu;
         this.customContextMenu = function (options) {
@@ -86,6 +137,12 @@
       this.setPreviousStatement(true, 'member');
       this.setNextStatement(true, 'member');
     });
+    define('java_expr', function () { this.setOutput(true); });
+    define('java_ann', function () {
+      // 'member': can be dropped between members, see watch().
+      this.setPreviousStatement(true, ['annotation', 'member']);
+      this.setNextStatement(true, ['annotation', 'member']);
+    });
     define('java_stmt', function () {
       this.setPreviousStatement(true);
       this.setNextStatement(true);
@@ -97,6 +154,189 @@
       },
     });
   }
+
+  // ---- annotations ----
+
+  const slotOf = (block) => block.getInput('ANN')?.connection;
+  function* chain(block) { for (; block; block = block.getNextBlock()) yield block; }
+  const inSlot = (block) => {
+    const holder = block.getSurroundParent();
+    return !!holder && [...chain(slotOf(holder)?.targetBlock())].includes(block);
+  };
+
+  const isNote = (b) => b.type === 'java_ann' || (b.type === 'java_member' && b.src_.k === 'comment');
+
+  // Only annotations and comments may be dropped into a slot.
+  function checker(Blockly) {
+    return class extends Blockly.ConnectionChecker {
+      doDragChecks(a, b, distance) {
+        const [x, y] = [a.getSourceBlock(), b.getSourceBlock()];
+        // Parts of a command and ordinary blocks do not mix.
+        const [p, q] = [a, b].map((c) => !!c.getCheck()?.includes('cmd'));
+        if (p !== q) return false;
+        if ((!isNote(y) && isNote(x) && inSlot(x)) || (!isNote(x) && isNote(y) && inSlot(y))) return false;
+        return super.doDragChecks(a, b, distance);
+      }
+    };
+  }
+
+  function reshape(Blockly, block, state) {
+    const before = JSON.stringify(block.src_);
+    block.loadExtraState(state);
+    Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE))(
+      block, 'mutation', null, before, JSON.stringify(state)));
+  }
+
+  // An annotation dropped above a member moves into it, so both travel
+  // together. A function with @SubscribeEvent is an event, and back.
+  function watch(Blockly, ws) {
+    const settleIn = (top) => {
+      const list = [...chain(top)];
+      const at = list.findIndex((b) => b.type !== 'java_ann');
+      const below = list[at]; // a comment may stand between
+      const member = list.find((b) => !isNote(b));
+      if (member?.type !== 'java_member' || /^(values|code)$/.test(member.src_.k)) return;
+      if (!slotOf(member)) {
+        const state = structuredClone(member.src_);
+        state.t.unshift({ d: 'ANN', ann: 1 });
+        reshape(Blockly, member, state);
+      }
+      const above = top.previousConnection.targetConnection;
+      below.previousConnection.disconnect();
+      if (above) {
+        top.previousConnection.disconnect();
+        above.connect(below.previousConnection);
+      }
+      const old = slotOf(member).targetBlock();
+      if (old) old.previousConnection.disconnect();
+      slotOf(member).connect(top.previousConnection);
+      if (old) list[at - 1].nextConnection.connect(old.previousConnection);
+    };
+    // The blank lines above a member stay in place when a comment above it
+    // comes or goes.
+    const setGap = (b, g) => {
+      if ((b.src_.g || 0) === (g || 0)) return;
+      const state = structuredClone(b.src_);
+      if (g) state.g = g; else delete state.g;
+      reshape(Blockly, b, state);
+    };
+    const moves = []; // seen while a drag was going on
+    const keepGaps = (e) => {
+      const b = ws.getBlockById(e.blockId);
+      if (b?.type !== 'java_member') return;
+      const isComment = (x) => x?.type === 'java_member' && x.src_.k === 'comment';
+      const from = e.oldParentId && ws.getBlockById(e.oldParentId);
+      if (isComment(from) && !isComment(b.getPreviousBlock()) && !b.src_.g) setGap(b, from.src_.g);
+      if (!isComment(b) || e.oldParentId === e.newParentId) return;
+      const below = b.getNextBlock();
+      if (inSlot(b) || !b.getPreviousBlock() || below?.type !== 'java_member') return;
+      setGap(b, below.src_.g || b.src_.g);
+      setGap(below, 0);
+    };
+    ws.addChangeListener((e) => {
+      // Undo and loading replay what was settled before.
+      if (e.isUiEvent || !e.recordUndo) return;
+      if (e.type === Blockly.Events.BLOCK_MOVE) moves.push(e);
+      if (ws.isDragging()) return;
+      const group = Blockly.Events.getGroup();
+      Blockly.Events.setGroup(e.group);
+      try {
+        moves.splice(0).forEach(keepGaps);
+        for (const b of ws.getBlocksByType('java_ann')) {
+          if (b.getPreviousBlock()?.type !== 'java_ann' && !inSlot(b)) settleIn(b);
+        }
+        for (const b of ws.getBlocksByType('java_member')) {
+          if (!slotOf(b) || !/^(event|function)$/.test(b.src_.k)) continue;
+          const mods = b.src_.t.find((x) => x.f === 'MODS');
+          if (!mods || mods.l === 'constructor') continue;
+          const k = [...chain(slotOf(b).targetBlock())]
+            .some((x) => /^SubscribeEvent\b/.test(x.getFieldValue('ANN'))) ? 'event' : 'function';
+          if (k === b.src_.k) continue;
+          const state = structuredClone(b.src_);
+          state.k = state.t.find((x) => x.f === 'MODS').l = k;
+          reshape(Blockly, b, state);
+        }
+      } finally { Blockly.Events.setGroup(group); }
+    });
+  }
+
+  // An expression that was a field of its statement: into a block.
+  function plugIn(b, t) {
+    t.forEach((x, i) => {
+      if (!x.f || x.f === 'LEFT' || x.c || !(b.fields?.[x.f]) ||
+        !/^(if|else if|while|switch|synchronized|return|throw|yield|->|[-+*/%&|^]?=)$/.test(x.l || '')) return;
+      const after = t.slice(i + 1).find((y) => typeof y !== 'string');
+      if (after && (after.lam || (after.l === '' && b.extraState.k !== 'switch'))) return; // split by a body
+      const { f, l, r } = x;
+      const code = { f: 'CODE', l: 'code', ...(r !== undefined ? { r } : {}) };
+      b.inputs = { ...b.inputs, [f]: { block: { type: 'java_expr',
+        extraState: { k: 'expr', t: [code] }, fields: { CODE: b.fields[f] } } } };
+      t[i] = { v: f, l };
+      const { [f]: gone, ...fields } = b.fields;
+      b.fields = fields;
+    });
+  }
+
+  // Saves from when annotations and comments were text fields of the block.
+  function migrate(state) {
+    const walk = (b) => {
+      const t = b.extraState?.t || [];
+      if (/^java_(stmt|member)$/.test(b.type)) plugIn(b, t);
+      const at = b.type === 'java_ann' ? -1 : t.findIndex((x) => x.f === 'ANN');
+      if (at >= 0) {
+        const { ANN: now, ...fields } = b.fields;
+        const code = t[at].r !== undefined && Parse.show(t[at]) === now ? t[at].r : now;
+        try {
+          const glue = typeof t[at + 1] === 'string' ? t[at + 1] : '';
+          const kids = code.trim() ? Parse.annotations(code + glue) : [];
+          t.splice(at, glue ? 2 : 1, { d: 'ANN', ann: 1 });
+          b.fields = fields;
+          const first = kids.reduceRight((below, kid) => (
+            below ? { ...kid, next: { block: below } } : kid), null);
+          if (first) b.inputs = { ...b.inputs, ANN: { block: first } };
+        } catch (e) {} // broken text stays a field
+      }
+      const doc = b.extraState?.k === 'comment' ? -1 : t.findIndex((x) => x.f === 'DOC');
+      let last = b;
+      if (doc > 0) {
+        const { DOC, ...fields } = b.fields;
+        const [open, field, close] = t.splice(doc - 1, 3);
+        delete field.n;
+        const w = /\s*$/.exec(close)[0];
+        const end = close.slice(0, close.length - w.length);
+        const note = { type: 'java_member', fields: { DOC },
+          extraState: { k: 'comment', t: [open, field, ...(end ? [end] : [])] } };
+        b.fields = fields;
+        if (b.type === 'java_class') {
+          note.extraState.w = w;
+          if (!t.some((x) => x.ann)) t.splice(doc - 1, 0, { d: 'ANN', ann: 1 });
+          const first = b.inputs?.ANN?.block;
+          if (first) note.next = { block: first };
+          b.inputs = { ...b.inputs, ANN: { block: note } };
+        } else { // the comment takes this place, the member goes below it
+          const { x, y, next, ...rest } = b;
+          const { g, x: by } = rest.extraState;
+          if (g) note.extraState.g = g;
+          if (by) note.extraState.x = by;
+          delete rest.extraState.g;
+          last = next ? { ...rest, next } : rest;
+          for (const k of Object.keys(b)) if (k !== 'x' && k !== 'y') delete b[k];
+          Object.assign(b, note, { next: { block: last } });
+        }
+      }
+      for (const i of Object.values(last.inputs || {})) if (i.block) walk(i.block);
+      if (last.next?.block) walk(last.next.block);
+    };
+    for (const b of state?.blocks?.blocks || []) walk(b);
+    return state;
+  }
+
+  const ownImports = (block) => {
+    try { return JSON.parse(block.data || '{}').imports || []; } catch (e) { return []; }
+  };
+  const addImport = (block, name) => {
+    block.data = JSON.stringify({ imports: [...new Set([...ownImports(block), name])] });
+  };
 
   function addElse(Blockly, block) {
     const t = structuredClone(block.src_.t);
@@ -111,11 +351,7 @@
       t.splice(at + 1, 0, '\n}');
     }
     t.push(' else {', { d, l: 'else', s: 'e' }, '}');
-    const before = JSON.stringify(block.src_);
-    block.src_ = { ...block.src_, t };
-    block.appendStatementInput(d).appendField('else');
-    Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE))(
-      block, 'mutation', null, before, JSON.stringify(block.src_)));
+    reshape(Blockly, block, { ...block.src_, t });
   }
 
   function installGenerator(java) {
@@ -131,15 +367,18 @@
     function join(gen, list, sameLine) {
       let out = '';
       let tool = false; // the member above came from the toolbox
+      let noted = false; // the block above, an annotation or comment
       for (const b of list) {
         let g = b.src_?.g || 0;
         if (g < 0 && !sameLine && !out) g = 0;
         let code = gen.blockToCode(b, true).replace(new RegExp('\\n(' + MARKS + ')$'), '$1');
         if (!plain(code)) continue;
-        const isTool = /^forge_(event_handler|function)$/.test(b.type);
+        const isTool = /^forge_(event_handler|function|command)$/.test(b.type);
         // These come with the indent of a class body, and a line between.
         if (isTool) code = code.replace(new RegExp('^(' + MARKS + ') {4}', 'gm'), '$1');
         if (out && (tool || isTool)) g = Math.max(g, 1);
+        if (noted && (isTool || noted.type === 'java_ann')) g = 0;
+        noted = isNote(b) && b;
         tool = isTool;
         if (out) out += g < 0 && !/\/\/[^\n]*$/.test(plain(out)) ? ' ' : '\n';
         out += '\n'.repeat(Math.max(0, g)) + (g < 0 ? hang(code, b.src_?.x) : indent(code, b.src_?.x));
@@ -177,17 +416,42 @@
       return out.trimEnd() + '\n' + indent(code, by) + (item.many ? '' : '\n');
     }
 
+    // What is plugged in, without the brackets a tool block has around it.
+    function value(block, item, gen) {
+      const code = gen.valueToCode(block, item.v, 99);
+      if (code && block.getInputTargetBlock(item.v).src_) return code;
+      if (code) {
+        const inner = gen.mc_.unparen(code.replace(/\/\*@\w+\*\//g, ''));
+        return gen.mc_.unparen(inner);
+      }
+      return /^(if|else if|while)$/.test(item.l) ? 'false' : /^(return|throw|yield)$/.test(item.l) ? '' : 'null';
+    }
+
+    // Imports of the classes chosen from the suggestions, kept in block.data
+    // and used while the block still names them.
+    java.ownImports_ = function (block) {
+      const all = ownImports(block);
+      if (!all.length) return;
+      const now = [...block.getFields()].map((f) => f.getValue()).join(' ');
+      for (const i of all) {
+        if (new RegExp('(?<![\\w.$])' + i.split('.').pop() + '(?![\\w$])').test(now)) this.imports_.add(i);
+      }
+    };
     function print(block, gen, pre) {
+      gen.ownImports_(block);
       const t = itemsOf(block);
       let out = '';
       t.forEach((item, i) => {
         if (typeof item === 'string') {
           // An else on the line under a body that just got braces.
           out += item;
-        } else if (item.imp) out += '\u0007';
+        } else if (item.v) out += value(block, item, gen);
+        else if (item.imp) out += '\u0007';
+        else if (item.ann) for (const b of kids(block, item.d)) out += gen.blockToCode(b, true);
         else if (item.f) {
           const now = text(block, item.f);
-          const code = item.r !== undefined && Parse.show(item) === now ? item.r : now;
+          const code = item.r !== undefined && Parse.show(item) === now ? item.r
+            : item.f === 'IMPORTS' ? now.replace(/;\s+(?=import\b)/g, ';\n') : now;
           out += code ? gen.field_(block, item.f, code) : '';
         } else {
           const after = t[i + 1];
@@ -268,9 +532,28 @@
       return out;
     }
 
+    java.forBlock['java_ann'] = (block, gen) => {
+      const now = text(block, 'ANN');
+      if (!now.trim()) return '';
+      if (!inSlot(block) && ![...chain(block)].some((b) => b.type !== 'java_ann')) {
+        return '// @' + now + ' has nothing below it\n';
+      }
+      const name = /^\w+/.exec(now)?.[0];
+      for (const i of ANN_IMPORTS[name] || []) gen.imports_.add(i);
+      if (/\bSusu609Mod\./.test(now)) gen.imports_.add('net.susu609.the8dungeon.Susu609Mod');
+      return print(block, gen) + (block.src_.w ?? '\n');
+    };
+    java.forBlock['java_expr'] = (block, gen) => {
+      const code = print(block, gen);
+      if (!plain(code).trim()) return ['', 0];
+      // Inside the tools' blocks more code may stand around it.
+      const own = block.getParent()?.src_ || /^[\w$.]+(\([^()]*\))?$|^"(?:\\.|[^"\\])*"$/.test(plain(code));
+      return [own ? code : '(' + code + ')', 0];
+    };
     java.forBlock['java_stmt'] = (block, gen) => print(block, gen) + '\n';
     java.forBlock['java_member'] = (block, gen) => (
-      /^(event|function)$/.test(block.src_.k) ? method(block, gen) : print(block, gen)) + '\n';
+      /^(event|function)$/.test(block.src_.k) ? method(block, gen) : print(block, gen)) +
+      ((inSlot(block) && block.src_.w) || '\n');
     java.forBlock['java_class'] = (block, gen) => {
       const all = kids(block, itemsOf(block).findLast((x) => x.d)?.d);
       const mine = all.filter((b) => b.type === 'java_member').map((b) => text(b, 'NAME'));
@@ -283,7 +566,7 @@
         out = out.slice(0, end) + helpers.map((h) => '\n' + gen.prefixLines(h, gen.INDENT)).join('') +
           out.slice(end);
       }
-      if (gen.events_.length && !text(block, 'ANN').includes('EventBusSubscriber')) {
+      if (gen.events_.length && !kids(block, 'ANN').some((b) => text(b, 'ANN').includes('EventBusSubscriber'))) {
         gen.imports_.add('net.minecraftforge.fml.common.Mod');
         gen.imports_.add('net.susu609.the8dungeon.Susu609Mod');
         const mod = gen.events_.some((e) => e.modBus) ? ', bus = Mod.EventBusSubscriber.Bus.MOD' : '';
@@ -319,6 +602,7 @@
   const TOOLBOX = [
     ['member', 'private static void doSomething(Player player) {\n}'],
     ['member', 'private static final int LIMIT = 10;'],
+    ['member', '// What comes next'],
     ['stmt', 'int count = 0;'],
     ['stmt', 'count = 1;'],
     ['stmt', 'doSomething(player);'],
@@ -329,11 +613,20 @@
     ['stmt', 'try {\n} catch (RuntimeException e) {\n}'],
     ['stmt', 'return;'],
     ['stmt', 'return count;'],
+    ['stmt', 'throw new IllegalStateException("Why");'],
+    ['stmt', 'break;'],
+    ['stmt', 'continue;'],
     ['stmt', '// Why this is here'],
   ].map(([kind, src]) => ({ kind: 'block', ...Parse.snippet(src, kind) }));
+  TOOLBOX.push({ kind: 'block', type: 'java_expr', fields: { CODE: 'player.getHealth()' },
+    extraState: { k: 'expr', t: [{ f: 'CODE', l: 'code' }] } });
+  const ANNOTATIONS = ['SubscribeEvent', 'Override', 'OnlyIn(Dist.CLIENT)',
+    'Mod.EventBusSubscriber(modid = Susu609Mod.MODID)', 'Deprecated',
+  ].map((text) => ({ kind: 'block', type: 'java_ann', fields: { ANN: text },
+    extraState: { k: 'ann', t: ['@', { f: 'ANN', l: '@' }] } }));
 
   // links(block) -> [[label, run]]: menu entries, filled in by the page.
-  const api = { install, nameIn, TOOLBOX, plain, links: () => [] };
+  const api = { install, watch, checker, migrate, nameIn, addImport, TOOLBOX, ANNOTATIONS, plain, links: () => [] };
   if (node) module.exports = api;
   else root.JavaBlocks = api;
 })(this);

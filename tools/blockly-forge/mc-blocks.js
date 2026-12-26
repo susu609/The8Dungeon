@@ -349,7 +349,7 @@
     java.mc_ = { bare, unparen, cast, input, typedInput, fit, checkOf, wanted, leaf, tagFor, missing, use,
       kindOf, JAVA_KIND, isDelayed: (t) => DELAYED.has(t) };
 
-    for (const r of ROWS) {
+    const addRow = (r) => {
       // Inputs the template itself compares with null.
       r.nullable = [...r.code.matchAll(/input\$(\w+)\s*[!=]=\s*["']null["']/g)].map((m) => m[1]);
       try {
@@ -392,7 +392,7 @@
           L: (s) => {
             s = s.replace(/(?<![\w.])_[A-Za-z]\w*/g, (n) => n + suffix);
             if (gen.ret_ && gen.ret_ !== 'void' && !gen.loops_.some((l) => l.kind === 'wait')) {
-              s = s.replace(/\breturn;/g, 'return ' + NOTHING[JAVA_KIND[gen.ret_]].replace(/^\/.*\//, '') + ';');
+              s = s.replace(/\breturn;/g, gen.ret_ === 'int' ? 'return 0;' : 'return ' + NOTHING[JAVA_KIND[gen.ret_]].replace(/^\/.*\//, '') + ';');
             }
             return clash ? s.replace(/\w+iterator\b/g, (n) => n === loop[0] ? iter : n) : s;
           },
@@ -440,7 +440,14 @@
         }
         return code.endsWith(';') || code.endsWith('}') ? code + '\n' : code + ';\n';
       };
-    }
+    };
+    ROWS.forEach(addRow);
+    // Blocks of the project itself, see own-blocks.js.
+    api.add = (r) => {
+      Blockly.common.defineBlocksWithJsonArray([r.def]);
+      if (/->|new Object\(|\(\)\s*\{/.test(r.code)) DELAYED.add(r.type);
+      addRow(r);
+    };
     iterator('entity_iterator', 'entity', '');
     iterator('mc_itemstack_iterator', 'itemstack', '/*@ItemStack*/');
     iterator('mc_direction_iterator', 'direction', '');
@@ -452,7 +459,7 @@
       ({ kind: 'block', blockxml: '<block type="' + r.type + '">' + r.init + '</block>' }));
   }
 
-  const api = { ROWS, install, toolboxBlocks, DEPS };
+  const api = { ROWS, IMPORTS, install, toolboxBlocks, DEPS };
   if (node) module.exports = api;
   else root.McBlocks = api;
 })(this);

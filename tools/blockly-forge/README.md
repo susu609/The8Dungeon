@@ -6,36 +6,37 @@ shows the existing classes of the repo as the same kind of blocks.
 
 ## Use
 
-Open `index.html` in a browser. Blockly 13.5.1 loads from unpkg, so the
-first load needs internet. Nothing here is part of the mod jar.
+Open `index.html` in Chrome or Edge: double-click it, or open it in IntelliJ
+IDEA and use the browser icon at the top right of the editor. Blockly 13.5.1
+loads from unpkg, so the first load needs internet. Nothing here is part of
+the mod jar.
 
-1. The class block is one Java file. Set its name and package.
-2. Put event handlers and functions inside the class block, and action
-   blocks inside those. Imports are added for you.
-3. Copy or download the code and put it at the path shown above it, then
-   run `./gradlew compileJava`.
+1. "Open folder": choose the folder of the mod and allow changes to it.
+2. Open a class from the project tree (or press Shift twice to search), or
+   make one with +. Edit its blocks.
+3. "Save" (Ctrl+S) writes the Java file. IDEA shows it at once; build and
+   commit there.
 
-Work is saved in the browser only (`localStorage`). Use Export to keep a
-JSON copy; Import adds the files of such a JSON.
+Files edited in IDEA are taken over within a few seconds. If both sides
+changed a class, Save asks first. Until it is saved, work is kept in the
+browser only (`localStorage`); Export makes a JSON copy, Import reads it.
+Other browsers, and the page inside claude.ai, can only read the folder: copy
+the code by hand there.
 
 A message with a translation key also needs that key in
 `src/main/resources/assets/susu609/lang/en_us.json` and `vi_vn.json`.
-"Open folder" reads a clone of this repo and warns about missing keys and
-class names already in use.
+The page warns about missing keys and class names already in use.
 
 ## Existing classes
 
-"Open folder", then pick a class under "Classes" (the box also finds event
-names). It opens as class > events and functions > statements; expressions
+A class opens as class > events and functions > statements; expressions
 stay text. An untouched class prints exactly its source, an edited one keeps
 the formatting of every block you did not change. Big classes open folded.
 
 - Blocks from every toolbox group can go inside existing methods. They take
   `entity`, `world`, `x`, `y`, `z` from the method's event or parameters.
 - Right-click a block for "Go to ..." and "Open ...".
-- A dot after the file name means it differs from the repo. Unchanged classes
-  are not saved in the browser. The page never writes to the repo: copy the
-  code back.
+- Changed classes are blue and new ones green, as in IDEA.
 - Import also takes a pasted Java class.
 
 ## Files
@@ -49,9 +50,19 @@ the formatting of every block you did not change. Big classes open folded.
   their code.
 - `events-data.js`, `events-api.js`, `mc-data.js`, `imports-data.js`:
   generated tables; do not edit by hand.
+- `command-blocks.js`: commands. `own-blocks.js`: blocks of this project, kept
+  in `my-blocks.json`.
+- `java-api.js`: classes and methods for suggestions; generated.
+- `java-complete.js`, `suggest.js`, `problems.js`, `java-colours.js`: typing
+  help, checks and colours.
+- `elements.js`, `idea.js`: the class list and the IDEA-like window.
+- `templates.js`, `new-element.js`, `template.js`: templates of new classes;
+  `node template.js list` uses them from the command line.
 - `repo-index.js`, `repo-link.js`, `snapshot.js`: the link to this repo.
+  `project.js`: reads and writes the project folder.
+- `ide.js`, `mcp.js`, `mcp-tools.js`: only used by the IDEA plugin.
 
-All but `repo-link.js` and `workspace.js` also load in Node (`require`).
+The block, parser and generator files also load in Node (`require`).
 
 ## Credits
 

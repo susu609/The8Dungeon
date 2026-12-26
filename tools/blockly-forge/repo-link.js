@@ -2,14 +2,15 @@
  * Links the page to the mod repo through a RepoIndex:
  * - snapshot: blockly/repo-index.json and repo-sources.json in the Claude
  *   project files, written by snapshot.js from a commit of main;
- * - local: a repo folder the viewer picks on their computer.
+ * - local: a repo folder the viewer picks on their computer;
+ * - project: the folder of the mod, read and written (project.js);
+ * - ide: the project open in IntelliJ IDEA (ide.js).
  * The local folder wins while the page is open.
  */
 {
   const $ = (id) => document.getElementById(id);
   const SNAPSHOT = 'blockly/repo-index.json';
   const SOURCES = 'blockly/repo-sources.json';
-  const BASE = RepoIndex.JAVA + 'net/susu609/the8dungeon/';
 
   let index = null;
   let sources = {}; // path -> text
@@ -19,48 +20,11 @@
   function render() {
     const s = index?.source;
     $('rsrc').textContent = !index ? 'Not linked'
+      : s.kind === 'ide' ? 'Project in IDEA: ' + s.name
+      : s.kind === 'project' ? 'Project folder: ' + s.name
       : s.kind === 'local' ? 'Local folder: ' + s.name
         : 'main ' + s.commit.slice(0, 7) + ' (' + s.date.slice(0, 10) + ')';
-    $('rlist').hidden = !index;
-    if (!index) return onChange();
-    $('rsum').textContent = 'Classes (' + index.javaFiles.length + ')';
-    renderList();
     onChange();
-  }
-
-  // Every class, by package; the box filters by class or event name.
-  function renderList() {
-    const events = new Map(index.handlers.map((h) => [h.path, h.methods.map((m) => m.event)]));
-    const want = $('rfind').value.trim().toLowerCase();
-    const list = $('rhandlers');
-    list.innerHTML = '';
-    let last = null;
-    for (const path of index.javaFiles) {
-      const name = path.split('/').pop().replace('.java', '');
-      const evs = events.get(path);
-      if (want && !(name + ' ' + (evs || []).join(' ')).toLowerCase().includes(want)) continue;
-      const pkg = path.slice(BASE.length, path.lastIndexOf('/')).replace(/\//g, '.') || 'the8dungeon';
-      if (pkg !== last) {
-        const head = document.createElement('li');
-        head.className = 'pkg';
-        head.textContent = last = pkg;
-        list.append(head);
-      }
-      const li = document.createElement('li');
-      const el = document.createElement('button');
-      el.textContent = name;
-      el.classList.toggle('ev', !!evs);
-      el.title = evs ? evs.join(', ') : path;
-      el.onclick = () => openClass(path);
-      li.append(el);
-      list.append(li);
-    }
-    if (!list.children.length) {
-      const li = document.createElement('li');
-      li.className = 'pkg';
-      li.textContent = 'No match';
-      list.append(li);
-    }
   }
 
   // Snapshot sources are read once, when the first class is opened.
@@ -86,14 +50,22 @@
     if (!(path in sources)) throw new Error('No source for ' + path);
     return sources[path];
   }
+  // Every source at hand: path -> text. Empty when not linked.
+  async function allSources() {
+    const any = index?.javaFiles[0];
+    if (any) try { await source(any); } catch (e) {}
+    return sources;
+  }
   async function openClass(path, method) {
     const before = $('rsrc').textContent;
     $('rsrc').textContent = 'Opening ' + path.split('/').pop() + '…';
     try {
       showClass(path, await source(path), method);
       $('rsrc').textContent = before;
+      return true;
     } catch (e) {
       $('rsrc').textContent = 'Could not open it: ' + (e.code || e.message);
+      return false;
     }
   }
   // Path of a repo class by its simple name.
@@ -131,8 +103,11 @@
       $('rsrc').textContent = 'No mod sources in that folder';
       return;
     }
+    use(files, { kind: 'local', name });
+  }
+  function use(files, meta) {
     sources = files;
-    index = RepoIndex.build(files, { kind: 'local', name });
+    index = RepoIndex.build(files, meta);
     render();
   }
 
@@ -160,7 +135,7 @@
       }
     }
     for (const b of ws.getAllBlocks(false)) {
-      if (b.type !== 'forge_send_message') continue;
+      if (!/^(forge_send_message|cmd_reply)$/.test(b.type)) continue;
       if (b.getFieldValue('MODE') !== 'KEY') continue;
       missingKey(b.getFieldValue('TEXT'));
     }
@@ -170,8 +145,7 @@
   function init(handlers) {
     onChange = handlers.onChange;
     showClass = handlers.showClass;
-    $('rfind').oninput = renderList;
-    $('rfolder').onclick = () => $('rdir').click();
+    $('rfolder').onclick = () => (window.Project?.can ? Project.choose() : $('rdir').click());
     $('rdir').onchange = async () => {
       await loadFolder($('rdir').files);
       $('rdir').value = '';
@@ -180,5 +154,5 @@
     loadSnapshot();
   }
 
-  window.RepoLink = { init, check, openClass, classPath, get index() { return index; } };
+  window.RepoLink = { init, use, check, source, allSources, openClass, classPath, get index() { return index; } };
 }

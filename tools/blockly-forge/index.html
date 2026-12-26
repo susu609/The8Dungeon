@@ -8,28 +8,86 @@
           name="claude:search">
     <style>
         /* IntelliJ Darcula palette, one dark theme in every mode */
-        :root{color-scheme:dark;--bg:#2b2b2b;--panel:#3c3f41;--side:#313335;--ink:#bbbbbb;--code-ink:#a9b7c6;--muted:#808080;--line:#515151;--accent:#4b6eaf;--btn:#365880;--ghost:#4c5052;--sel:#2f65ca;--warn:#ff6b68;--kw:#cc7832;--str:#6a8759;--ann:#bbb529;--num:#6897bb;--fn:#ffc66d;--com:#808080}
+        :root{color-scheme:dark;--bg:#2b2b2b;--new:#8cc084;--changed:#82b4e0;--panel:#3c3f41;--side:#313335;--ink:#bbbbbb;--code-ink:#a9b7c6;--muted:#808080;--line:#515151;--accent:#4b6eaf;--btn:#365880;--ghost:#4c5052;--sel:#2f65ca;--warn:#ff6b68;--kw:#cc7832;--str:#6a8759;--ann:#bbb529;--num:#6897bb;--fn:#ffc66d;--com:#808080;--fld:#9876aa;--doc:#629755;--dhtml:#77b767;--tparam:#507874;--attr:#d0d0ff;--todo:#a8c023}
         *{box-sizing:border-box;min-width:0}
         body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
         header{background:var(--panel);border-bottom:1px solid var(--line);padding:6px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
         h1{margin:0;font-size:16px;font-weight:600;margin-inline-end:auto;color:#dfe1e5}
-        main{flex:1;display:flex;min-height:0}
-        nav{width:230px;overflow:auto;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
-        nav h2{font-size:12px;font-weight:600;margin:10px 12px 4px;color:var(--muted)}
-        #files,#rhandlers{list-style:none;margin:0;padding:0 6px}
-        #files{flex:none}
-        #rsrc{margin:0 12px;font-size:13px;color:var(--muted)}
-        details{margin:0 6px 10px;font-size:13px}
-        summary{cursor:pointer;padding:6px}
-        #rfind{width:100%;margin:2px 0 6px;padding:5px 8px;background:var(--bg);color:var(--code-ink);border:1px solid var(--line);border-radius:3px;font:inherit}
-        #rhandlers .pkg{color:var(--muted);font-size:12px;padding:6px 6px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-        #rhandlers .ev::after{content:"event";margin-inline-start:6px;font-size:11px;color:#6897bb}
-        #files .changed::after{content:" ●";color:#e8bf6a}
-        #rhandlers a,#rhandlers button{display:block;font-size:13px;padding:3px 10px;color:var(--code-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:0;background:none;border:0;width:100%;text-align:start;text-decoration:none}
-        #rhandlers a:hover,#rhandlers button:hover{background:#4b4d4f}
-        #files button{min-height:30px;width:100%;text-align:start;background:none;border:0;color:var(--code-ink);border-radius:3px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-        #files button:hover{background:#4b4d4f}
-        #files button[aria-current=true]{background:var(--sel);color:#fff}
+        main{flex:1;display:flex;min-height:0;position:relative}
+        #docs{display:flex;align-items:end;gap:2px;overflow-x:auto;scrollbar-width:thin;padding:4px 8px 0;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+        #docs button{background:none;border:0;border-radius:4px 4px 0 0;min-height:32px;white-space:nowrap;color:var(--ink)}
+        .doc{display:flex;flex:none;border-radius:4px 4px 0 0}
+        #docs .doc button:first-child{padding-inline-end:4px}
+        #docs .x{padding:0 8px;font-size:15px;color:var(--muted)}
+        #docs .x:hover{color:#fff}
+        #home:hover,.doc:hover{background:#4b4d4f}
+        #home[aria-current=true],.doc:has([aria-current=true]){background:var(--bg);box-shadow:inset 0 2px var(--accent)}
+        #docs [aria-current=true]{color:#fff}
+        /* New and changed classes, in IntelliJ's colours for them. */
+        #docs .doc button:first-child{display:flex;align-items:center;gap:7px}
+        #docs i,#stree i{flex:none;width:16px;height:16px;border-radius:3px;display:grid;place-items:center}
+        #docs i svg,#stree i svg{width:12px;height:12px;fill:#1e1f22}
+        #docs .draft,#stree .draft{color:var(--new)}#docs .changed,#stree .changed{color:var(--changed)}
+        #docs .draft[aria-current=true]{color:#a9dba1}#docs .changed[aria-current=true]{color:#a5d0f5}
+        body[data-tab=files] #layout,body[data-tab=files] #undo,body[data-tab=files] #redo{display:none}
+        /* Lies over the editor, which stays laid out so Blockly can measure text. */
+        #space{position:absolute;inset:0;z-index:80;display:flex;background:var(--bg);visibility:hidden}
+        body[data-tab=files] #space{visibility:visible}
+        #stool{width:230px;flex:none;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line)}
+        #stool h2{font-size:12px;font-weight:600;margin:12px 14px 4px;color:var(--muted)}
+        #stree{list-style:none;margin:0;padding:0 6px;flex:1;overflow:auto}
+        #stree button{display:flex;gap:7px;width:100%;min-height:28px;align-items:center;background:none;border:0;color:var(--code-ink);text-align:start}
+        #stree button:hover{background:#4b4d4f}
+        #stree [aria-current=true]{background:var(--sel);color:#fff}
+        #stree button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        #stree .dir svg{width:16px;height:16px;fill:#9aa7b0}
+        #stree .draft .dir svg{fill:var(--new)}#stree .changed .dir svg{fill:var(--changed)}
+        #stree [aria-current=true] .dir svg{fill:#fff}
+        #stree em{margin-inline-start:auto;font-style:normal;font-size:12px;color:var(--muted)}
+        #stree [aria-current=true] em{color:#dfe1e5}
+        #rsrc{margin:0 14px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+        #smain{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 16px 0;overflow:hidden}
+        #sbar{display:flex;flex-wrap:wrap;gap:8px}
+        #sbar button,#sbar select,#sfind{height:32px}
+        #sfind{flex:1 1 220px;padding:0 10px;background:var(--bg);color:var(--code-ink);border:1px solid var(--line);border-radius:3px;font:inherit}
+        select{font:inherit;font-size:13px;padding:0 6px;background:var(--ghost);color:var(--ink);border:1px solid #5e6060;border-radius:3px}
+        #skinds{display:flex;flex-wrap:wrap;gap:6px}
+        #skinds:empty{display:none}
+        #skinds button{min-height:24px;padding:0 10px;font-size:12px;border:1px solid var(--c);border-radius:12px;color:var(--c);background:none}
+        #skinds [aria-pressed=true]{background:var(--c);color:#1e1f22}
+        #scrumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;color:var(--muted)}
+        #scrumbs button{min-height:24px;padding:0 4px;background:none;border:0;color:var(--muted);font-size:14px}
+        #scrumbs button:hover{color:#fff}
+        #scrumbs [aria-current=true]{color:#dfe1e5}
+        #slist{flex:1;overflow:auto;padding-bottom:16px}
+        #sgrid{list-style:none;margin:0;padding:2px;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+        #sempty:empty{display:none}
+        .tile{position:relative;display:flex;background:var(--panel);border:1px solid #4a4d4f;border-radius:4px}
+        .tile:hover{border-color:#6e7274}
+        .tile .open{flex:1;display:grid;grid-template-columns:38px 1fr;column-gap:10px;padding:8px 34px 8px 8px;background:none;border:0;text-align:start;align-items:center}
+        .tile i{grid-row:1/3;width:38px;height:38px;border-radius:4px;display:grid;place-items:center;font:700 18px Inter,"Segoe UI",sans-serif;color:#1e1f22}
+        .tile svg{width:24px;height:24px;fill:#1e1f22;stroke:none}
+        .tile .dir svg{width:32px;height:32px;fill:#9aa7b0}
+        .tile.draft{background:#38443a;border-color:#5c7d57;box-shadow:inset 3px 0 var(--new)}
+        .tile.changed{background:#36424e;border-color:#54799c;box-shadow:inset 3px 0 var(--changed)}
+        .tile.folder.draft,.tile.folder.changed{background:var(--panel)}
+        .tile.draft b{color:var(--new)}.tile.changed b{color:var(--changed)}
+        .tile.draft .dir svg{fill:var(--new)}.tile.changed .dir svg{fill:var(--changed)}
+        .tile b{font-weight:500;font-size:14px;line-height:1.35;color:#dfe1e5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .tile small{font-size:12px;line-height:1.35;color:#9a9da0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .state{position:absolute;right:8px;bottom:8px;font-size:11px;line-height:1.35;padding:0 5px;border-radius:3px;background:var(--panel);color:#8fb8d8}
+        .state.changed{color:var(--changed)}
+        .state.draft{color:var(--new)}
+        .more{position:absolute;right:2px;top:2px;min-height:26px;width:30px;padding:0;background:none;border:0;color:#9a9da0}
+        .more:hover{color:#fff;background:#4b4d4f}
+        #sgrid.list{grid-template-columns:1fr;gap:2px}
+        .list .tile .open{grid-template-columns:22px minmax(120px,300px) 1fr;padding-block:4px}
+        .list .tile i{grid-row:auto;width:22px;height:22px;font-size:12px}
+        .list .tile svg{width:15px;height:15px}.list .tile .dir svg{width:20px;height:20px}
+        .list .state{right:40px;bottom:auto;top:7px}
+        .menu{position:fixed;margin:0;inset:auto;padding:4px;border:1px solid #5e6060;border-radius:4px;background:var(--panel);color:var(--ink)}
+        .menu button:not([hidden]){display:block;width:100%;text-align:start;background:none;border:0;color:var(--ink);padding:0 24px 0 12px}
+        .menu button:hover,.menu button:focus-visible{background:var(--sel);color:#fff;outline:0}
         .tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
         #split{flex:1;display:flex;min-height:0}
         #split.v{flex-direction:column}
@@ -42,7 +100,30 @@
         [data-tip]{position:relative}
         [data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;z-index:20;right:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#4b4d4f;color:#dfe1e5;border:1px solid #5e6060;border-radius:3px;padding:3px 8px;font-size:12px;pointer-events:none}
         header [data-tip]:hover::after,header [data-tip]:focus-visible::after,#bar [data-tip]:hover::after,#bar [data-tip]:focus-visible::after{right:auto;left:50%;top:calc(100% + 6px);transform:translateX(-50%)}
-        .blocklyTrash image{opacity:0}
+        #pet{position:absolute;z-index:4;left:0;bottom:16px;width:56px;pointer-events:none;transition:transform 0s linear}
+        #pet[hidden]{display:none}
+        #pet button{display:block;position:relative;width:56px;min-height:0;padding:6px 4px 0;background:none;border:0;pointer-events:auto}
+        #pet svg{display:block;width:48px;height:27px;overflow:visible}
+        #petsay{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);padding:2px 8px;border-radius:4px;background:#4b4d4f;color:#dfe1e5;font-size:12px;white-space:nowrap}
+        #petsay:empty{display:none}
+        #pet i{display:none;position:absolute;right:-2px;top:-8px;font:italic 700 13px Inter,"Segoe UI",sans-serif;color:#9a9da0}
+        #pet .eye{transform-box:fill-box;transform-origin:center bottom;animation:blink 5s steps(1) infinite}
+        #pet[data-mood=nap] .eye{animation:none;transform:scaleY(.25)}
+        #pet[data-mood=nap] .body{transform:translateY(1px)}
+        #pet[data-mood=nap] i{display:block;animation:doze 2.4s ease-in-out infinite}
+        #pet[data-mood=walk] .leg0{animation:step .4s steps(1) infinite}
+        #pet[data-mood=walk] .leg1{animation:step .4s steps(1) -.2s infinite}
+        #pet[data-mood=walk] .body{animation:bob .4s steps(1) infinite}
+        #pet[data-mood=happy] svg{animation:hop .45s ease-out 3}
+        #pet[data-mood=alarm] svg{animation:shake .16s linear 8}
+        #pet.worried .eye{fill:#7a1f1c}
+        @keyframes blink{0%,96%{transform:none}97%{transform:scaleY(.2)}}
+        @keyframes step{0%{transform:none}50%{transform:translateY(-1px)}}
+        @keyframes bob{0%{transform:none}50%{transform:translateY(-.4px)}}
+        @keyframes hop{50%{transform:translateY(-12px)}}
+        @keyframes shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+        @keyframes doze{0%{opacity:0;transform:none}50%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
+        @media(prefers-reduced-motion:reduce){#pet *{animation:none!important}}
         .trash-icon{fill:none;stroke:#bbbbbb;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
         .blocklyTrash:hover .trash-icon{stroke:#ff6b68}
         .blocklyDropDownDiv,.blocklyWidgetDiv,.blocklyTooltipDiv{z-index:1000!important}
@@ -52,7 +133,8 @@
         #side{flex:none;width:var(--size,42%);display:flex;flex-direction:column;background:var(--bg);min-width:120px;min-height:80px}
         #split.v #side{width:auto;height:var(--size,40%)}
         #bar{padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;background:var(--panel);border-bottom:1px solid var(--line)}
-        #path{color:var(--muted);overflow-wrap:anywhere}
+        #path{width:100%;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        #path:empty{display:none}
         #warn{display:block;width:100%;color:var(--warn)}
         #warn div{padding:1px 0}
         #warn:empty{display:none}
@@ -65,41 +147,262 @@
         pre .blk.on>.own,pre .blk.on>.fld>.own{background:color-mix(in srgb,var(--hc) 40%,transparent);outline:1px solid var(--hc);border-radius:2px}
         pre.fields .fld>.own{background:color-mix(in srgb,var(--fc) 24%,transparent);border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--fc) 24%,transparent)}
         pre .blk.flash>.own,pre .blk.flash>.fld>.own{animation:flash 1.2s ease-out}
+        .here>.blocklyPath{stroke:#ffc66d!important;stroke-width:4px;animation:here .4s ease-in-out 6 alternate}
+        @keyframes here{from{stroke-width:2px}to{stroke-width:7px}}
+        @media(prefers-reduced-motion:reduce){.here>.blocklyPath{animation:none}}
         @keyframes flash{0%{background:#ffc66d66}100%{background:transparent}}
         @media(prefers-reduced-motion:reduce){pre .blk.flash>.own,pre .blk.flash>.fld>.own{animation:none;outline:1px solid #ffc66d}}
-        pre .k{color:var(--kw)}pre .s{color:var(--str)}pre .a{color:var(--ann)}pre .n{color:var(--num)}pre .f{color:var(--fn)}pre .c{color:var(--com);font-style:italic}
+        pre .k{color:var(--kw)}pre .s{color:var(--str)}pre .a{color:var(--ann)}pre .n{color:var(--num)}pre .f{color:var(--fn)}pre .c{color:var(--com)}pre .fi,pre .sf{color:var(--fld)}pre .sf,pre .sm{font-style:italic}pre .tp{color:var(--tparam)}pre .at{color:var(--attr)}pre .d,pre .dt,pre .dh{color:var(--doc);font-style:italic}pre .dt{font-weight:700;text-decoration:underline}pre .dh{color:var(--dhtml)}pre .td{color:var(--todo);font-style:italic}
+        #prompt{margin-top:max(8px,6dvh)}
+        #suggest{position:fixed;inset:auto;margin:0;z-index:1100;box-sizing:border-box;width:min(620px,calc(100vw - 16px));padding:3px;overflow:auto;overscroll-behavior:contain;background:#46484a;color:#bbb;border:1px solid #5e6060;border-radius:4px;box-shadow:0 6px 20px #0007;font:13px/1.4 "JetBrains Mono",Consolas,ui-monospace,monospace}
+        #suggest div{display:flex;align-items:center;gap:7px;min-height:24px;padding:0 8px 0 4px;border-radius:3px;cursor:pointer;white-space:nowrap}
+        #suggest div:hover{background:#505355}
+        #suggest div[aria-selected=true]{background:#113a5c;color:#dfe1e5}
+        #suggest i{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:600 11px/1 Inter,"Segoe UI",sans-serif;color:#262626;background:#87939a}
+        #suggest .c,#suggest .r{background:#6fa8c9}#suggest .i{background:#8fb573}#suggest .e{background:#c9a26d}#suggest .a{background:#bbb529}
+        #suggest .m{background:#d98d8d}#suggest .f{background:#d9a343}#suggest .v{background:#b39ddb}
+        #suggest b{flex:none;font-weight:400;color:#dfe1e5}#suggest b+span{margin-inline-start:-6px}#suggest b u{text-decoration:none;color:#ffc66d}
+        #suggest .dep b{text-decoration:line-through}
+        #suggest span{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:0;color:#a5a8ab}
+        #suggest small{margin-inline-start:auto;padding-inline-start:12px;font-size:12px;color:#a5a8ab;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:60px;text-align:end}
+        @media(pointer:coarse){#suggest div{min-height:38px}}
         dialog{width:min(640px,94vw);border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);padding:16px}
         dialog::backdrop{background:#0009}
         dialog h3{margin:0 0 8px;font-size:16px;color:#dfe1e5}
         textarea{width:100%;height:280px;font:13px "JetBrains Mono",Consolas,monospace;background:var(--bg);color:var(--code-ink);border:1px solid var(--line)}
         dialog .tools{padding:8px 0 0;justify-content:flex-end}
+        #nnew{width:min(760px,94vw);max-height:92dvh;overflow:auto}
+        #nnew h3{padding-inline-end:40px}
+        #nclose{position:absolute;top:10px;right:10px;width:32px;padding:0;background:none;border:0}
+        #nkinds{list-style:none;margin:0;padding:8px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+        #nkinds .tile{background:var(--bg)}
+        #nkinds .open{padding-inline-end:8px}
+        #nkinds[hidden],#nform[hidden]{display:none}
+        #nform label{display:block;margin-top:10px;font-size:13px;color:#9a9da0}
+        #nform input,#nform select{display:block;width:100%;height:34px;margin-top:4px;padding:0 8px;box-sizing:border-box;font:14px "JetBrains Mono",Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid #5e6060;border-radius:3px}
+        #nmsg{margin:10px 0 0;min-height:1.4em;color:var(--warn)}
+        #find[open]{display:grid;grid-template-columns:1fr auto;gap:8px;grid-template-rows:auto auto 1fr;height:min(560px,86dvh);margin-top:7dvh}
+        #ftext{height:36px;padding:0 10px;font:14px Inter,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);border:1px solid #5e6060;border-radius:3px}
+        #fclose{background:none;border:0;width:36px;padding:0}
+        #fcount,#flist{grid-column:1/-1;margin:0}
+        #fcount{font-size:12px;color:#9a9da0}
+        #flist{list-style:none;padding:0;overflow:auto;min-height:0}
+        #flist button{display:block;width:100%;text-align:start;padding:6px 10px;margin-bottom:4px;background:var(--bg);border:0;border-inline-start:5px solid;border-radius:3px;color:var(--ink)}
+        #flist button:hover,#flist button:focus-visible{background:var(--sel);filter:none}
+        #flist b{display:block;font-weight:500;font-size:14px;overflow-wrap:anywhere;color:#dfe1e5}
+        #flist small{font-size:12px;color:#9a9da0}
+        #flist button:focus-visible small,#flist button:hover small{color:#dfe1e5}
+        .blocklyWidgetDiv .blocklyMenu{background:var(--panel)!important;border:1px solid #5e6060!important}
+        .blocklyWidgetDiv .blocklyMenuItem{color:var(--ink)!important}
+        .blocklyWidgetDiv .blocklyMenuItem:hover,.blocklyWidgetDiv .blocklyMenuItemHighlight{background:var(--sel)!important;color:#fff!important}
+        .blocklyWidgetDiv .blocklyMenuItemDisabled{opacity:.45}
+        /* Inside IntelliJ IDEA: above the editor, which shows the code. */
+        body.ide:not(.code) #side,body.ide:not(.code) #gutter,body.ide h1,body.ide #layout{display:none}
+        body.ide header{flex-wrap:nowrap;padding:0 8px 0 0;gap:6px;min-height:36px}
+        body.ide #docs{flex:1;min-width:0;border-bottom:0;padding:4px 0 0 4px;align-self:end}
+        body.ide header>button{min-height:28px;padding-block:0;flex:none}
+        body.ide #save:disabled{display:none}
+        #ownlist{list-style:none;margin:0 0 12px;padding:0;max-height:60vh;overflow:auto}
+        #ownlist li{padding:10px 0;border-top:1px solid var(--line)}
+        #ownlist b{color:#dfe1e5}#ownlist p{margin:4px 0}
+        #ownlist code{display:block;margin:6px 0 8px;padding:6px 8px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);color:var(--code-ink);font:12px/1.5 "JetBrains Mono",Consolas,monospace}
+        #ownlist button{margin-inline-end:8px}
+        #note{position:fixed;z-index:1200;left:50%;bottom:24px;transform:translateX(-50%);max-width:80vw;padding:8px 14px;border-radius:4px;background:#4b4d4f;color:#dfe1e5;border:1px solid #5e6060;box-shadow:0 6px 20px #0007;font-size:13px}
+        #note:empty{display:none}
+        /* One of the three at a time, each with the whole height. */
+        #links,#todo,#problems{flex:1;min-height:0;overflow:auto;padding:8px 12px 16px;font-size:13px}
+        #side:not([data-view=code]) #code,#side:not([data-view=links]) #links,#side:not([data-view=problems]) #problems,#side:not([data-view=todo]) #todo{display:none}
+        #views{display:flex;margin-inline-end:auto}
+        #views button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:#9a9da0;padding:0 10px;white-space:nowrap}
+        #views button[aria-pressed=true]{color:#dfe1e5;border-bottom-color:var(--accent)}
+        #views button[hidden]{display:none}
+        #views em{font-style:normal;font-size:12px;color:#9a9da0}
+        #views .left{color:#1e1f22;background:var(--fn);border-radius:8px;padding:0 6px;margin-inline-start:2px}
+        #moreb{padding:0 10px}
+        #nprob.error,#nprob.warning{color:#1e1f22;border-radius:8px;padding:0 6px;margin-inline-start:2px}
+        #nprob.error{background:#ff6b68}#nprob.warning{background:#e0b13e}
+        #probsum{margin:4px 0 10px;color:#dfe1e5}
+        #probnote{margin:14px 0 0;color:#9a9da0;font-size:12px}
+        #problist{list-style:none;margin:0;padding:0}
+        #problist li{border-top:1px solid var(--line);padding:4px 0}
+        #problist .say{display:block;box-sizing:border-box;width:100%;padding:5px 4px 5px 26px;position:relative;background:none;border:0;text-align:start;color:var(--ink);overflow-wrap:anywhere;font-size:13px;line-height:1.45}
+        #problist button.say:hover{background:var(--panel)}
+        #problist i{position:absolute;left:4px;top:7px;width:15px;height:15px;display:grid;place-items:center;font:700 11px/1 Inter,"Segoe UI",sans-serif;color:#1e1f22;border-radius:50%}
+        #problist .error i{background:#ff6b68}
+        #problist .warning i,#problist .weak i{color:#e0b13e;font-size:13px}#problist .weak i{color:#9a9da0}
+        #problist small{color:#9a9da0;font-size:12px;white-space:nowrap}
+        #problist li>div:not(.say){display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 6px 26px}
+        #problist .ghost{overflow-wrap:anywhere;text-align:start}
+        pre .p-error,pre .p-warning,pre .p-weak{text-decoration:underline wavy #ff6b68;text-underline-offset:3px;text-decoration-skip-ink:none}
+        pre .p-warning{text-decoration-color:#e0b13e}pre .p-weak{text-decoration-color:#8a8d90}
+        .p-error>.blocklyPath{stroke:#ff6b68;stroke-width:2.5px}
+        .p-warning>.blocklyPath{stroke:#e0b13e;stroke-width:2.5px}
+        #links h3{margin:8px 0 6px;font-size:12px;font-weight:500;color:#9a9da0}
+        #links>div{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+        #links button{display:flex;align-items:center;gap:6px;padding:0 10px 0 6px;background:var(--panel);border-color:#4a4d4f;color:var(--ink)}
+        #links i{width:18px;height:18px;border-radius:3px;display:grid;place-items:center}
+        #links i svg{width:12px;height:12px;fill:#1e1f22;stroke:none}
+        #todosum{margin:4px 0 10px;color:#dfe1e5}
+        #todoall{margin:0 0 10px}
+        #todomsg{margin:0 0 10px;color:#a5c261}
+        #todomsg:empty{display:none}
+        #todolist .ghost{flex:none}
+        #todolist .ready{margin-bottom:4px;color:#9a9da0}
+        #todolist .tick{color:#a5c261;white-space:nowrap}
+        #todolist div{display:flex;gap:8px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+        #todolist p{margin:2px 0 4px;color:#9a9da0}
+        #todolist code{display:block;padding:6px 8px;white-space:pre;overflow-x:auto;background:var(--panel);color:var(--code-ink);font:12px/1.5 "JetBrains Mono",Consolas,monospace}
+        button.link{background:none;border:0;padding:0;color:#6ea8dc;text-decoration:underline;text-align:start}
         #dmsg{color:var(--warn);margin-inline-end:auto}
         #tabs,#pick{display:none}
+        /* The page as an IntelliJ IDEA window (idea.js), in the colours of its Islands Dark theme. */
+        #editor{display:contents}
+        body:not(.idea) .i{display:none!important}
+        body.idea{--bg:#191a1c;--panel:#26282c;--side:#191a1c;--ink:#ced0d6;--code-ink:#bcbec4;--muted:#868a91;--line:#33353b;--accent:#3574f0;--btn:#3574f0;--ghost:#33353b;--sel:#2e436e;--kw:#cf8e6d;--str:#6aab73;--ann:#b3ae60;--num:#2aacb8;--fn:#56a8f5;--com:#7a7e85;--fld:#c77dbb;--doc:#5f826b;--dhtml:#68a67e;--tparam:#16baac;--new:#73bd79;--changed:#70aeff;
+          display:grid;grid-template:"top top top" 40px "stripe tool docs" 40px "stripe tool main" minmax(0,1fr) "stripe win win" auto "status status status" 26px/44px auto minmax(0,1fr);background:#26282c;font-size:13px;overflow:hidden}
+        body.idea header{grid-area:top;flex-wrap:nowrap;gap:4px;padding:0 10px 0 12px;border:0;background:linear-gradient(90deg,#2f3a5c,#26282c 420px)}
+        body.idea :is(h1,#layout,#views,#path,#tabs,#stree,#stool h2){display:none}
+        body.idea header button,body.idea #docs button,body.idea #stripe button,body.idea .bar button{min-height:28px}
+        #proj,#branch{display:flex;align-items:center;gap:8px;padding:0 8px;white-space:nowrap;color:#dfe1e5}
+        #proj b{width:20px;height:20px;border-radius:4px;display:grid;place-items:center;background:#3f63d9;color:#fff;font:600 10px/1 Inter,"Segoe UI",sans-serif}
+        #branch[hidden]{display:none}
+        #everywhere{margin-inline-start:auto}
+        .i svg,.i>svg{width:20px;height:20px;fill:none;stroke:#ced0d6;stroke-width:1.300;stroke-linecap:round;stroke-linejoin:round}
+        body.idea :is(#everywhere,#undo,#redo,#stripe button,.bar button){background:none;border:0;border-radius:6px;color:var(--ink)}
+        body.idea :is(#everywhere,#undo,#redo,#stripe button,.bar button):not(:disabled):hover{background:#3a3d43;filter:none}
+        #everywhere{width:32px;padding:0;display:grid;place-items:center}
+        body.idea #stripe{grid-area:stripe;display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0 8px}
+        body.idea #stripe button{position:relative;width:32px;height:32px;padding:0;flex:none;display:grid;place-items:center}
+        body.idea #stripe button[hidden]{display:none}
+        #stripe [aria-pressed=true]{background:#4a4d54!important}
+        #stripe hr{margin:auto 0 0;border:0}
+        #stripe em{position:absolute;right:-2px;top:-2px;min-width:15px;padding:0 3px;border-radius:8px;background:var(--accent);color:#fff;font:600 10px/15px Inter,"Segoe UI",sans-serif}
+        #stripe em:empty{display:none}
+        #sprob.error svg{stroke:#f75464}#sprob.warning svg{stroke:#f2c55c}
+        body.idea :is(#tool,#win){position:relative;display:flex;flex-direction:column;background:var(--bg);border-radius:10px;overflow:hidden}
+        body.idea :is(#tool,#win)[hidden]{display:none}
+        #tool{grid-area:tool;width:var(--wide);margin-inline-end:6px}
+        #win{grid-area:win;height:var(--high);margin:6px 8px 0 0}
+        .bar{display:flex;align-items:center;gap:2px;padding:4px 6px 4px 14px;flex:none}
+        .bar h2{margin:0 auto 0 0;font-size:13px;font-weight:600;color:#dfe1e5}
+        .bar button{width:28px;padding:0;display:grid;place-items:center}
+        #tree{list-style:none;margin:0;padding:0 6px 8px;flex:1;overflow:auto}
+        #tree button{display:flex;align-items:center;gap:6px;width:max-content;min-width:100%;min-height:24px;height:24px;padding:0 8px 0 4px;background:none;border:0;border-radius:6px;color:var(--ink);white-space:nowrap}
+        #tree button:hover{background:#26282c;filter:none}
+        #tree [aria-current=true]{background:var(--sel)!important}
+        #tree s{flex:none;width:12px;height:12px;display:grid;place-items:center}
+        #tree s[class]::before{content:"";width:5px;height:5px;border:solid #868a91;border-width:0 1.500px 1.500px 0;transform:rotate(-45deg)}
+        #tree .down::before{transform:translateY(-1px) rotate(45deg)!important}
+        #tree i{flex:none;width:16px;height:16px;border-radius:3px;display:grid;place-items:center}
+        #tree i svg{width:12px;height:12px;fill:#191a1c;stroke:none}
+        #tree .dir svg{width:16px;height:16px;fill:#43454a;stroke:#ced0d6;stroke-width:1}
+        #tree .src svg{fill:#25324d;stroke:#548af7}
+        #tree .draft{color:var(--new)}#tree .changed{color:var(--changed)}
+        #tree em{font-style:normal;font-size:12px;color:var(--muted)}
+        #tree .group{padding:8px 8px 2px;font-weight:600;color:#dfe1e5}
+        #changes{padding:0 14px 6px}#changes p{margin:0 0 8px;color:var(--muted)}
+        #changes button[hidden]{display:none}
+        #tooledge,#winedge{position:absolute;z-index:3;touch-action:none}
+        #tooledge{right:0;top:0;bottom:0;width:5px;cursor:col-resize}
+        #winedge{left:0;right:0;top:0;height:5px;cursor:row-resize}
+        :is(#tooledge,#winedge):is(:hover,:focus-visible){background:var(--accent);outline:0}
+        body.idea #stool{width:auto;padding:6px 0;border:0;border-top:1px solid var(--line);background:none}
+        body.idea #stool[hidden]{display:none}
+        body.idea #stool .tools{padding:4px 14px}
+        body.idea #docs{grid-area:docs;align-items:center;gap:4px;margin-inline-end:8px;padding:0 8px;background:var(--bg);border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+        body.idea #docs :is(#home,.doc){border-radius:6px;box-shadow:none}
+        body.idea #docs .doc>button:first-child::after{content:".java";margin-inline-start:-7px}
+        body.idea #docs :is(#home:hover,.doc:hover){background:#26282c}
+        body.idea #docs :is(#home[aria-current=true],.doc:has([aria-current=true])){background:#233558;outline:1px solid #35538f;outline-offset:-1px}
+        body.idea main{grid-area:main;margin-inline-end:8px;border-radius:0 0 10px 10px;overflow:hidden;background:var(--bg)}
+        body.idea #smain{padding-inline:14px}
+        body.idea :is(button:not(.x):not(.more),select,#sfind){border-radius:6px}
+        body.idea .tile{border-color:#33353b;border-radius:8px}
+        body.idea .tile .open{border-radius:8px}
+        body.idea .menu,body.idea dialog{border-radius:10px;border-color:#43454a}
+        body.idea .menu button{border-radius:6px}
+        body.idea .blocklySvg{background-color:#1e1f22!important}
+        body.idea :is(.blocklyToolbox,.blocklyToolboxDiv){background-color:#191a1c!important}
+        body.idea .blocklyTreeSeparator{border-color:#33353b!important}
+        body.idea .blocklyToolboxCategoryIcon{filter:invert(.6)}
+        body.idea.noblocks :is(#blocks,#gutter){display:none}
+        body.idea.noblocks #split.v #side{height:auto;flex:1}
+        body.idea #gutter{background:#26282c}
+        body.idea #side{position:relative}
+        body.idea #bar{position:absolute;z-index:4;top:4px;right:14px;padding:0;background:none;border:0;flex-wrap:nowrap}
+        body.idea #bar #warn:not(:empty){background:#26282c;padding:4px 8px;border-radius:6px}
+        body.idea #bar button{min-height:24px;padding:0 8px;background:#26282cdd;border-color:#43454a;color:var(--ink);white-space:nowrap}
+        body.idea #mark{font-weight:600}body.idea #mark::before{margin-inline-end:4px;content:"!"}
+        body.idea #mark.fine{color:#6aab73}body.idea #mark.fine::before{content:none}
+        body.idea #mark.error{color:#f75464}body.idea #mark.warning{color:#f2c55c}
+        body.idea #editor{display:flex;flex:1;min-height:0}
+        #lines{flex:none;overflow:hidden;padding:8px 0;user-select:none;text-align:end;color:#4a4f58;font:13px/20px "JetBrains Mono",Consolas,ui-monospace,monospace}
+        #lines>div{padding-bottom:60px}
+        #lines b{display:block;height:20px;min-width:56px;padding:0 16px 0 10px;font-weight:400}
+        #lines .on{background:#1f2024;color:#a1a3ab}
+        body.idea pre{padding:8px 12px;line-height:20px;background:linear-gradient(#1f2024,#1f2024) 0 calc(var(--caret,0px) + 8px)/100% 20px no-repeat local,var(--bg);cursor:text}
+        body.idea #win>:is(#links,#problems,#todo){display:none;padding-inline:14px}
+        body.idea #win[data-view=links]>#links,body.idea #win[data-view=problems]>#problems,body.idea #win[data-view=todo]>#todo{display:block}
+        body.idea #status{grid-area:status;display:flex;align-items:center;gap:16px;padding:0 14px;font-size:12px;color:#a1a3ab}
+        #crumbs{flex:1;display:flex;overflow:hidden;white-space:nowrap}
+        #crumbs span+span::before{content:"›";margin:0 7px;color:#6f737a}
+        #status.none>span{display:none}
+        #goto{margin-top:12dvh;width:min(620px,94vw);padding:0;overflow:hidden}
+        #gtext{display:block;width:100%;height:44px;padding:0 16px;font:15px Inter,"Segoe UI",sans-serif;background:none;color:#dfe1e5;border:0;border-bottom:1px solid var(--line);outline:0}
+        #glist{list-style:none;margin:0;padding:6px;height:min(420px,60dvh);overflow:auto}
+        #glist li{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+        #glist li:hover{background:#33353b}#glist [aria-selected=true]{background:var(--sel)!important}
+        #glist .nothing{color:var(--muted);cursor:default}
+        #glist b{font-weight:400}#glist small{color:var(--muted)}
+        #glist .draft b{color:var(--new)}#glist .changed b{color:var(--changed)}
+        #glist i{flex:none;width:16px;height:16px;border-radius:3px;display:grid;place-items:center}#glist i svg{width:12px;height:12px;fill:#191a1c}
         @media(hover:none){[data-tip]:hover::after{display:none}}
-        @media(max-width:900px){main{flex-direction:column}nav{width:100%;max-height:150px;border-right:0}}
+        @media(max-width:900px){#stool{width:180px}}
         /* Phone (same query as PHONE in workspace.js): one panel at a time. Files and
            Code lie over the blocks, which stay laid out so Blockly can measure text. */
-        @media(max-width:760px),(max-height:500px){
+        @media(max-width:760px),(max-height:500px) and (pointer:coarse){
           body{overflow:hidden;overscroll-behavior:none}
           header{flex-wrap:nowrap;padding-top:max(6px,env(safe-area-inset-top))}
           h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
           button{min-height:44px}
-          main{position:relative}
           #layout,#gutter,#hover{display:none}
-          nav,#side,#split.v #side{position:absolute;inset:0;z-index:10;width:auto;height:auto;max-height:none;visibility:hidden}
-          body[data-tab=files] nav,body[data-tab=code] #side{visibility:visible}
-          #files button,#rhandlers a,#rhandlers button{min-height:44px;font-size:15px}
-          #rhandlers a{padding-top:10px}
-          summary{padding:12px 6px}
-          #bar{flex-wrap:nowrap;overflow-x:auto;flex:none}
+          #side,#split.v #side,body.ide:not(.code) #side{display:flex;position:absolute;inset:0;z-index:10;width:auto;height:auto;max-height:none;visibility:hidden}
+          body[data-tab=code] #side{visibility:visible}
+          /* Folder tiles and the path replace the package tree. */
+          #space{flex-direction:column;overflow:auto}
+          #stool{width:auto;order:1;flex:none;border-right:0;border-top:1px solid var(--line)}
+          #stool>h2:first-child,#stree{display:none}
+          #smain{flex:1 0 auto;padding:10px 10px 0;overflow:visible}
+          #slist{overflow:visible}
+          #sbar button,#sbar select,#sfind{height:44px}
+          #sfind{font-size:16px;flex-basis:100%;order:-1}
+          #skinds{flex-wrap:nowrap;overflow-x:auto;padding-block:2px}
+          #skinds button{min-height:34px;flex:none;border-radius:17px}
+          #scrumbs button{min-height:36px}
+          .more{min-height:44px;width:44px}
+          .tile .open{padding-inline-end:46px}
+          .state,.list .state{right:48px}
+          .list .state{top:12px}
+          #docs{padding-top:0}
+          #nkinds{grid-template-columns:1fr 1fr}
+          #nkinds .open{grid-template-columns:30px 1fr;column-gap:8px}
+          #nkinds .tile i{width:30px;height:30px;font-size:15px}
+          #nkinds small{white-space:normal}
+          #nform input,#nform select{height:44px;font-size:16px}
+          #ftext{height:44px;font-size:16px}
+          #fclose{width:44px}
+          #nclose{width:44px;top:4px;right:4px}
+          #docs button{min-height:42px}
+          #home,body[data-tab=files] #docs{display:none}
+          #bar{flex:none}
           #bar button{flex:none}
-          #bar #path,#bar #warn{display:none}
-          #bar.has-warn{flex-wrap:wrap}
-          #bar.has-warn #warn{display:block}
+          #views button{padding:0 7px}
+          #path{display:none}
           /* View buttons in a row under the trash; fingers pan, so no bar there. */
           #zoom{inset:auto 6px 4px auto;flex-direction:row}
           .blocklyMainWorkspaceScrollbar.blocklyScrollbarHorizontal{display:none}
           #zoom button{width:44px;height:44px}
+          #pet{bottom:58px}
           #pick{display:block;position:absolute;z-index:75;left:6px;bottom:4px}
           #pick[aria-expanded=true]{left:auto;right:6px}
           /* A category is open: the list shrinks to its colours, blocks get the room. */
@@ -116,67 +419,198 @@
     </style>
 </head>
 <body>
+<script src="idea.js"></script>
 <header>
     <h1>The8Dungeon Blockly</h1>
+    <span class="i" id="proj"><b>T8</b>The8Dungeon</span>
+    <span class="i" hidden id="branch"><svg aria-hidden="true" viewBox="0 0 20 20"><path
+            d="M6 4.500a1.500 1.500 0 1 0 0 .010M6 6v8M6 15.500a1.500 1.500 0 1 0 0 .010M14 6.500a1.500 1.500 0 1 0 0 .010M14 8c0 3-8 2-8 5"/></svg><span></span></span>
+    <button aria-label="Search classes" class="i" data-tip="Search classes (Shift twice)" id="everywhere">
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+            <path d="M9 3.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM13 13l4 4"/>
+        </svg>
+    </button>
     <button class="ghost" data-tip="Switch: code beside or below the blocks" id="layout">Layout: side by side</button>
+    <button hidden id="save">Save</button>
+    <button class="ghost" hidden id="saveall"></button>
+    <button data-tip="Blocks an AI proposes: add or discard them" hidden id="ownb"></button>
     <button class="ghost" data-tip="Undo (Ctrl+Z)" id="undo">Undo</button>
     <button class="ghost" data-tip="Redo (Ctrl+Y)" id="redo">Redo</button>
-    <button class="ghost" data-tip="Whole workspace as JSON" id="export">Export</button>
-    <button class="ghost" data-tip="Add files from a JSON or a pasted Java class" id="import">Import</button>
 </header>
+<nav aria-label="Open classes" id="docs">
+    <button id="home">Workspace</button>
+</nav>
+<nav aria-label="Tool windows" class="i" id="stripe">
+    <button aria-label="Project" data-tool="project" title="Project">
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+            <path d="M2.500 5v10.500h15V6.500H10L8 4H3.500z"/>
+        </svg>
+    </button>
+    <button aria-label="Commit" data-tool="commit" title="Commit: new and changed classes">
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+            <path d="M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM2.500 10H7M13 10h4.500"/>
+        </svg>
+        <em id="nchange"></em></button>
+    <button aria-label="Blocks" id="sblocks" title="Blocks above the editor">
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+            <path d="M3 4h4c0 2 3 2 3 0h7v5h-7c0 2-3 2-3 0H3zM3 11h4M3 16h11v-4"/>
+        </svg>
+    </button>
+    <hr>
+    <button aria-label="To finish" data-win="todo" hidden id="stodo" title="To finish">
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+            <path d="M3 5.500l1.500 1.500L7 4M3 13l1.500 1.500L7 11.500M10 6h7M10 13.500h7"/>
+        </svg>
+    </button>
+    <button aria-label="Related" data-win="links" title="Related classes">
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+            <path d="M3 3.500h5v5H3zM12 11.500h5v5h-5zM5.500 8.500V14H12"/>
+        </svg>
+    </button>
+    <button aria-label="Problems" data-win="problems" id="sprob" title="Problems">
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+            <path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM10 6.500v4.500M10 13.500v.200"/>
+        </svg>
+    </button>
+</nav>
+<section aria-labelledby="tooltitle" class="i" id="tool">
+    <div class="bar"><h2 id="tooltitle">Project</h2>
+        <button aria-label="New element" id="toolnew" title="New element">
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+                <path d="M10 4v12M4 10h12"/>
+            </svg>
+        </button>
+        <button aria-label="Hide" id="toolhide" title="Hide">
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+                <path d="M4 10h12"/>
+            </svg>
+        </button>
+    </div>
+    <div id="changes"><p id="changesay"></p>
+        <button id="changeout">Export</button>
+    </div>
+    <ul id="tree"></ul>
+    <div aria-label="Width of the project tree" aria-orientation="vertical" id="tooledge" role="separator"
+         tabindex="0"></div>
+</section>
 <main>
-    <nav>
-        <h2>Files</h2>
-        <ul id="files"></ul>
-        <div class="tools">
-            <button id="new">New</button>
-            <button class="ghost" id="dup">Duplicate</button>
-            <button class="ghost" id="del">Delete</button>
+    <section aria-label="Workspace" id="space">
+        <div id="stool">
+            <h2>Packages</h2>
+            <ul id="stree"></ul>
+            <h2>Repo</h2>
+            <p id="rsrc">Not linked</p>
+            <div class="tools">
+                <button class="ghost" hidden id="rsnap">Snapshot</button>
+                <button class="ghost" id="rfolder">Open folder</button>
+                <input hidden id="rdir" multiple type="file" webkitdirectory>
+            </div>
         </div>
-        <div class="tools" id="jsontools"></div>
-        <h2>Repo</h2>
-        <p id="rsrc">Not linked</p>
-        <div class="tools">
-            <button class="ghost" hidden id="rsnap">Snapshot</button>
-            <button class="ghost" id="rfolder">Open folder</button>
-            <input hidden id="rdir" multiple type="file" webkitdirectory>
+        <div id="smain">
+            <div id="sbar">
+                <button id="new">New element</button>
+                <button class="ghost" id="import" title="Add classes from a JSON or a pasted Java class">Import</button>
+                <button class="ghost" id="export" title="Drafts and changed classes as JSON">Export</button>
+                <input aria-label="Search classes or events" autocomplete="off" id="sfind" spellcheck="false"
+                       type="search">
+                <select aria-label="Sort by" id="ssort">
+                    <option value="name">Sort: name</option>
+                    <option value="kind">Sort: type</option>
+                    <option value="state">Sort: my work first</option>
+                </select>
+                <select aria-label="View as" id="slook">
+                    <option value="tiles">Tiles</option>
+                    <option value="list">List</option>
+                </select>
+            </div>
+            <div aria-label="Show only these types" id="skinds" role="group"></div>
+            <div aria-label="Package" id="scrumbs" role="navigation"></div>
+            <div id="slist">
+                <ul id="sgrid"></ul>
+                <p id="sempty"></p>
+            </div>
         </div>
-        <details hidden id="rlist">
-            <summary id="rsum"></summary>
-            <input aria-label="Find a class or an event" autocomplete="off" id="rfind"
-                   placeholder="Find a class or an event" spellcheck="false" type="search">
-            <ul id="rhandlers"></ul>
-        </details>
-    </nav>
+    </section>
     <div id="split">
         <div id="blocks">
             <div aria-label="View" id="zoom" role="toolbar"></div>
             <button aria-expanded="false" id="pick">Add block</button>
         </div>
         <div id="gutter" role="separator" tabindex="0" title="Drag to resize"></div>
-        <div id="side">
+        <div data-view="code" id="side">
             <div id="bar">
+                <div aria-label="Show" id="views" role="group">
+                    <button data-view="code">Code</button>
+                    <button data-view="links">Related <em id="nlinks"></em></button>
+                    <button data-view="problems">Problems <em id="nprob"></em></button>
+                    <button data-view="todo">To finish <em id="ntodo"></em></button>
+                </div>
                 <button data-tip="Copy the Java code" id="copy">Copy code</button>
-                <button class="ghost" data-tip="Give each block field its own colour, also in the code"
-                        id="fields"></button>
-                <button class="ghost" data-tip="Colour the code of the block under the mouse" id="hover"></button>
-                <button data-tip="Copy where the file goes in the repo" id="copypath">Copy path</button>
-                <button data-tip="Copy a gh command that compiles every file on GitHub Actions" id="compile">Compile on
-                    GitHub
+                <button class="i" id="mark"></button>
+                <button aria-haspopup="true" aria-label="More for this class" class="ghost" id="moreb"
+                        popovertarget="morem">⋯
                 </button>
-                <button data-tip="Save the .java file" hidden id="download">Download .java</button>
                 <span id="path"></span>
                 <div id="warn"></div>
             </div>
-            <pre id="code">Loading Blockly…</pre>
+            <div class="menu" id="morem" popover>
+                <button hidden id="download" title="Save the .java file">Download .java</button>
+                <button id="copypath" title="Copy where the file goes in the repo">Copy path</button>
+                <button id="compile" title="Copy a gh command that compiles every file on GitHub Actions">Compile on
+                    GitHub
+                </button>
+                <button id="fields" title="Give each block field its own colour, also in the code"></button>
+                <button hidden id="look" title="Draw the page like an IntelliJ IDEA window"></button>
+                <button id="petb" title="The pet that walks under the blocks"></button>
+                <button id="hover" title="Colour the code of the block under the mouse"></button>
+            </div>
+            <div id="links">
+                <h3></h3>
+                <div id="luses"></div>
+                <h3></h3>
+                <div id="lusers"></div>
+            </div>
+            <div id="problems">
+                <p id="probsum" role="status"></p>
+                <ul id="problist"></ul>
+                <p id="probnote">Checked by this page. Only Compile on GitHub (in ⋯) runs the real Java compiler.</p>
+            </div>
+            <div hidden id="todo">
+                <p id="todosum"></p>
+                <button hidden id="todoall"></button>
+                <p id="todomsg" role="status"></p>
+                <ol id="todolist"></ol>
+            </div>
+            <div id="editor">
+                <div aria-hidden="true" class="i" id="lines"></div>
+                <pre id="code">Loading Blockly…</pre>
+            </div>
         </div>
     </div>
 </main>
+<section aria-labelledby="wintitle" class="i" hidden id="win">
+    <div aria-label="Height of this window" aria-orientation="horizontal" id="winedge" role="separator"
+         tabindex="0"></div>
+    <div class="bar"><h2 id="wintitle"></h2>
+        <button aria-label="Hide" id="winhide" title="Hide">
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+                <path d="M4 10h12"/>
+            </svg>
+        </button>
+    </div>
+</section>
+<footer class="i" id="status">
+    <div aria-label="Place" id="crumbs"></div>
+    <span id="at" title="Line:column"></span><span class="f">LF</span><span class="f">UTF-8</span><span class="f">4 spaces</span>
+</footer>
 <div aria-label="Panel" id="tabs" role="group">
-    <button data-tab="files">Files</button>
+    <button data-tab="files">Workspace</button>
     <button data-tab="blocks">Blocks</button>
     <button data-tab="code">Code</button>
 </div>
+
+<div class="menu" id="smenu" popover role="menu"></div>
+<div id="note" role="status"></div>
 
 <dialog id="dlg">
     <h3 id="dtitle"></h3>
@@ -201,6 +635,56 @@
     </form>
 </dialog>
 
+<dialog aria-labelledby="ntitle" id="nnew">
+    <h3 id="ntitle"></h3>
+    <ul id="nkinds"></ul>
+    <form hidden id="nform">
+        <div id="nextra"></div>
+        <label>Class name<input autocapitalize="off" autocomplete="off" id="nname" spellcheck="false"></label>
+        <label>Package<input autocapitalize="off" autocomplete="off" id="npkg" list="npkgs" spellcheck="false"></label>
+        <datalist id="npkgs"></datalist>
+        <p id="nmsg" role="status"></p>
+        <div class="tools">
+            <button id="nok">Create</button>
+            <button class="ghost" id="nback" type="button">Back</button>
+        </div>
+    </form>
+    <button aria-label="Close" class="ghost" id="nclose">✕</button>
+</dialog>
+
+<dialog aria-label="Find a block" id="find">
+    <input aria-label="Find a block" autocapitalize="off" autocomplete="off" id="ftext"
+           placeholder="Find a block, like teleport, health or LivingHurt" spellcheck="false" type="search">
+    <button aria-label="Close" class="ghost" id="fclose">✕</button>
+    <p id="fcount" role="status"></p>
+    <ul id="flist"></ul>
+</dialog>
+
+<dialog aria-label="Search classes" id="goto">
+    <input aria-controls="glist" aria-expanded="true" aria-label="Search classes" autocapitalize="off"
+           autocomplete="off" id="gtext" placeholder="Class name, or its capitals like TPH" role="combobox"
+           spellcheck="false">
+    <ul id="glist" role="listbox"></ul>
+</dialog>
+
+<dialog aria-labelledby="owntitle" id="own">
+    <h3 id="owntitle">Proposed blocks</h3>
+    <ul id="ownlist"></ul>
+    <div class="tools">
+        <button class="ghost" id="ownclose">Close</button>
+    </div>
+</dialog>
+
+<dialog id="clash">
+    <form method="dialog">
+        <h3 id="cltext"></h3>
+        <div class="tools">
+            <button value="ok">Replace</button>
+            <button class="ghost" value="cancel">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
 <dialog id="ask">
     <h3 id="atext"></h3>
     <div class="tools">
@@ -218,10 +702,26 @@
 <script src="imports-data.js"></script>
 <script src="mc-blocks.js"></script>
 <script src="core-blocks.js"></script>
+<script src="command-blocks.js"></script>
 <script src="java-parse.js"></script>
 <script src="java-blocks.js"></script>
 <script src="repo-index.js"></script>
 <script src="repo-link.js"></script>
+<script src="java-colours.js"></script>
+<script src="elements.js"></script>
+<script src="templates.js"></script>
+<script src="new-element.js"></script>
+<script src="find-block.js"></script>
+<script async src="java-api.js"></script>
+<script src="java-complete.js"></script>
+<script src="suggest.js"></script>
+<script src="problems.js"></script>
+<script src="pet.js"></script>
+<script src="own-blocks.js"></script>
+<script src="mcp-tools.js"></script>
+<script src="mcp.js"></script>
 <script src="workspace.js"></script>
+<script src="ide.js"></script>
+<script src="project.js"></script>
 </body>
 </html>

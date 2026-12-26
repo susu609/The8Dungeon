@@ -1,6 +1,6 @@
 /*
- * Workspace page: several handler files, each one saved Blockly
- * workspace. The whole set lives in localStorage and can be exported
+ * Workspace page: several classes, each one saved Blockly workspace; the
+ * open ones are tabs, all of them are tiles in the Workspace tab. The whole set lives in localStorage and can be exported
  * or imported as JSON.
  */
 {
@@ -12,6 +12,7 @@
   const java = ForgeJava.create(Blockly, ForgeBlocks.EVENTS);
   McBlocks.install(Blockly, java);
   CoreBlocks.install(Blockly, java);
+  CommandBlocks.install(Blockly, java, ForgeBlocks.EVENTS);
   JavaBlocks.install(Blockly, java);
 
   // Toolbox in the same order, names and hues as MCreator's procedure
@@ -44,13 +45,15 @@
       { kind: 'block', type: 'forge_call_value' },
     ]),
     cat('Java code', 'java', [
-      { kind: 'label', text: 'For classes opened from the repo' }, ...JavaBlocks.TOOLBOX]),
+      { kind: 'label', text: 'For classes opened from the repo' }, ...JavaBlocks.TOOLBOX,
+      { kind: 'label', text: 'Annotations: drop above a function, field or class name' },
+      ...JavaBlocks.ANNOTATIONS]),
     { kind: 'sep' },
     { kind: 'category', name: 'Block procedures', categorystyle: 'block',
       contents: [cat('Actions', 'block', mc('blockactions')),
         cat('Data', 'block', mc('blockdata')),
         cat('Energy & fluid', 'block', mc('energyandfluid'))] },
-    cat('Command parameters', 'commands', mc('commands')),
+    cat('Command parameters', 'commands', CommandBlocks.TOOLBOX),
     cat('Damage procedures', 'damage', mc('damagesources')),
     cat('Direction procedures', 'direction', mc('directionactions')),
     { kind: 'category', name: 'Entity procedures', categorystyle: 'entity',
@@ -86,6 +89,8 @@
     cat('Advanced', 'advanced', mc('advanced', CoreBlocks.TOOLBOX.advanced)),
   ];
 
+  OwnBlocks.install(java, TOOLBOX);
+
   // IntelliJ Darcula look for the block area.
   const darcula = Blockly.Theme.defineTheme('darcula', {
     base: Blockly.Themes.Classic,
@@ -106,7 +111,7 @@
   });
 
   // Same query as the phone styles in index.html.
-  const PHONE = matchMedia('(max-width:760px),(max-height:500px)');
+  const PHONE = matchMedia('(max-width:760px),(max-height:500px) and (pointer:coarse)');
 
   // On touch devices Blockly edits text fields through prompt(), which the
   // artifact frame blocks. Ask in the page instead.
@@ -125,11 +130,20 @@
     grid: { spacing: 24, length: 2, colour: '#3a3a3a', snap: false },
     toolbox: { kind: 'categoryToolbox', contents: TOOLBOX },
     trashcan: true,
+    plugins: { connectionChecker: JavaBlocks.checker(Blockly) },
     zoom: { controls: false, wheel: true, startScale: PHONE.matches ? 0.7 : 0.9 },
   });
 
   // Dropdown menus may use the whole page, not only the block area.
   Blockly.DropDownDiv.setBoundsElement(document.body);
+
+  // Before the page's own listener, so a drop is printed already settled.
+  JavaBlocks.watch(Blockly, ws);
+  OwnBlocks.onChange(() => {
+    ws.updateToolbox({ kind: 'categoryToolbox', contents: TOOLBOX });
+    FindBlock.forget();
+  });
+  FindBlock.init(ws, TOOLBOX, () => { if (PHONE.matches) setPicking(true); });
 
   // ---- state ----
 
@@ -156,8 +170,8 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORE));
-      if (s?.files?.length) {
-        s.files.forEach((f) => ForgeBlocks.migrate(f.blocks));
+      if (s?.files) {
+        s.files.forEach((f) => JavaBlocks.migrate(ForgeBlocks.migrate(f.blocks)));
         return s;
       }
       const old = JSON.parse(localStorage.getItem(OLD_STORE));
@@ -171,13 +185,14 @@
   }
 
   const state = load();
+  // The class in the editor; none when every tab is closed.
   const current = () => state.files.find((f) => f.id === state.current);
 
   // Repo classes without changes are not saved: they can be opened again.
   let full = false; // browser storage refused the last save
   function persist() {
-    const keep = state.files.filter((f) => !f.repo || f.changed);
-    const at = keep.some((f) => f.id === state.current) ? state.current : keep[0]?.id;
+    const keep = state.files.filter((f) => !f.repo || f.changed || f.kept);
+    const at = keep.some((f) => f.id === state.current) ? state.current : null;
     try {
       localStorage.setItem(STORE, JSON.stringify({ ...state, current: at, files: keep }));
       full = false;
@@ -193,64 +208,63 @@
 
   // ---- Java colouring (IntelliJ Darcula) ----
 
-  const KEYWORDS = new Set(('abstract boolean break byte case catch char class ' +
-    'continue default do double else enum extends final finally float for if ' +
-    'implements import instanceof int interface long new null package private ' +
-    'protected public return short static super switch this throw throws true ' +
-    'false try void while var record').split(' '));
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
-  const TOKEN = /(\/\/[^\n]*|\/\*[^]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@[\w.]+)|(\b\d[\w.]*)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)/g;
 
-  function highlight(code) {
+  // Text -> spans; classes[from + i] is the class of character i.
+  function paint(text, classes, from) {
     let out = '';
-    let last = 0;
-    let prevWord = '';
-    for (const m of code.matchAll(TOKEN)) {
-      out += esc(code.slice(last, m.index));
-      last = m.index + m[0].length;
-      const t = esc(m[0]);
-      let cls = '';
-      if (m[1]) cls = 'c';
-      else if (m[2]) cls = 's';
-      else if (m[3]) cls = 'a';
-      else if (m[4]) cls = 'n';
-      else if (m[5]) cls = KEYWORDS.has(m[5]) ? 'k'
-        : (code[m.index - 1] === ' ' &&
-          (prevWord === 'void' || /^[A-Z]/.test(prevWord))) ? 'f' : '';
-      else if (KEYWORDS.has(m[6])) cls = 'k';
-      out += cls ? '<span class="' + cls + '">' + t + '</span>' : t;
-      if (m[5] || m[6]) prevWord = m[5] || m[6];
+    for (let i = 0; i < text.length;) {
+      const cls = classes[from + i];
+      let end = i + 1;
+      const same = (c) => c === cls || (c?.p && c.p === cls?.p && c.cls === cls.cls);
+      while (end < text.length && same(classes[from + end])) end++;
+      const t = esc(text.slice(i, end));
+      if (cls?.p) {
+        out += '<span class="' + (cls.cls || '') + ' p-' + cls.p.level + '" data-p="' + cls.p.a + '" title="' +
+          esc(cls.p.text).replace(/"/g, '&quot;') + '">' + t + '</span>';
+      } else out += cls ? '<span class="' + cls + '">' + t + '</span>' : t;
+      i = end;
     }
-    return out + esc(code.slice(last));
+    return out;
   }
 
   // Text with block markers -> coloured HTML; each block's text sits in
   // <span class="blk" data-b="id"> so hovering the block can light it up.
   // Its own words sit in <span class="own">, so that the blocks inside it
   // stay unlit; line indents are left out.
+  let shownCode = '';
+  let marked = '[]'; // the problems underlined in it
   function setCode(text) {
+    shownCode = text;
     let html = '';
-    let inComment = false; // the text of a comment is a field of its own
-    const show = (t) => (inComment || /^(\/\/|\/\*+|\*+\/)$/.test(t.trim())
-      ? '<span class="c">' + esc(t) + '</span>' : highlight(t));
     const parts = text.split(
       /(\u0001[^\u0002]*\u0002|\u0003|\u0004[^\u0005]*\u0005|\u0006)/);
+    // Coloured as one text: a block's piece alone has no context.
+    const classes = JavaColours.classes(
+      parts.filter((p) => !/^[\u0001-\u0006]/.test(p)).join(''));
+    const marks = Problems.marks(JavaBlocks.plain(text));
+    marked = JSON.stringify(marks.map((p) => [p.a, p.b, p.level, p.text]));
+    // Errors last, over what else is there.
+    for (const p of [...marks].reverse()) {
+      for (let i = p.a; i < p.b; i++) classes[i] = { cls: classes[i]?.cls ?? classes[i], p };
+    }
+    let at = 0;
     for (const part of parts) {
       if (part[0] === '\u0001') {
         html += '<span class="blk" data-b="' + esc(part.slice(1, -1)) + '">';
       } else if (part[0] === '\u0004') {
         const name = part.slice(1, -1).split(':').pop();
-        inComment = name === 'DOC';
         html += '<span class="fld" style="--fc:' +
           (FIELD_COLOURS[name] || '#888') + '">';
       } else if (part === '\u0003' || part === '\u0006') {
         html += '</span>';
-        inComment = false;
-      }
-      else {
-        html += part.split(/(\s*\n\s*|^\s+|\s+$)/).map((s) =>
-          s.trim() ? '<span class="own">' + show(s) + '</span>' : s).join('');
+      } else {
+        for (const s of part.split(/(\s*\n\s*|^\s+|\s+$)/)) {
+          html += s.trim() ? '<span class="own">' + paint(s, classes, at) +
+            '</span>' : s;
+          at += s.length;
+        }
       }
     }
     $('code').innerHTML = html;
@@ -376,78 +390,185 @@
 
   function open(id) {
     state.current = id;
+    const f = current();
+    if (f) f.closed = false;
     loading = true;
     ws.clear();
-    Blockly.serialization.workspaces.load(
-      ForgeBlocks.migrate(current().blocks), ws, { recordUndo: false });
+    if (f) {
+      Blockly.serialization.workspaces.load(
+        ForgeBlocks.migrate(f.blocks), ws, { recordUndo: false });
+    }
     ws.clearUndo();
     loading = false;
-    persist();
-    renderFiles();
     renderCode();
+    persist();
+    renderDocs();
   }
 
-  function renderFiles() {
-    $('files').innerHTML = '';
-    for (const f of state.files) {
-      const li = document.createElement('li');
+  // ---- tabs of the open classes ----
+
+  const isOpen = (f) => !f.closed;
+
+  function renderDocs() {
+    const strip = $('docs');
+    const left = strip.scrollLeft;
+    strip.replaceChildren($('home'));
+    const home = document.body.dataset.tab === 'files';
+    $('home').setAttribute('aria-current', home);
+    let active = null;
+    for (const f of state.files.filter(isOpen)) {
+      const name = nameOf(f);
+      const tab = document.createElement('div');
+      tab.className = 'doc';
       const b = document.createElement('button');
-      b.textContent = nameOf(f) + '.java';
-      b.setAttribute('aria-current', f.id === state.current);
-      b.classList.toggle('changed', !!f.repo && !!f.changed);
-      b.title = f.repo ? (f.changed ? 'Changed: ' : 'Same as the repo: ') + f.repo : 'New class';
-      b.onclick = () => { open(f.id); showTab('blocks'); };
-      li.append(b);
-      $('files').append(li);
+      b.textContent = name;
+      const on = !home && f.id === state.current;
+      b.setAttribute('aria-current', on);
+      if (!f.repo) describe(f);
+      b.prepend(Elements.icon(f.kind || RepoLink.index?.kinds?.[f.repo]));
+      b.classList.add(!f.repo ? 'draft' : f.changed ? 'changed' : 'same');
+      b.title = f.repo ? (f.changed ? 'Changed: ' : 'Same as the repo: ') + f.repo
+        : 'New, only on this page';
+      b.onclick = () => edit(f);
+      const x = document.createElement('button');
+      x.className = 'x';
+      x.textContent = '×';
+      x.setAttribute('aria-label', 'Close ' + name);
+      x.onclick = () => close(f);
+      tab.onauxclick = (e) => { if (e.button === 1) close(f); };
+      tab.append(b, x);
+      strip.append(tab);
+      if (on) active = tab;
     }
+    strip.scrollLeft = left;
+    active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    window.Idea?.render();
   }
+
+  function edit(f) {
+    if (f.id !== state.current) open(f.id);
+    showTab('blocks');
+  }
+
+  // Closing never loses work: drafts and changed classes stay in the
+  // Workspace tab. Unchanged repo classes can be opened again.
+  function close(f) {
+    const tabs = state.files.filter(isOpen);
+    const at = tabs.indexOf(f);
+    const next = tabs[at + 1] || tabs[at - 1];
+    f.closed = true;
+    if (f.repo && !f.changed) state.files = state.files.filter((x) => x !== f);
+    leave(f, next);
+  }
+
+  // Shows another tab, or the Workspace, when f was the one in the editor.
+  function leave(f, next) {
+    if (f.id !== state.current) {
+      persist();
+      renderDocs();
+      renderSpace();
+      return;
+    }
+    open(next ? next.id : null);
+    if (!next) showTab('files');
+    renderSpace();
+  }
+
+  // Tabs of the classes this one uses and of those that use it.
+  function renderLinks(f, code) {
+    const list = f ? elements() : [];
+    const byName = new Map(list.map((i) => [i.name, i]));
+    const own = f && nameOf(f);
+    if (f) f.uses = [...RepoIndex.namesIn(code)];
+    const uses = (f ? f.uses : []).filter((n) => n !== own).map((n) => byName.get(n)).filter(Boolean);
+    // The page's own version of a class counts, not the one in the repo.
+    const users = list.filter((i) => i.name !== own &&
+      (i.file?.uses || RepoLink.index?.uses?.[i.path] || []).includes(own));
+    const key = JSON.stringify([uses, users].map((l) => l.map((i) => i.path)));
+    if ($('links').dataset.key === key) return; // keep the scroll
+    $('links').dataset.key = key;
+    $('nlinks').textContent = uses.length + users.length || '';
+    for (const [id, items, label] of [['luses', uses, 'Uses '], ['lusers', users, 'Used by ']]) {
+      const box = $(id);
+      box.previousElementSibling.textContent = label + items.length +
+        (items.length === 1 ? ' class' : ' classes');
+      box.replaceChildren(...items.sort((a, b) => a.name.localeCompare(b.name)).map((i) => {
+        const button = document.createElement('button');
+        button.append(Elements.icon(i.kind), i.name);
+        button.title = i.kind + ': ' + i.path;
+        button.onclick = () => openElement(i);
+        return button;
+      }));
+    }
+    $('links').scrollTop = 0;
+  }
+
+  // What the right side shows: 'code', 'links', 'problems' or 'todo'.
+  function showView(view) {
+    if (window.Idea?.show(view)) return; // opens in a window below the code
+    $('side').dataset.view = view;
+    for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.view === view);
+  }
+  for (const b of $('views').children) b.onclick = () => showView(b.dataset.view);
+  showView('code');
+  // The More menu opens under its button.
+  $('morem').addEventListener('toggle', () => {
+    const r = $('moreb').getBoundingClientRect();
+    const m = $('morem');
+    m.style.left = Math.max(4, r.right - m.offsetWidth) + 'px';
+    m.style.top = Math.min(r.bottom + 2, innerHeight - m.offsetHeight - 4) + 'px';
+  });
 
   let files = [];
   function renderCode() {
     const r = ForgeJava.generateFiles(java, ws, true);
     files = r.files;
     const f = current();
-    if (f?.repo && files.length) f.changed = hash(JavaBlocks.plain(files[0].code)) !== f.base;
-    $('del').textContent = f?.repo ? 'Close' : 'Delete';
+    if (f && files.length) {
+      const code = JavaBlocks.plain(files[0].code);
+      if (f.repo) f.changed = hash(code) !== f.base;
+      f.path = RepoIndex.JAVA + files[0].path;
+      f.kind = RepoIndex.kindOf(f.path, code);
+    }
     setCode(files.length
       ? files.map((f) => f.code).join('\n// ----\n\n')
-      : '// Drag a "class … when … do" block in from Events.');
+      : f ? '// Drag a "class" block in from Global triggers.' : '');
     $('path').textContent =
       files.map((f) => 'src/main/java/' + f.path).join(', ') +
       (f?.repo ? (f.changed ? '  (changed)' : '  (same as the repo)') : '');
+    $('path').title = $('path').textContent;
     const warnings = RepoLink.check(ws, files, f?.repo);
-    if (full) warnings.unshift('Browser storage is full: Export now, changes are no longer saved');
     if (r.loose.length) {
       warnings.unshift(r.loose.length + ' block(s) outside a class are ignored');
     }
-    $('warn').innerHTML = '';
-    for (const w of warnings) {
-      const d = document.createElement('div');
-      d.textContent = w;
-      $('warn').append(d);
-    }
-    $('bar').classList.toggle('has-warn', warnings.length > 0);
+    renderLinks(f, files.length ? JavaBlocks.plain(files[0].code) : '');
+    const [, pkg, name] = f?.path?.match(/java\/(.+)\/(\w+)\.java$/) || [];
+    // Entities of the repo are checked too.
+    const made = f?.made || (f?.kind === 'Entity' ? { kind: 'Entity', extra: {} } : null);
+    NewElement.renderSteps(made, name, pkg?.replace(/\//g, '.'));
+    $('warn').textContent = full ? 'Browser storage is full: Export now, changes are no longer saved' : '';
+    Problems.update(f ? warnings : []);
     $('undo').disabled = !ws.getUndoStack().length;
     $('redo').disabled = !ws.getRedoStack().length;
   }
 
   ws.addChangeListener((e) => {
     // Folding is not an edit.
-    if (loading || e.isUiEvent || e.element === 'collapsed') return;
+    if (loading || e.isUiEvent || e.element === 'collapsed' || !current()) return;
     current().blocks = Blockly.serialization.workspaces.save(ws);
     renderCode(); // finds out if a repo class changed
     persist();
-    renderFiles();
+    renderDocs();
   });
 
-  // ---- file buttons ----
+  // ---- new, duplicate, delete ----
 
-  $('new').onclick = () => {
-    const f = { id: uid(), blocks: sheet(freeName('Handler')) };
+  // made: what the New element dialog was asked for, see new-element.js.
+  function add(blocks, made) {
+    const f = { id: uid(), blocks, made };
     state.files.push(f);
-    open(f.id);
-    showTab('blocks');
-  };
+    edit(f);
+  }
 
   function rename(blocks, name) {
     const cls = blocks.blocks?.blocks?.find(
@@ -469,32 +590,146 @@
     walk(view);
   }
 
-  $('dup').onclick = () => {
-    const copy = JSON.parse(JSON.stringify(current().blocks));
-    rename(copy, freeName(nameOf(current()) + 'Copy'));
-    const f = { id: uid(), blocks: copy };
-    state.files.push(f);
-    open(f.id);
-    showTab('blocks');
+  function duplicate(f) {
+    const copy = JSON.parse(JSON.stringify(f.blocks));
+    rename(copy, freeName(nameOf(f) + 'Copy'));
+    add(copy, f.made);
+  }
+
+  // Drafts are gone for good, repo classes go back to the repo's version.
+  let asked = null;
+  function askRemove(f) {
+    asked = f;
+    $('atext').textContent = f.repo ? 'Undo all your changes to ' + nameOf(f) + '?'
+      : 'Delete ' + nameOf(f) + '?';
+    $('ayes').textContent = f.repo ? 'Undo changes' : 'Delete';
+    $('ask').showModal();
+  }
+  $('ano').onclick = () => $('ask').close();
+  $('ayes').onclick = () => {
+    $('ask').close();
+    state.files = state.files.filter((f) => f !== asked);
+    leave(asked, null);
   };
 
-  $('del').onclick = () => {
-    const f = current();
-    if (f.repo && !f.changed) return remove();
-    $('atext').textContent = f.repo ? 'Close ' + nameOf(f) + '.java and lose your changes?'
-      : 'Delete ' + nameOf(f) + '.java?';
-    $('ayes').textContent = f.repo ? 'Close it' : 'Delete';
-    $('ask').showModal();
-  };
-  $('ano').onclick = () => $('ask').close();
-  $('ayes').onclick = () => { $('ask').close(); remove(); };
-  function remove() {
-    state.files = state.files.filter((f) => f.id !== state.current);
-    if (!state.files.length) {
-      state.files.push({ id: uid(), blocks: sheet('WelcomeHandler') });
+  // ---- the Workspace tab (elements.js) ----
+
+  const { MOD } = Templates;
+  const OUTSIDE = 'outside the mod';
+
+  // Drafts saved before kinds existed: generate them once.
+  function describe(f) {
+    if (f.path) return;
+    const tmp = new Blockly.Workspace();
+    try {
+      Blockly.serialization.workspaces.load(f.blocks, tmp, { recordUndo: false });
+      const g = ForgeJava.generateFiles(java, tmp, false).files[0];
+      f.path = RepoIndex.JAVA + (g ? g.path : nameOf(f) + '.java');
+      f.kind = g ? RepoIndex.kindOf(f.path, g.code) : 'Class';
+      f.uses = g ? [...RepoIndex.namesIn(g.code)] : [];
+    } finally {
+      tmp.dispose();
     }
-    open(state.files[0].id);
   }
+
+  function element(path, kind, file, events) {
+    const pkg = path.slice(RepoIndex.JAVA.length, path.lastIndexOf('/'))
+      .replace(/\//g, '.');
+    return {
+      key: file?.id || path,
+      name: file ? nameOf(file) : path.split('/').pop().replace('.java', ''),
+      kind,
+      pkg: pkg === MOD ? '' : pkg.startsWith(MOD + '.')
+        ? pkg.slice(MOD.length + 1) : OUTSIDE,
+      title: (events?.length ? events.join(', ') + '\n' : '') + path,
+      state: !file ? '' : !file.repo ? 'draft' : file.changed ? 'changed'
+        : isOpen(file) ? 'open' : '',
+      path,
+      file,
+    };
+  }
+
+  function elements() {
+    const index = RepoLink.index;
+    const mine = new Map(state.files.filter((f) => f.repo).map((f) => [f.repo, f]));
+    const events = new Map((index?.handlers || [])
+      .map((h) => [h.path, h.methods.map((m) => m.event)]));
+    const out = [];
+    for (const f of state.files) {
+      if (!f.repo) describe(f);
+      if (!f.repo) out.push(element(f.path, f.kind, f));
+      // Changed here, but no longer (or not yet) in the linked repo.
+      else if (!index?.javaFiles.includes(f.repo)) {
+        out.push(element(f.repo, f.kind || 'Class', f));
+      }
+    }
+    for (const path of index?.javaFiles || []) {
+      // A snapshot written before kinds existed has none.
+      const kind = index.kinds?.[path] || (events.has(path) ? 'Event' : 'Class');
+      out.push(element(path, kind, mine.get(path), events.get(path)));
+    }
+    return out;
+  }
+
+  const openElement = (i) => (i.file ? edit(i.file) : RepoLink.openClass(i.path));
+
+  Elements.init({
+    items: elements,
+    open: openElement,
+    menu: (i) => [
+      ['Open', () => openElement(i)],
+      ['Duplicate', async () => {
+        if (i.file) return duplicate(i.file);
+        // Read from the repo first; its own tab is not wanted.
+        if (!await RepoLink.openClass(i.path)) return;
+        const f = current();
+        duplicate(f);
+        close(f);
+      }],
+      ['Copy path', () => navigator.clipboard.writeText(i.path).catch(() => {})],
+      ...(i.file && isOpen(i.file) ? [['Close tab', () => close(i.file)]] : []),
+      ...(i.state === 'draft' ? [['Delete…', () => askRemove(i.file)]] : []),
+      ...(i.state === 'changed' ? [['Undo changes…', () => askRemove(i.file)]] : []),
+    ],
+  });
+
+  // Drawn only while it is on screen.
+  function renderSpace() {
+    window.Idea?.render();
+    if (document.body.dataset.tab === 'files') Elements.render();
+  }
+  $('home').onclick = () => showTab('files');
+
+  NewElement.init({
+    outside: OUTSIDE,
+    packages: () => RepoLink.index?.packages || [],
+    taken: (name, pkg) => {
+      const path = RepoIndex.JAVA + (pkg + '.' + name).replace(/\./g, '/') + '.java';
+      return elements().some((i) => i.path === path);
+    },
+    count: (n) => { // steps left, null when the class needs none
+      const b = $('views').querySelector('[data-view=todo]');
+      b.hidden = n === null;
+      $('ntodo').textContent = n || '✓';
+      $('ntodo').classList.toggle('left', n > 0);
+      if (b.hidden && $('side').dataset.view === 'todo') showView('code');
+    },
+    showSteps: () => showView('todo'),
+    create(made, name, pkg, text) {
+      showView('code');
+      if (text) return add(javaSheet(text), made);
+      const blocks = sheet(name);
+      blocks.blocks.blocks[0].fields.PACKAGE = pkg;
+      add(blocks, made);
+    },
+    repoPath: RepoLink.classPath,
+    openPath: RepoLink.openClass,
+    copy,
+    text: textOf,
+    change,
+    lang: () => RepoLink.index?.lang,
+    refresh: () => { renderCode(); renderSpace(); },
+  });
 
   // ---- undo, copy, download ----
 
@@ -510,7 +745,7 @@
   }
   $('copy').onclick = () => copy($('copy'), $('code').textContent);
   // textContent has no markers: they become spans in setCode.
-  $('copypath').onclick = () => copy($('copypath'), $('path').textContent);
+  $('copypath').onclick = () => copy($('copypath'), files.map((f) => RepoIndex.JAVA + f.path).join('\n'));
 
   // Compile check: GitHub Actions (.github/workflows/blockly-compile.yml)
   // takes every file of the workspace as gzip+base64 JSON. The frame cannot
@@ -552,7 +787,7 @@
   };
 
   // Downloads only work when the page is opened directly, not in a frame.
-  const topLevel = window.top === window;
+  const topLevel = window.top === window && !new URLSearchParams(location.search).has('ide');
   $('download').hidden = !topLevel;
   function save(name, text, type) {
     const a = document.createElement('a');
@@ -591,10 +826,7 @@
 
   function importText(text) {
     if (!/^\s*[{[]/.test(text)) { // a Java class
-      const f = { id: uid(), blocks: javaSheet(text) };
-      state.files.push(f);
-      open(f.id);
-      showTab('blocks');
+      add(javaSheet(text));
       return;
     }
     const data = JSON.parse(text);
@@ -605,7 +837,7 @@
     const good = [];
     for (const f of list) {
       if (!f?.blocks) continue;
-      const file = { id: uid(), blocks: ForgeBlocks.migrate(f.blocks) };
+      const file = { id: uid(), blocks: JavaBlocks.migrate(ForgeBlocks.migrate(f.blocks)) };
       // Try it first: a file with unknown blocks must not get into the list.
       const trial = new Blockly.Workspace();
       try {
@@ -621,8 +853,7 @@
       state.files.push(last);
     }
     if (!last) throw new Error('No files or blocks in this JSON.');
-    open(last.id);
-    showTab('blocks');
+    edit(last);
   }
 
   $('dok').onclick = () => {
@@ -644,6 +875,7 @@
 
   // ---- repo classes as blocks ----
 
+  const clean = (text) => text.replace(/\r\n?/g, '\n').replace(/^\ufeff/, '');
   function hash(text) {
     let h = 5381;
     for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) | 0;
@@ -653,7 +885,7 @@
   // Big classes open as an outline: functions folded.
   function javaSheet(text) {
     const cls = JavaParse.parse(text);
-    const count = JSON.stringify(cls).split('"extraState"').length;
+    const count = JSON.stringify(cls).split(/"type":"java_(?:stmt|member)"/).length;
     if (count > (PHONE.matches ? 30 : 80)) {
       const walk = (b) => {
         if (/^(event|function)$/.test(b.extraState.k) && b.inputs) b.collapsed = true;
@@ -665,16 +897,48 @@
     return { blocks: { blocks: [{ ...cls, x: 30, y: 30 }] } };
   }
 
+  // A repo class as text, with the changes made on this page.
+  const printed = new WeakMap(); // blocks -> their Java
+  async function textOf(path) {
+    const f = state.files.find((x) => x.repo === path && x.changed);
+    return f ? textOfFile(f) : clean(await RepoLink.source(path));
+  }
+  function textOfFile(f) {
+    if (!printed.has(f.blocks)) {
+      const tmp = new Blockly.Workspace();
+      try {
+        Blockly.serialization.workspaces.load(f.blocks, tmp, { recordUndo: false });
+        printed.set(f.blocks, ForgeJava.generateFiles(java, tmp, false).files[0].code);
+      } finally { tmp.dispose(); }
+    }
+    return printed.get(f.blocks);
+  }
+
+  // Edits a repo class as text, in a tab of its own that stays behind.
+  async function change(path, edit) {
+    const text = await textOf(path);
+    const next = edit(text);
+    if (next === text) return;
+    const blocks = javaSheet(next); // throws before anything is touched
+    let f = state.files.find((x) => x.repo === path);
+    if (!f) {
+      f = { id: uid(), repo: path, base: hash(clean(await RepoLink.source(path))) };
+      state.files.push(f);
+    }
+    Object.assign(f, { blocks, changed: true, closed: false, uses: [...RepoIndex.namesIn(next)] });
+    persist();
+    renderDocs();
+  }
+
   // Opens a repo class, and one of its methods if named.
   function showClass(path, text, method) {
     let f = state.files.find((x) => x.repo === path);
     if (!f) {
       f = { id: uid(), repo: path, changed: false, blocks: javaSheet(text),
-        base: hash(text.replace(/\r\n?/g, '\n').replace(/^\ufeff/, '')) };
+        base: hash(clean(text)) };
       state.files.push(f);
     }
-    open(f.id);
-    showTab('blocks');
+    edit(f);
     if (method) goTo(method);
   }
 
@@ -702,14 +966,14 @@
     }
     for (const m of code.matchAll(/(?<![\w.])[A-Z]\w*/g)) {
       const path = RepoLink.classPath(m[0]);
-      if (path && path !== current().repo) out.set('Open ' + m[0], () => RepoLink.openClass(path));
+      if (path && path !== current()?.repo) out.set('Open ' + m[0], () => RepoLink.openClass(path));
     }
     return [...out].slice(0, 8);
   };
 
   function foldAll() {
     const list = ws.getAllBlocks(false).filter((b) => b.type === 'java_member'
-      ? /^(event|function)$/.test(b.src_.k) && b.src_.t.some((t) => t.d)
+      ? /^(event|function)$/.test(b.src_.k) && b.src_.t.some((t) => t.d && !t.ann)
       : /^forge_(function|event_handler)$/.test(b.type));
     const fold = list.some((b) => !b.isCollapsed());
     Blockly.Events.setGroup(true);
@@ -747,9 +1011,20 @@
   // Blockly's own trashcan stays (it is a drop target); give it a tooltip.
   const trash = document.querySelector('#blocks .blocklyTrash');
   if (trash) {
-    // Own drawing over Blockly's sprite (hidden by CSS); same 47x60 box.
+    // Own drawing in the same 47x60 box as Blockly's.
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'trash-icon');
+    // Blockly's picture comes from its server, which the page may not load:
+    // drop it, and let a clear box take the mouse in its place.
+    for (const el of trash.querySelectorAll('image, .blocklyTrashLid')) {
+      el.style.setProperty('display', 'none', 'important');
+      el.removeAttribute('href');
+      el.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
+    }
+    const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    for (const [k, v] of Object.entries({ width: 47, height: 60,
+      fill: 'transparent' })) hit.setAttribute(k, v);
+    trash.append(hit);
     g.innerHTML = '<path d="M8 18h31M18 18v-5h11v5"/>' +
       '<path d="M11 18l3 34h19l3-34"/><path d="M20 26v19M27 26v19"/>';
     trash.append(g);
@@ -765,8 +1040,9 @@
   try { layout = { ...layout, ...JSON.parse(localStorage.getItem(LAYOUT)) }; }
   catch (e) {}
 
+  const stacked = () => layout.vertical || !!window.Idea?.on;
   function applyLayout() {
-    const v = layout.vertical;
+    const v = stacked();
     $('split').classList.toggle('v', v);
     $('side').style.setProperty('--size', layout.size[v ? 'v' : 'h'] + '%');
     $('layout').textContent = 'Layout: ' + (v ? 'stacked' : 'side by side');
@@ -777,7 +1053,7 @@
 
   function resizeTo(x, y) {
     const r = $('split').getBoundingClientRect();
-    const v = layout.vertical;
+    const v = stacked();
     const pct = v ? (r.bottom - y) / r.height : (r.right - x) / r.width;
     layout.size[v ? 'v' : 'h'] = Math.round(Math.min(85, Math.max(15, pct * 100)));
     applyLayout();
@@ -788,7 +1064,7 @@
   };
   $('gutter').onpointerup = () => { $('gutter').onpointermove = null; };
   $('gutter').onkeydown = (e) => {
-    const k = layout.vertical ? 'v' : 'h';
+    const k = stacked() ? 'v' : 'h';
     const d = { ArrowLeft: 2, ArrowUp: 2, ArrowRight: -2, ArrowDown: -2 }[e.key];
     if (!d) return;
     layout.size[k] = Math.min(85, Math.max(15, layout.size[k] + d));
@@ -797,15 +1073,22 @@
   new ResizeObserver(() => Blockly.svgResize(ws)).observe($('blocks'));
   applyLayout();
 
-  // ---- phone: Files / Blocks / Code tabs, block list on demand ----
+  // ---- panels: Workspace over the editor; Blocks / Code on phones ----
 
   function showTab(tab) {
+    if (tab !== 'files' && !current()) tab = 'files'; // nothing to edit
     document.body.dataset.tab = tab;
+    $('split').inert = tab === 'files';
+    $('space').inert = tab !== 'files';
     for (const b of document.querySelectorAll('#tabs button')) {
       b.setAttribute('aria-pressed', b.dataset.tab === tab);
     }
     Blockly.hideChaff();
     if (tab === 'code' && lastSelected) showInCode(lastSelected);
+    renderDocs();
+    renderSpace();
+    state.home = tab === 'files';
+    persist();
   }
   for (const b of document.querySelectorAll('#tabs button')) {
     b.onclick = () => showTab(b.dataset.tab);
@@ -844,16 +1127,188 @@
   });
 
   function applyPhone() {
-    const home = PHONE.matches ? $('jsontools') : document.querySelector('header');
-    home.append($('export'), $('import'));
     setPicking(false);
   }
   PHONE.addEventListener('change', applyPhone);
   applyPhone();
-  showTab('blocks');
 
-  RepoLink.init({ onChange: renderCode, showClass });
+  // Classes of the other tabs that differ from the repo, as text.
+  async function draftSources() {
+    const out = {};
+    for (const f of state.files) {
+      if (f === current() || (f.repo && !f.changed)) continue;
+      try { out[f.path || f.id] = await textOfFile(f); } catch (e) {}
+    }
+    return out;
+  }
+  Suggest.init(ws, {
+    code: () => ForgeJava.generateFiles(java, ws, true).files[0]?.code || '',
+    path: () => current()?.repo || current()?.path,
+    drafts: draftSources,
+  });
 
-  if (!current()) state.current = state.files[0].id;
+  Pet.init(() => { window.Ide?.showCode?.(); showView('problems'); if (PHONE.matches) showTab('code'); });
+  Problems.init(ws, {
+    code: () => (current() && ForgeJava.generateFiles(java, ws, true).files[0]?.code) || '',
+    path: () => current()?.repo || current()?.path,
+    // Draws the code again when other words are underlined than before.
+    mark(list) {
+      const key = JSON.stringify(list.map((p) => [p.a, p.b, p.level, p.text]));
+      if (key !== marked) setCode(shownCode);
+    },
+    count: (n) => Pet.news(n),
+    show(id, at) {
+      const block = ws.getBlockById(id);
+      if (!block) return;
+      for (let p = block; p; p = p.getSurroundParent()) p.setCollapsed(false);
+      ws.centerOnBlock(id);
+      Blockly.common.setSelected(block);
+      if (PHONE.matches) { showTab('blocks'); return; }
+      showView('code');
+      const word = $('code').querySelector('[data-p="' + at + '"]');
+      (word || $('code')).scrollIntoView({ block: 'center', inline: 'nearest' });
+    },
+    changed() {
+      if (current()) current().blocks = Blockly.serialization.workspaces.save(ws);
+      renderCode();
+      persist();
+      renderDocs();
+    },
+  });
+
+  Mcp.init({
+    ws,
+    code: () => JavaBlocks.plain(ForgeJava.generateFiles(java, ws, false).files[0]?.code || ''),
+    path: () => current()?.repo || current()?.path,
+    textOf,
+    openClass: RepoLink.openClass,
+    addDraft: (blocks) => add(blocks),
+    openDraft: (d) => edit(d.f),
+    drafts: () => state.files.filter((f) => !f.repo).map((f) => ({ f, name: nameOf(f), code: () => textOfFile(f) })),
+  });
+
+  // ---- inside IntelliJ IDEA (ide.js) ----
+
+  const sourceNow = async (path) => {
+    try { return clean(await RepoLink.source(path)); } catch (e) { return null; }
+  };
+  // Classes edited in IDEA: tabs without changes of their own follow.
+  async function follow() {
+    let mine = false;
+    for (const f of [...state.files]) {
+      if (!f.repo) continue;
+      const text = await sourceNow(f.repo);
+      const same = text !== null && hash(text) === f.base;
+      f.stale = !same;
+      if (same || f.changed) continue;
+      f.stale = false;
+      mine ||= f === current();
+      if (text === null) { // deleted there
+        state.files = state.files.filter((x) => x !== f);
+        continue;
+      }
+      try { Object.assign(f, { blocks: javaSheet(text), base: hash(text), kept: false }); } catch (e) { /* half typed: next time */ mine = false; }
+    }
+    if (mine) {
+      const { scrollX, scrollY } = ws;
+      open(current()?.id ?? null);
+      ws.scroll(scrollX, scrollY);
+    }
+    if (!current()) showTab('files');
+    renderDocs();
+    renderSpace();
+  }
+
+  // Why a class may not be written without asking, or ''.
+  async function clash(f) {
+    const text = await sourceNow(f.repo || f.path);
+    if (!f.repo) return text === null ? '' : nameOf(f) + ' already exists in the project. Replace it?';
+    if (text === null) return nameOf(f) + ' was deleted in IDEA. Create it again?';
+    return hash(text) === f.base ? '' : nameOf(f) + ' was also changed in IDEA. Replace that version? ' +
+      (window.Project?.linked ? 'IDEA keeps it in Local History.' : 'Ctrl+Z there brings it back.');
+  }
+  // Writes a class into the project. Its blocks are kept, so that blocks
+  // from the toolbox come back as they are.
+  async function saveClass(f, write) {
+    describe(f);
+    if (f.repo && f.path !== f.repo) {
+      throw new Error('Rename a class in IDEA (Shift+F6), so that other classes follow. Here it must stay ' + f.repo.split('/').pop());
+    }
+    const text = textOfFile(f);
+    await write(f.path, text);
+    Object.assign(f, { repo: f.path, base: hash(text), changed: false, stale: false,
+      kept: f.blocks.blocks?.blocks.length > 1 || /"type":"(?!java_)/.test(JSON.stringify(f.blocks)) });
+    persist();
+  }
+  // Where the words of a block stand in its file: [from, to] for each piece
+  // of a line, without the blocks inside it, as setCode() lights them up.
+  function partsOf(id) {
+    const out = [];
+    const open = [];
+    let at = 0;
+    for (const part of (files[0]?.code || '').split(/(\u0001[^\u0002]*\u0002|\u0003|\u0004[^\u0005]*\u0005|\u0006)/)) {
+      if (part[0] === '\u0001') open.push(part.slice(1, -1));
+      else if (part === '\u0003') open.pop();
+      else if (!/^[\u0004\u0006]/.test(part)) {
+        for (const s of part.split(/(\s*\n\s*|^\s+|\s+$)/)) {
+          if (s.trim() && open.at(-1) === id) out.push([at, at + s.length]);
+          at += s.length;
+        }
+      }
+    }
+    return out;
+  }
+
+  // Name of the method a block stands in, or ''.
+  function memberOf(id) {
+    for (let b = ws.getBlockById(id); b; b = b.getSurroundParent()) {
+      if (/^(java_member|forge_function|forge_event_handler)$/.test(b.type)) return b.getFieldValue('NAME') || '';
+    }
+    return '';
+  }
+
+  window.Workspace = {
+    follow, clash, saveClass, partsOf, showView,
+    current,
+    // What to save: the class shown, and with it every changed one. Other
+    // drafts wait until they are opened, so that no file comes unasked.
+    unsaved() {
+      const shown = document.body.dataset.tab !== 'files' && current();
+      const all = state.files.filter((f) => (f.repo ? f.changed : f === shown));
+      return { now: all.find((f) => f === shown), all };
+    },
+    changed: () => state.files.filter((f) => f.repo && f.changed),
+    refresh: () => { renderCode(); renderDocs(); renderSpace(); },
+    elements,
+    open: openElement,
+    layout: applyLayout,
+    onSelect(run) {
+      ws.addChangeListener((e) => {
+        if (e.type === Blockly.Events.SELECTED && e.newElementId) run(e.newElementId, memberOf(e.newElementId));
+      });
+    },
+    onEdit(run) {
+      ws.addChangeListener((e) => { if (!loading && !e.isUiEvent && e.element !== 'collapsed') run(); });
+    },
+    // The block to light up in the code: under the mouse, or else selected.
+    onLight(run) {
+      const tell = () => {
+        const id = (hoverOn && hovered) || Blockly.getSelected()?.id;
+        const block = id && ws.getBlockById(id);
+        run(block ? id : null, block ? block.getColour() : '');
+      };
+      ws.getParentSvg().addEventListener('mouseover', tell);
+      ws.getParentSvg().addEventListener('mouseleave', tell);
+      ws.addChangeListener((e) => { if (e.type === Blockly.Events.SELECTED) tell(); });
+      return tell;
+    },
+    resize: () => Blockly.svgResize(ws),
+  };
+
+  RepoLink.init({ onChange: () => { renderCode(); renderSpace(); }, showClass });
+
+  const start = state.home ?? true;
   open(state.current);
+  showTab(start ? 'files' : 'blocks');
+  window.Idea?.start();
 }

@@ -6,13 +6,18 @@
  *   "text"                    printed as is
  *   { f, l, r }               field f, label l; r = original text when the
  *                             field shows a one-line version of it
+ *   { v, l }                  value input v: a java_expr block, or any value
  *   { d, l, s, i, nb, m }     statement input d: s = 'b' own lines,
  *                             'i' same line, 'e' empty braces; i = indent;
  *                             nb = no braces in the source; m = members
  *   { imp }                   where new imports go
+ *   { d: 'ANN', ann: 1 }      slot for java_ann blocks, one per annotation,
+ *                             and for the comment of a class;
+ *                             their extraState.w is the text up to the next
+ *                             annotation or the declaration, when not '\n'
  * extraState.k is the kind (colour, label), g the blank lines above it
  * (-1: on the same line as the block before), x extra indent.
- * Expressions stay text: one block per statement, not per operator.
+ * Expressions stay text, in a java_expr block of their own.
  */
 (function (root) {
   const TOKEN = /(\/\/[^\n]*|\/\*[^]*?\*\/)|("""[^]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|([A-Za-z_$][\w$]*)|(\d[\w.]*)|(->|::|==|!=|<=|>=|&&|\|\||\+\+|--|[-+*/%&|^]=|[^\s])/g;
@@ -110,7 +115,11 @@
         if (h.imp) { lit(h.a); t.push({ imp: 1 }); continue; }
         lit(h.a);
         const { a: ha, b: hb, kids, abs, ...item } = h;
-        if (kids) {
+        if (item.ann) {
+          const next = kids.reduceRight((below, kid) => (
+            below ? { ...kid, next: { block: below } } : kid), null);
+          if (next) inputs[item.d] = { block: next };
+        } else if (kids) {
           item.d = 'D' + n++;
           if (abs !== undefined) item.i = abs - base;
           else if (kids.length && indentOf(kids[0].a) !== base) item.x = indentOf(kids[0].a) - base;
@@ -123,9 +132,18 @@
         } else {
           const raw = strip(src.slice(ha, hb), base);
           const text = item.c ? flatComment(raw) : flat(raw);
-          if (text !== raw) item.r = raw;
-          item.f = item.f || 'T' + n++;
-          fields[item.f] = text;
+          const name = item.f || 'T' + n++;
+          if (item.v) {
+            item.v = name;
+            delete item.f;
+            const code = { f: 'CODE', l: 'code', ...(text !== raw ? { r: raw } : {}) };
+            inputs[name] = { block: { type: 'java_expr', extraState: { k: 'expr', t: [code] },
+              fields: { CODE: text } } };
+          } else {
+            if (text !== raw) item.r = raw;
+            item.f = name;
+            fields[name] = text;
+          }
         }
         t.push(item);
         pos = hb;
@@ -182,15 +200,6 @@
               run.push(c = next);
             }
             const end = run.at(-1).b;
-            // A comment right above a member belongs to it.
-            if (type === 'java_member' && i < j && c.b <= stop &&
-              newlines(end, stop) === 1 && indentOf(run[0].a) === indentOf(stop) && !commentBetween(end, stop)) {
-              const kid = one(i, j, b, { a: run[0].a, b: end });
-              kids.push(kid);
-              i = kid.next;
-              pos = kid.b;
-              continue;
-            }
             kids.push(node(type, 'comment', run[0].a, end, [commentHole(run[0].a, end)]));
             pos = end;
             continue;
@@ -204,11 +213,11 @@
       };
     }
     const commentBetween = (a, b) => { const c = commentFrom(a); return c && c.a < b; };
-    const commentHole = (a, b, more) => {
+    const commentHole = (a, b) => {
       const text = src.slice(a, b);
       const head = /^(\/\*+|\/\/+)[ \t]*/.exec(text)[0].length;
       const tail = text.startsWith('//') ? 0 : /\s*\*+\/$/.exec(text)[0].length;
-      return { a: a + head, b: Math.max(a + head, b - tail), f: 'DOC', c: 1, l: '//', ...more };
+      return { a: a + head, b: Math.max(a + head, b - tail), f: 'DOC', c: 1, l: '//' };
     };
 
     // Statement bodies inside an expression (lambda, anonymous class,
@@ -256,6 +265,12 @@
       }
       piece(end);
       return out;
+    }
+
+    // The same for one expression: a slot for a value, unless bodies split it.
+    function expr(i, j, more) {
+      const holes = text(i, j, more);
+      return holes.length === 1 && !holes[0].kids ? [{ ...holes[0], v: 1 }] : holes;
     }
 
     // The body of if/for/while: braces, or one statement without them.
@@ -343,7 +358,7 @@
       if (end === i) return leaf(i, end, limit, 'code', []);
       if (/^(return|throw|yield|break|continue)$/.test(word)) {
         return leaf(i, end, limit, 'exit', end === i + 1
-          ? [{ a: toks[i].a, b: toks[i].b, l: '' }] : text(i + 1, end, { l: word }));
+          ? [{ a: toks[i].a, b: toks[i].b, l: '' }] : (/^(break|continue)$/.test(word) ? text : expr)(i + 1, end, { l: word }));
       }
       // Type name = value;
       let n = i;
@@ -352,13 +367,13 @@
       if (name > n && toks[name]?.w && (name + 1 === end || v(name + 1) === '=')) {
         const left = { a: toks[i].a, b: toks[name].b, f: 'LEFT', l: 'var' };
         return leaf(i, end, limit, 'var', name + 1 === end ? [left]
-          : [left, ...text(name + 2, end, { f: 'VALUE', l: '=' })]);
+          : [left, ...expr(name + 2, end, { f: 'VALUE', l: '=' })]);
       }
       const op = seek(i, end, (x) => ASSIGN.test(x));
       if (op > i) {
         return leaf(i, end, limit, 'var', [
           { a: toks[i].a, b: toks[op - 1].b, f: 'LEFT', l: 'set' },
-          ...text(op + 1, end, { f: 'VALUE', l: v(op) })]);
+          ...expr(op + 1, end, { f: 'VALUE', l: v(op) })]);
       }
       const own = toks[i].w && v(i + 1) === '(' && ownMethods.has(word);
       const isCall = v(end - 1) === ')';
@@ -366,7 +381,7 @@
         text(i, end, { l: isCall ? 'call' : '' }));
     }
     const cond = (o, c, label) => (c > o + 1
-      ? text(o + 1, c, { l: label }) : [{ a: toks[o].b, b: toks[o].b, l: label }]);
+      ? (/^(for|try|catch)$/.test(label) ? text : expr)(o + 1, c, { l: label }) : [{ a: toks[o].b, b: toks[o].b, l: label }]);
     // Token after a type (Foo.Bar<Baz>[]), or i when there is none.
     function afterType(i, j) {
       if (!toks[i]?.w) return i;
@@ -397,7 +412,7 @@
           }
           const end = seek(c + 1, to, (x) => x === ';');
           return { ...node('java_stmt', 'case', toks[at].a, withTail(toks[end].b, limit),
-            [...label, ...text(c + 1, end, { l: '->' })]), next: end + 1 };
+            [...label, ...expr(c + 1, end, { l: '->' })]), next: end + 1 };
         }
         let end = c + 1;
         while (end < to && v(end) !== 'case' && !(v(end) === 'default' && /^(:|->)$/.test(v(end + 1)))) {
@@ -425,13 +440,30 @@
       if (/^(class|interface|enum)$/.test(v(k)) && toks[k + 1]?.w) return k;
       return v(k) === 'record' && toks[k + 1]?.w && /^[(<]$/.test(v(k + 2)) && k < j ? k : -1;
     }
-    function skipAnnotations(i) {
+    function skipAnnotations(i, one) {
       while (v(i) === '@' && v(i + 1) !== 'interface') {
         i += 2;
         while (v(i) === '.') i += 2;
         if (v(i) === '(') i = pair.get(i) + 1;
+        if (one) break;
       }
       return i;
+    }
+    // The annotations from token i up to position end, as a slot.
+    function annotations(i, end) {
+      const kids = [];
+      const a = toks[i]?.a ?? end;
+      const base = indentOf(a);
+      while (i < toks.length && toks[i].a < end) {
+        const next = skipAnnotations(i, true);
+        const { json } = node('java_ann', 'ann', toks[i].a, toks[next - 1].b,
+          [{ a: toks[i + 1].a, b: toks[next - 1].b, f: 'ANN', l: '@' }]);
+        const w = strip(src.slice(toks[next - 1].b, toks[next]?.a ?? end), base);
+        if (w !== '\n') json.extraState.w = w;
+        kids.push(json);
+        i = next;
+      }
+      return { a, b: end, d: 'ANN', ann: 1, kids };
     }
     function skipMods(i) {
       for (;;) {
@@ -443,16 +475,25 @@
     }
 
     function member(i, j, limit, doc, file) {
-      const a = doc ? doc.a : toks[i].a;
+      const a = toks[i].a;
       const holes = file ? [...file] : [];
-      if (doc) holes.push(commentHole(doc.a, doc.b, { n: 1 }));
       const type = file ? 'java_class' : 'java_member';
       const done = (k, end) => ({
         ...node(type, k, file ? 0 : a, file ? src.length : withTail(toks[end].b, limit), holes),
         next: end + 1 });
       if (v(i) === ';') return done('code', i);
       const afterAnn = skipAnnotations(i);
-      if (afterAnn > i) holes.push({ a: toks[i].a, b: toks[afterAnn - 1].b, f: 'ANN', l: '', n: 1 });
+      // A class always shows its slot; members get one when a block is dropped.
+      if (afterAnn > i || file) {
+        const slot = annotations(i, toks[afterAnn].a);
+        if (doc) {
+          const { json } = node('java_member', 'comment', doc.a, doc.b, [commentHole(doc.a, doc.b)]);
+          json.extraState.w = strip(src.slice(doc.b, a), indentOf(doc.a));
+          slot.kids.unshift(json);
+          slot.a = doc.a;
+        }
+        holes.push(slot);
+      }
       const event = src.slice(toks[i].a, toks[afterAnn].a).includes('@SubscribeEvent');
 
       const tw = typeWord(afterAnn, j);
@@ -492,7 +533,7 @@
       }
       const end = v(stop) === ';' ? stop : seek(stop, j, (x) => x === ';');
       holes.push({ a: toks[afterAnn].a, b: toks[stop - 1].b, f: 'LEFT', l: 'field' });
-      if (v(stop) === '=') holes.push(...text(stop + 1, end, { f: 'VALUE', l: '=' }));
+      if (v(stop) === '=') holes.push(...expr(stop + 1, end, { f: 'VALUE', l: '=' }));
       return done('field', end);
     }
     const members = list('java_member', member);
@@ -541,7 +582,7 @@
     }
     // One statement or member, for the toolbox.
     const one = (kind) => (kind === 'member' ? members : stmts)(0, toks.length, 0, src.length)[0].json;
-    return { file, one };
+    return { file, one, slot: () => annotations(0, src.length) };
   }
 
   const clean = (src) => src.replace(/\r\n?/g, '\n').replace(/^\ufeff/, '');
@@ -549,6 +590,8 @@
     // Source text -> one java_class block (Blockly JSON). Throws on bad Java.
     parse: (src) => parser(clean(src)).file(),
     snippet: (src, kind) => parser(src).one(kind),
+    // Annotations and the text after them -> their blocks, first to last.
+    annotations: (src) => parser(src).slot().kids,
     show,
   };
   if (typeof module !== 'undefined') module.exports = api;
