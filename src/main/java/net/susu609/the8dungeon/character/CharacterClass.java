@@ -1,5 +1,6 @@
 package net.susu609.the8dungeon.character;
 
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 public enum CharacterClass {
@@ -20,5 +21,16 @@ public enum CharacterClass {
             if (c.id.equals(id)) return c;
         }
         return null;
+    }
+
+    public Component displayName() {
+        return Component.translatable(
+                "class.susu609." + id);
+    }
+
+    public Component description() {
+        return Component.translatable(
+                "class.susu609." + id +
+                        ".desc");
     }
 }

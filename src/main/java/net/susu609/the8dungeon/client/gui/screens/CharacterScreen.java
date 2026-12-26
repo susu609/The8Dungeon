@@ -1,26 +1,21 @@
 package net.susu609.the8dungeon.client.gui.screens;
 
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.character.CharacterClass;
 import net.susu609.the8dungeon.character.CharacterCreation;
 import net.susu609.the8dungeon.character.CharacterCreation.SelectionBlock;
 import net.susu609.the8dungeon.character.CharacterTrait;
 import net.susu609.the8dungeon.character.StarterItem;
 import net.susu609.the8dungeon.client.gui.ScreenUtil;
-import net.susu609.the8dungeon.client.gui.widget.character.CharacterPreview;
-import net.susu609.the8dungeon.client.gui.widget.character.CharacterTheme;
-import net.susu609.the8dungeon.client.gui.widget.character.ItemSlotWidget;
+import net.susu609.the8dungeon.client.gui.widget.character.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,50 +24,88 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+/**
+ * Character creation: tabs of choices on the
+ * right, {@link CharacterSummary} on the left.
+ */
 public class CharacterScreen extends Screen {
-    private static final String KEY = "screen.susu609.character.";
+    private static final String KEY =
+            "screen.susu609.character.";
     /**
      * Inner padding of a container panel
      * (2px bevel + spacing, as in vanilla).
      */
-    private static final int PAD = 6;    /**
+    private static final int PAD = 6;
+    private static final int SLOT_SIZE =
+            ItemSlotWidget.SIZE;    /**
      * Top of the tab row; both panels start
      * one tab height below.
      */
     private static final int TOP = 32,
             TAB_HEIGHT = 20, PANEL_TOP =
             TOP + TAB_HEIGHT - 1;
-    private static final int PREVIEW_MIN = 46,
-            PREVIEW_MAX = 96;
-    private final List<Hover> summaryHover =
-            new ArrayList<>();
-
-    private final List<Choice> choices = new ArrayList<>();
-    private final List<Slot> slots = new ArrayList<>();
+    private static final int GROUP_GAP = 12;
+    private final Screen parent;
+    private final Consumer<CharacterCreation>
+            onStart;
+    private final CharacterCreation creation =
+            new CharacterCreation();
     private final List<TabButton> tabs =
             new ArrayList<>();
-    private int summaryX, summaryWidth, choicesX,
-            choicesWidth, bottom;
-
-    private final Screen parent;
-    private final Consumer<CharacterCreation> onStart;
-    private final CharacterCreation creation = new CharacterCreation();
+    private final List<Choice> choices =
+            new ArrayList<>();
+    private final List<Slot> slots =
+            new ArrayList<>();
+    private CharacterSummary summary;
+    private Button up, down, start, reset;
+    private boolean resetArmed;
     private Tab tab = Tab.CLASS;
-    private int panelX, panelWidth, innerBottom;
-    private int summaryScroll, summaryMaxScroll,
-            summaryViewTop, summaryViewBottom;
+    private int panelX, panelWidth, choicesX,
+            choicesWidth, bottom, innerBottom;
+    private int columns, rowsTop, visibleRows,
+            firstRow, maxScroll, positiveRows;
+    private int previousPoints =
+            Integer.MIN_VALUE;
+    private long pointsChanged;
+    public CharacterScreen(
+            Screen parent,
+            Consumer<CharacterCreation> onStart) {
+        super(Component.translatable(
+                "screen.susu609.character"));
+        this.parent = parent;
+        this.onStart = onStart;
+    }
+
+    private static Component tr(String key,
+                                Object... args) {
+        return Component.translatable(KEY + key,
+                args);
+    }
+
+    /**
+     * Also true for inactive widgets, unlike
+     * isMouseOver().
+     */
+    private static boolean over(
+            AbstractWidget w,
+            int mx, int my) {
+        return mx >= w.getX() &&
+                my >= w.getY() &&
+                mx < w.getX() + w.getWidth() &&
+                my < w.getY() + w.getHeight();
+    }
+
+    // ---- layout ---------------------------
 
     @Override
     protected void init() {
         clearWidgets();
         setFocused(null);
-        assert minecraft != null;
-        preview = new CharacterPreview(minecraft);
         tabs.clear();
         slots.clear();
         up = down = null;
-        summaryX = 6;
-        summaryWidth = Math.max(112,
+        int summaryX = 6;
+        int summaryWidth = Math.max(112,
                 Math.min(172, width / 3));
         panelX = summaryX + summaryWidth + 4;
         panelWidth = Math.max(16,
@@ -82,858 +115,617 @@ public class CharacterScreen extends Screen {
                 panelWidth - 2 * PAD - 2);
         bottom = height - 32;
         innerBottom = bottom - PAD;
-        // Tabs sit on the panel's top edge;
-        // the active one merges into the panel.
-        int tabWidth = Math.max(1,
-                (panelWidth - 4) / Tab.values().length);
-        for (Tab value : Tab.values()) {
-            TabButton button =
-                    addRenderableWidget(
-                            new TabButton(font,
-                                    panelX + 2 +
-                                            value.ordinal() *
-                                                    tabWidth,
-                                    TOP,
-                                    tabWidth -
-                                            1,
-                                    TAB_HEIGHT,
-                                    tr("tab." +
-                                            value.name()
-                                                    .toLowerCase(
-                                                            Locale.ROOT)),
-                                    () -> {
-                                        if (tab ==
-                                                value)
-                                            return;
-                                        tab =
-                                                value;
-                                        firstRow =
-                                                0;
-                                        resetArmed =
-                                                false;
-                                        rebuildChoices();
-                                    }));
-            tabs.add(button);
-        }
-        int buttonWidth = Math.max(1,
-                (width - 20) / 3);
-        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK,
-                        b -> onClose())
-                .bounds(6, height - 26,
-                        buttonWidth, 20).build());
-        reset = addRenderableWidget(Button.builder(tr("reset"), b -> {
-            if (resetArmed) {
-                creation.reset();
-                resetArmed = false;
-                updateButtons();
-            } else {
-                resetArmed = true;
-                updateButtons();
-            }
-        }).bounds(10 + buttonWidth, height - 26,
-                buttonWidth, 20).build());
-        start = addRenderableWidget(
-                Button.builder(Component.translatable("screen.susu609.start"), b -> {
-                    if (creation.isValid()) onStart.accept(
-                            creation);
-                }).bounds(14 + 2 * buttonWidth,
-                        height - 26,
-                        buttonWidth, 20).build());
+        assert minecraft != null;
+        if (summary == null)
+            summary = new CharacterSummary(font,
+                    creation);
+        summary.layout(minecraft, summaryX,
+                PANEL_TOP, summaryWidth,
+                bottom);
+        addTabs();
+        addFooter();
         rebuildChoices();
     }
-    private Button up, down, start, reset;
-    private boolean resetArmed;
-    private CharacterPreview preview;
-    private int previousPoints = Integer.MIN_VALUE;
-    private int columns, rowHeight, rowsTop, visibleRows, firstRow, maxScroll;
-    private int positiveRows;
-    private static final int SLOT_SIZE = ItemSlotWidget.SIZE;
-    private static final int GROUP_GAP = 12;
-    private long pointsChanged;
 
-    private static Component tr(String key, Object... args) {
-        return Component.translatable(KEY + key, args);
+    /**
+     * Tabs sit on the panel's top edge; the
+     * active one merges into the panel.
+     */
+    private void addTabs() {
+        int w = Math.max(1, (panelWidth - 4) /
+                Tab.values().length);
+        for (Tab value : Tab.values())
+            tabs.add(addRenderableWidget(
+                    new TabButton(font,
+                            panelX + 2 +
+                                    value.ordinal() *
+                                            w,
+                            TOP, w - 1,
+                            TAB_HEIGHT,
+                            tr("tab." +
+                                    value.name()
+                                            .toLowerCase(
+                                                    Locale.ROOT)),
+                            () -> openTab(
+                                    value))));
     }
 
-    private static Component className(CharacterClass cls) {
-        return Component.translatable("class.susu609." + cls.id);
+    private void addFooter() {
+        int w = Math.max(1, (width - 20) / 3);
+        int y = height - 26;
+        addRenderableWidget(Button.builder(
+                        CommonComponents.GUI_BACK,
+                        b -> onClose())
+                .bounds(6, y, w, 20).build());
+        reset = addRenderableWidget(
+                Button.builder(
+                                tr("reset"),
+                                b -> pressReset())
+                        .bounds(10 + w, y, w,
+                                20).build());
+        start = addRenderableWidget(
+                Button.builder(
+                                Component.translatable(
+                                        "screen.susu609.start"),
+                                b -> {
+                                    if (creation.isValid())
+                                        onStart.accept(
+                                                creation);
+                                })
+                        .bounds(14 + 2 * w, y,
+                                w, 20)
+                        .build());
     }
 
-    private static Component traitName(CharacterTrait trait) {
-        return Component.translatable("trait.susu609." + trait.id);
-    }
-
-    private static Component traitDescription(CharacterTrait trait) {
-        return Component.translatable("trait.susu609." + trait.id + ".desc");
-    }
-
-    public CharacterScreen(Screen parent, Consumer<CharacterCreation> onStart) {
-        super(Component.translatable("screen.susu609.character"));
-        this.parent = parent;
-        this.onStart = onStart;
-    }
-
+    /**
+     * Only tab changes and resizing replace the
+     * choice widgets, never selection changes.
+     */
     private void rebuildChoices() {
-        // Only tab changes / resize replace choice widgets, never selection changes.
-        for (Slot slot : slots) {
-            if (getFocused() == slot.button()) setFocused(null);
-            removeWidget(slot.button());
-        }
+        for (Slot slot : slots)
+            removeChoiceWidget(slot.button());
         slots.clear();
-        if (up != null) {
-            if (getFocused() == up) setFocused(null);
-            removeWidget(up);
-        }
-        if (down != null) {
-            if (getFocused() == down) setFocused(null);
-            removeWidget(down);
-        }
+        removeChoiceWidget(up);
+        removeChoiceWidget(down);
         up = down = null;
-        choices.clear();
-        columns = Math.max(1, Math.min(9, choicesWidth / SLOT_SIZE));
-        rowHeight = SLOT_SIZE;
-        rowsTop = PANEL_TOP + PAD + 2 + (tab == Tab.TRAITS ? GROUP_GAP : 0);
-        positiveRows = 0;
-        switch (tab) {
-            case CLASS -> {
-                for (CharacterClass cls : CharacterClass.values())
-                    choices.add(new Choice(cls, null, null));
-            }
-            case EQUIPMENT -> {
-                for (StarterItem item : StarterItem.values())
-                    choices.add(new Choice(null, item, null));
-            }
-            case TRAITS -> {
-                List<CharacterTrait> positives = new ArrayList<>();
-                List<CharacterTrait> negatives = new ArrayList<>();
-                for (CharacterTrait trait : CharacterTrait.values()) {
-                    (trait.isPositive() ? positives : negatives).add(trait);
-                }
-                for (CharacterTrait trait : positives)
-                    choices.add(new Choice(null, null, trait));
-                positiveRows = (positives.size() + columns - 1) / columns;
-                while (choices.size() < positiveRows * columns) choices.add(null);
-                // Preserve matching columns even if enum order changes.
-                for (CharacterTrait positive : positives) {
-                    CharacterTrait opposite = negatives.stream()
-                            .filter(positive::conflictsWith).findFirst().orElse(null);
-                    choices.add(opposite == null ? null : new Choice(null, null, opposite));
-                    negatives.remove(opposite);
-                }
-                for (CharacterTrait trait : negatives)
-                    choices.add(new Choice(null, null, trait));
-            }
-        }
-        int rows = (choices.size() + columns - 1) / columns;
-        int gap = tab == Tab.TRAITS ? GROUP_GAP : 0;
-        visibleRows = Math.max(1, (innerBottom - rowsTop - gap) / rowHeight);
-        if (rows > visibleRows)
-            visibleRows = Math.max(1, (innerBottom - rowsTop - gap - 18) / rowHeight);
-        visibleRows = Math.min(visibleRows, Math.max(1, rows));
-        maxScroll = Math.max(0, rows - visibleRows);
-        firstRow = Math.max(0, Math.min(firstRow, maxScroll));
-        for (int i = 0; i < visibleRows * columns; i++) {
-            final int index = i;
-            int x = choicesX + (i % columns) * SLOT_SIZE;
-            int y = slotY(i / columns);
-            AbstractWidget button = tab == Tab.EQUIPMENT
-                    ? addRenderableWidget(new ItemSlotWidget(font, x, y, () -> choose(index)))
-                    : addRenderableWidget(new IconSlotWidget(x, y, () -> choose(index)));
-            slots.add(new Slot(button, i));
-        }
+        columns = Math.max(1, Math.min(9,
+                choicesWidth / SLOT_SIZE));
+        fillChoices();
+        layoutRows();
+        for (int i = 0;
+             i < visibleRows * columns;
+             i++)
+            slots.add(new Slot(addSlotWidget(i),
+                    i));
         if (maxScroll > 0) {
-            up = addRenderableWidget(Button.builder(Component.literal(
-                            "^"), b -> scroll(-1))
-                    .bounds(choicesX,
-                            innerBottom - 16,
-                            20, 16).build());
-            down = addRenderableWidget(Button.builder(Component.literal(
-                            "v"), b -> scroll(1))
-                    .bounds(choicesX +
-                                    choicesWidth - 20,
-                            innerBottom - 16,
-                            20, 16).build());
+            up = addScrollButton("^", -1,
+                    choicesX);
+            down = addScrollButton("v", 1,
+                    choicesX + choicesWidth -
+                            20);
         }
         updateButtons();
     }
 
+    private void removeChoiceWidget(
+            @Nullable AbstractWidget widget) {
+        if (widget == null) return;
+        if (getFocused() == widget)
+            setFocused(null);
+        removeWidget(widget);
+    }
+
+    private void fillChoices() {
+        choices.clear();
+        positiveRows = 0;
+        switch (tab) {
+            case CLASS -> {
+                for (CharacterClass cls :
+                        CharacterClass.values())
+                    choices.add(new Choice(cls,
+                            null, null));
+            }
+            case EQUIPMENT -> {
+                for (StarterItem item :
+                        StarterItem.values())
+                    choices.add(new Choice(null,
+                            item, null));
+            }
+            case TRAITS -> fillTraits();
+        }
+    }
+
+    /**
+     * Positive traits first, then each opposite
+     * in the same column even if the enum order
+     * changes. null = empty cell.
+     */
+    private void fillTraits() {
+        List<CharacterTrait> positives =
+                new ArrayList<>();
+        List<CharacterTrait> negatives =
+                new ArrayList<>();
+        for (CharacterTrait trait :
+                CharacterTrait.values())
+            (trait.isPositive() ? positives :
+                    negatives).add(trait);
+        for (CharacterTrait trait : positives)
+            choices.add(new Choice(null, null,
+                    trait));
+        positiveRows =
+                (positives.size() + columns -
+                        1) / columns;
+        while (choices.size() <
+                positiveRows * columns)
+            choices.add(null);
+        for (CharacterTrait positive :
+                positives) {
+            CharacterTrait opposite =
+                    negatives.stream()
+                            .filter(positive::conflictsWith)
+                            .findFirst()
+                            .orElse(null);
+            choices.add(
+                    opposite == null ? null :
+                            new Choice(null,
+                                    null,
+                                    opposite));
+            negatives.remove(opposite);
+        }
+        for (CharacterTrait trait : negatives)
+            choices.add(new Choice(null, null,
+                    trait));
+    }
+
+    private void layoutRows() {
+        int gap = tab == Tab.TRAITS ? GROUP_GAP : 0;
+        rowsTop = PANEL_TOP + PAD + 2 + gap;
+        int rows = totalRows();
+        int space = innerBottom - rowsTop - gap;
+        visibleRows = Math.max(1,
+                space / SLOT_SIZE);
+        // Scroll buttons take 18px.
+        if (rows > visibleRows)
+            visibleRows = Math.max(1,
+                    (space - 18) / SLOT_SIZE);
+        visibleRows = Math.min(visibleRows,
+                Math.max(1, rows));
+        maxScroll = Math.max(0, rows - visibleRows);
+        firstRow = Math.max(0,
+                Math.min(firstRow, maxScroll));
+    }
+
+    private int totalRows() {
+        return (choices.size() + columns - 1) /
+                columns;
+    }
+
+    private int slotY(int row) {
+        int gap = tab == Tab.TRAITS &&
+                firstRow + row >= positiveRows ?
+                GROUP_GAP : 0;
+        return rowsTop + row * SLOT_SIZE + gap;
+    }
+
+    private AbstractWidget addSlotWidget(
+            int index) {
+        int x = choicesX +
+                (index % columns) * SLOT_SIZE;
+        int y = slotY(index / columns);
+        return addRenderableWidget(
+                tab == Tab.EQUIPMENT
+                        ?
+                        new ItemSlotWidget(font,
+                                x, y,
+                                () -> choose(
+                                        index))
+                        :
+                        new IconSlotWidget(x, y,
+                                () -> choose(
+                                        index)));
+    }
+
+    private Button addScrollButton(String label,
+                                   int delta,
+                                   int x) {
+        return addRenderableWidget(
+                Button.builder(
+                                Component.literal(
+                                        label),
+                                b -> scroll(delta))
+                        .bounds(x, innerBottom -
+                                16, 20, 16)
+                        .build());
+    }
+
+    // ---- choices --------------------------
+
     private @Nullable Choice choiceAt(int index) {
         int actual = firstRow * columns + index;
-
         if (actual >= choices.size()) return null;
-
         Choice choice = choices.get(actual);
-
         if (choice == null) return null;
         if (choice.trait() != null &&
-                creation.findConflictingTrait(choice.trait()) != null) {
+                creation.findConflictingTrait(
+                        choice.trait()) != null)
             return null;
-        }
-
         return choice;
     }
 
     private boolean selected(Choice c) {
-        if (c.cls() != null) return creation.getSelectedClass() == c.cls();
-        if (c.item() != null) return creation.hasItem(c.item());
+        if (c.cls() != null)
+            return creation.getSelectedClass() ==
+                    c.cls();
+        if (c.item() != null)
+            return creation.hasItem(c.item());
         return creation.hasTrait(c.trait());
     }
 
     private SelectionBlock block(Choice c) {
         if (c.cls() != null)
-            return selected(c) ? SelectionBlock.ALREADY_SELECTED : SelectionBlock.NONE;
-        if (c.item() != null) return creation.getItemSelectionBlock(c.item());
-        return creation.getTraitSelectionBlock(c.trait());
-    }
-
-    private String name(Choice c) {
-        if (c.cls() != null) return className(c.cls()).getString();
+            return selected(c) ?
+                    SelectionBlock.ALREADY_SELECTED :
+                    SelectionBlock.NONE;
         if (c.item() != null)
-            return c.item().createStack().getHoverName().getString() + " x" + c.item().count;
-        return traitName(c.trait()).getString();
+            return creation.getItemSelectionBlock(
+                    c.item());
+        return creation.getTraitSelectionBlock(
+                c.trait());
     }
 
-    private int stat(CharacterTrait positive, CharacterTrait negative) {
-        return 5 + (creation.hasTrait(positive) ? 1 : 0) - (creation.hasTrait(negative) ?
-                1 : 0);
+    private Component reason(Choice c) {
+        if (selected(c))
+            return tr(c.cls() != null ?
+                    "selected" :
+                    "remove_hint");
+        return switch (block(c)) {
+            case NONE -> tr("select_hint");
+            case NOT_ENOUGH_POINTS ->
+                    tr("blocked.points",
+                            Math.max(0,
+                                    -c.points() -
+                                            creation.getRemainingPoints()));
+            case CONFLICT, INVALID ->
+                    tr("blocked.invalid");
+            case ALREADY_SELECTED ->
+                    tr("selected");
+        };
     }
 
-    private String points(Choice c) {
-        int amount = c.cls() != null ? c.cls().creationBonus :
-                c.item() != null ? -c.item().cost : -c.trait().cost;
-        return (amount >= 0 ? "+" : "") + amount + " CP";
+    // ---- actions --------------------------
+
+    private void openTab(Tab value) {
+        if (tab == value) return;
+        tab = value;
+        firstRow = 0;
+        resetArmed = false;
+        rebuildChoices();
     }
 
-    private String fit(String text, int maxWidth) {
-        if (maxWidth <= 0) return "";
-        if (font.width(text) <= maxWidth) return text;
-        if (maxWidth < font.width("...")) return "";
-        return font.plainSubstrByWidth(text, maxWidth - font.width("...")) + "...";
+    /**
+     * First press asks, second press resets.
+     */
+    private void pressReset() {
+        if (resetArmed) creation.reset();
+        resetArmed = !resetArmed;
+        updateButtons();
     }
 
     private void choose(int index) {
         Choice c = choiceAt(index);
         if (c == null) return;
-        if (!selected(c) && block(c) != SelectionBlock.NONE) return;
+        if (!selected(c) &&
+                block(c) != SelectionBlock.NONE)
+            return;
         resetArmed = false;
-        if (c.cls() != null) creation.setSelectedClass(c.cls());
-        else if (c.item() != null) creation.toggleItem(c.item());
+        if (c.cls() != null)
+            creation.setSelectedClass(c.cls());
+        else if (c.item() != null)
+            creation.toggleItem(c.item());
         else creation.toggleTrait(c.trait());
         updateButtons();
     }
 
-    private Component reason(Choice c) {
-        if (selected(c))
-            return tr(c.cls() != null ? "selected" : "remove_hint");
-
-        return switch (block(c)) {
-            case NONE -> tr("select_hint");
-
-            case NOT_ENOUGH_POINTS -> tr("blocked.points",
-                    Math.max(0,
-                            (c.item() != null
-                                    ? c.item().cost
-                                    : c.trait().cost)
-                                    - creation.getRemainingPoints()));
-
-            case CONFLICT, INVALID -> tr("blocked.invalid");
-
-            case ALREADY_SELECTED -> tr("selected");
-        };
-    }
-
-    /** Draws one summary line inside the
-     * scrolled view; hover only where fully
-     * visible. */
-    private void summaryText(GuiGraphics g, Component text, int x, int y,
-                             int w, int color) {
-        if (y + 9 <= summaryViewTop ||
-                y >= summaryViewBottom) return;
-        g.drawString(font,
-                fit(text.getString(), w), x, y,
-                color, false);
-        if (y >= summaryViewTop &&
-                y + 9 <= summaryViewBottom)
-            summaryHover.add(
-                    new Hover(x, y, w, 10,
-                            text,
-                            ItemStack.EMPTY));
-    }
-
-    private void updateButtons() {
-        for (int i = 0; i < tabs.size(); i++)
-            tabs.get(i).current =
-                    i == tab.ordinal();
-        for (Slot slot : slots) {
-            AbstractWidget button = slot.button();
-            Choice c = choiceAt(slot.index());
-            button.setY(slotY(slot.index() / columns));
-            button.visible = c != null;
-            button.active =
-                    c != null && (selected(c) ? c.cls() == null : block(c) == SelectionBlock.NONE);
-            if (c == null) {
-                if (getFocused() == button) setFocused(null);
-                continue;
-            }
-            boolean selected = selected(c);
-            if (button instanceof ItemSlotWidget itemWidget) {
-                ItemStack stack = c.item().createStack();
-                itemWidget.setStack(stack);
-                itemWidget.setChoice(stack.getHoverName(), points(c), selected, button.active,
-                        reason(c));
-            } else if (button instanceof IconSlotWidget iconWidget) {
-                iconWidget.setMessage(Component.literal(name(c)));
-                iconWidget.texture = ResourceLocation.fromNamespaceAndPath("susu609",
-                        "textures/gui/character/" + (c.cls() != null
-                                ? "class/" + c.cls().id : "trait/" + c.trait().id) + ".png");
-                iconWidget.selected = selected;
-            }
-        }
-        if (up != null) up.active = firstRow > 0;
-        if (down != null) down.active = firstRow < maxScroll;
-        start.active = creation.isValid();
-        reset.setMessage(tr(resetArmed ? "reset_confirm" :
-                "reset"));
-    }
-
-    private void renderSummary(GuiGraphics g,
-                               int mouseX,
-                               int mouseY) {
-        summaryHover.clear();
-        int panelHeight = bottom - PANEL_TOP;
-        CharacterTheme.panel(g, summaryX,
-                PANEL_TOP, summaryWidth,
-                panelHeight);
-        int x = summaryX + PAD + 1, w =
-                summaryWidth - 2 * PAD - 2,
-                top = PANEL_TOP + PAD;
-        g.drawString(font,
-                fit(tr("summary").getString(),
-                        w), x, top,
-                CharacterTheme.TEXT, false);
-        top += 11;
-        // The preview stays on every tab; it
-        // is dropped first when height is
-        // short.
-        int previewHeight =
-                Math.min(PREVIEW_MAX,
-                        (bottom - top) / 3);
-        if (preview != null &&
-                previewHeight >= PREVIEW_MIN) {
-            CharacterTheme.recessed(g, x, top,
-                    w, previewHeight,
-                    CharacterTheme.PREVIEW);
-            preview.render(g, x + 1, top + 1,
-                    w - 2, previewHeight - 2,
-                    mouseX, mouseY);
-            top += previewHeight + 4;
-        }
-        summaryViewTop = top;
-        summaryViewBottom = bottom - PAD;
-        boolean overflow = summaryMaxScroll > 0;
-        int textWidth = overflow ? w - 6 : w;
-        g.enableScissor(x, summaryViewTop,
-                x + w, summaryViewBottom);
-        int y = summaryViewTop - summaryScroll;
-        summaryText(g, className(
-                        creation.getSelectedClass()), x,
-                y, textWidth,
-                CharacterTheme.TEXT);
-        y += 11;
-        y = renderStatPreview(g, x, y,
-                textWidth);
-        CharacterTheme.separator(g, x, y - 2,
-                textWidth);
-        y += 2;
-        summaryText(g, tr("items_summary",
-                        creation.getSelectedItems()
-                                .size()), x, y,
-                textWidth,
-                CharacterTheme.TEXT);
-        y += 11;
-        int perRow = Math.max(1,
-                textWidth / 18), index = 0;
-        for (StarterItem item : StarterItem.values()) {
-            if (!creation.hasItem(item)) continue;
-            int ix = x + (index % perRow) * 18, iy = y +
-                    (index / perRow) * 18;
-            if (iy + 18 > summaryViewTop &&
-                    iy < summaryViewBottom) {
-                ItemStack stack =
-                        item.createStack();
-                CharacterTheme.recessed(g, ix,
-                        iy, 18, 18,
-                        CharacterTheme.SLOT);
-                g.renderItem(stack, ix + 1,
-                        iy + 1);
-                g.renderItemDecorations(font,
-                        stack, ix + 1, iy + 1);
-                if (iy >= summaryViewTop &&
-                        iy + 18 <=
-                                summaryViewBottom)
-                    summaryHover.add(
-                            new Hover(ix, iy,
-                                    18, 18,
-                                    stack.getHoverName(), stack));
-            }
-            index++;
-        }
-        if (index == 0) {
-            summaryText(g, tr("none"), x, y,
-                    textWidth,
-                    CharacterTheme.TEXT_MUTED);
-            y += 12;
-        } else {
-            y += ((index + perRow - 1) / perRow) * 18 + 3;
-        }
-        summaryText(g, tr("traits_summary", creation.getPositiveTraitCount(),
-                        creation.getNegativeTraitCount()),
-                x, y,
-                textWidth, CharacterTheme.TEXT);
-        y += 11;
-        if (creation.getSelectedTraits()
-                .isEmpty()) {
-            summaryText(g, tr("none"), x, y,
-                    textWidth,
-                    CharacterTheme.TEXT_MUTED);
-            y += 10;
-        }
-        for (CharacterTrait trait : CharacterTrait.values()) {
-            if (!creation.hasTrait(trait)) continue;
-            summaryText(g,
-                    Component.literal(trait.isPositive() ? "+ " : "- ").append(
-                            traitName(trait)),
-                    x, y, textWidth,
-                    trait.isPositive() ?
-                            CharacterTheme.GREEN_DARK :
-                            CharacterTheme.RED_DARK);
-            y += 10;
-        }
-        g.disableScissor();
-        // Content height is known only after
-        // drawing; the clamp applies from
-        // the next frame.
-        int content = y + summaryScroll -
-                summaryViewTop;
-        int view = Math.max(1,
-                summaryViewBottom -
-                        summaryViewTop);
-        summaryMaxScroll =
-                Math.max(0, content - view);
-        summaryScroll = Math.max(0,
-                Math.min(summaryScroll,
-                        summaryMaxScroll));
-        if (summaryMaxScroll > 0) {
-            int trackX = x + w - 4;
-            CharacterTheme.recessed(g, trackX,
-                    summaryViewTop, 4, view,
-                    CharacterTheme.SLOT);
-            int thumb = Math.max(8,
-                    view * view / content);
-            int thumbY = summaryViewTop +
-                    (view - thumb) *
-                            summaryScroll /
-                            summaryMaxScroll;
-            CharacterTheme.raised(g, trackX,
-                    thumbY, 4, thumb,
-                    CharacterTheme.PANEL);
-        }
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY,
-                                 double delta) {
-        if (summaryMaxScroll > 0 &&
-                delta != 0 && mouseX >= summaryX
-                && mouseX <
-                summaryX + summaryWidth &&
-                mouseY >= summaryViewTop
-                && mouseY < summaryViewBottom) {
-            summaryScroll = Math.max(0,
-                    Math.min(summaryMaxScroll,
-                            summaryScroll -
-                                    (int) Math.signum(
-                                            delta) *
-                                            10));
-            return true;
-        }
-        if (maxScroll > 0 && delta != 0 &&
-                mouseX >= panelX &&
-                mouseX < panelX + panelWidth
-                && mouseY >= rowsTop && mouseY < innerBottom) {
-            scroll(delta > 0 ? -1 : 1);
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, delta);
-    }
-
     private void scroll(int delta) {
-        int nextRow = Math.max(0, Math.min(maxScroll, firstRow + delta));
-        if (nextRow != firstRow) {
-            for (Slot slot : slots) if (getFocused() == slot.button()) setFocused(null);
-        }
+        int nextRow =
+                Math.max(0, Math.min(maxScroll,
+                        firstRow + delta));
+        if (nextRow != firstRow)
+            for (Slot slot : slots)
+                if (getFocused() ==
+                        slot.button())
+                    setFocused(null);
         firstRow = nextRow;
         resetArmed = false;
         updateButtons();
     }
 
-    private int renderStatPreview(GuiGraphics g, int x, int y, int w) {
-        int str = stat(CharacterTrait.STRONG, CharacterTrait.WEAK);
-        int con = stat(CharacterTrait.HEALTHY, CharacterTrait.FRAIL);
-        int spd = stat(CharacterTrait.QUICK, CharacterTrait.SLOW);
-        int lck = stat(CharacterTrait.LUCKY, CharacterTrait.UNLUCKY);
-        String[] names = {"STR", "DEX", "CON", "INT", "SPD", "CHA", "LCK", "HP"};
-        int[] values = {str, 5, con, 5, spd, 5, lck, con * 4};
-        int cell = w / 2;
-        boolean bars = w >= 134 && height >= 260;
-        int line = bars ? 14 : 10;
-        for (int i = 0; i < names.length; i++) {
-            int base = i == 7 ? 20 : 5;
-            int delta = values[i] - base;
-            int color = delta > 0 ?
-                    CharacterTheme.GREEN_DARK :
-                    delta < 0 ?
-                            CharacterTheme.RED_DARK : CharacterTheme.TEXT;
-            int sx = x + (i % 2) * cell, sy = y + (i / 2) * line;
-            String value = names[i] + " " + values[i];
-            String change = delta == 0 ? "" : (delta > 0 ? "+" : "") + delta;
-            int changeWidth = change.isEmpty() ? 0 :
-                    font.width(change) + 2;
-            boolean shown = sy + line >
-                    summaryViewTop &&
-                    sy < summaryViewBottom;
-            if (shown) {
-                g.drawString(font, fit(value,
-                                cell - changeWidth - 1),
-                        sx, sy,
-                        delta == 0 ?
-                                CharacterTheme.TEXT :
-                                color, false);
-                if (!change.isEmpty())
-                    g.drawString(font, change,
-                            sx + cell -
-                                    changeWidth,
-                            sy, color, false);
-            }
-            if (bars && shown) {
-                // Seven segments represent a preview scale, not the actual attribute cap.
-                int units = i == 7 ? values[i] / 4 : values[i];
-                int segment = Math.max(2, (cell - 9) / 7);
-                for (int j = 0; j < 7; j++) {
-                    // Filled = dark gray,
-                    // above base = green,
-                    // missing base = red,
-                    // empty = slot.
-                    int shade = j < units ?
-                            (j >= 5 ?
-                                    CharacterTheme.GREEN_DARK :
-                                    CharacterTheme.SHADOW) :
-                            j < 5 ?
-                                    CharacterTheme.RED_DARK : CharacterTheme.SLOT;
-                    int bx = sx +
-                            j * (segment + 1);
-                    g.fill(bx, sy + 10,
-                            bx + segment,
-                            sy + 12, shade);
-                }
-            }
-            Component detail = tr("stat." + names[i].toLowerCase(Locale.ROOT), base, values[i],
-                    change.isEmpty() ? "0" :
-                            change);
-            if (sy >= summaryViewTop &&
-                    sy + 9 <= summaryViewBottom)
-                summaryHover.add(
-                        new Hover(sx, sy,
-                                cell - 1, line,
-                                detail,
-                                ItemStack.EMPTY));
+    @Override
+    public boolean mouseScrolled(double mouseX,
+                                 double mouseY,
+                                 double delta) {
+        if (summary.mouseScrolled(mouseX,
+                mouseY,
+                delta)) return true;
+        if (maxScroll > 0 && delta != 0 &&
+                mouseX >= panelX &&
+                mouseX < panelX + panelWidth &&
+                mouseY >= rowsTop &&
+                mouseY < innerBottom) {
+            scroll(delta > 0 ? -1 : 1);
+            return true;
         }
-        return y + 4 * line + 3;
-    }
-
-    private boolean over(int mx, int my, int x, int y, int w, int h) {
-        return mx >= x && my >= y && mx < x + w && my < y + h;
-    }
-
-    private void tooltip(GuiGraphics g, List<Component> text, int mx, int my) {
-        List<FormattedCharSequence> lines = new ArrayList<>();
-        for (Component line : text)
-            lines.addAll(font.split(line, Math.max(60, Math.min(220, width - 24))));
-        g.renderTooltip(font, lines, mx, my);
-    }
-
-    private Component validationMessage() {
-        int cp = creation.getRemainingPoints();
-        return cp < 0 ? tr("blocked.points", -cp) : tr("blocked.invalid");
+        return super.mouseScrolled(mouseX,
+                mouseY,
+                delta);
     }
 
     @Override
-    public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void onClose() {
+        ScreenUtil.open(parent);
+    }
+
+    // ---- widget state ---------------------
+
+    private void updateButtons() {
+        for (int i = 0; i < tabs.size(); i++)
+            tabs.get(i).setCurrent(
+                    i == tab.ordinal());
+        for (Slot slot : slots)
+            updateSlot(slot);
+        if (up != null)
+            up.active = firstRow > 0;
+        if (down != null)
+            down.active = firstRow < maxScroll;
+        start.active = creation.isValid();
+        reset.setMessage(tr(resetArmed ?
+                "reset_confirm" : "reset"));
+    }
+
+    private void updateSlot(Slot slot) {
+        AbstractWidget button = slot.button();
+        Choice c = choiceAt(slot.index());
+        button.setY(
+                slotY(slot.index() / columns));
+        button.visible = c != null;
+        if (c == null) {
+            button.active = false;
+            if (getFocused() == button)
+                setFocused(null);
+            return;
+        }
+        boolean selected = selected(c);
+        // A class is switched, never removed.
+        button.active =
+                selected ? c.cls() == null :
+                        block(c) ==
+                                SelectionBlock.NONE;
+        if (button instanceof ItemSlotWidget item) {
+            ItemStack stack =
+                    c.item().createStack();
+            item.setStack(stack);
+            item.setChoice(stack.getHoverName(),
+                    c.pointsText(), selected,
+                    button.active, reason(c));
+        } else if (button instanceof
+                IconSlotWidget icon) {
+            icon.setChoice(c.name(),
+                    c.texture(),
+                    selected);
+        }
+    }
+
+    // ---- drawing --------------------------
+
+    @Override
+    public void render(@NotNull GuiGraphics g,
+                       int mouseX, int mouseY,
+                       float partialTick) {
         renderBackground(g);
         g.drawCenteredString(font, title,
-                width / 2, 5,
-                CharacterTheme.TEXT_LIGHT);
+                width / 2,
+                5, CharacterTheme.TEXT_LIGHT);
+        renderPoints(g);
+        CharacterTheme.panel(g, panelX,
+                PANEL_TOP,
+                panelWidth, bottom - PANEL_TOP);
+        summary.render(g, mouseX, mouseY);
+        if (tab == Tab.TRAITS)
+            renderTraitCounts(g);
+        if (maxScroll > 0) renderRowRange(g);
+        super.render(g, mouseX, mouseY,
+                partialTick);
+        renderHover(g, mouseX, mouseY);
+    }
+
+    /**
+     * Brightens shortly on change; red only
+     * while the budget is overspent.
+     */
+    private void renderPoints(GuiGraphics g) {
         int cp = creation.getRemainingPoints();
         long now = System.nanoTime();
         if (previousPoints != cp) {
-            if (previousPoints != Integer.MIN_VALUE) pointsChanged = now;
+            if (previousPoints !=
+                    Integer.MIN_VALUE)
+                pointsChanged = now;
             previousPoints = cp;
         }
-        float pulse =
-                pointsChanged == 0 ? 0 : Math.max(0f, 1f - (now - pointsChanged) /
-                        320_000_000f);
-        // Subtle brighten on change; red
-        // only while the budget is overspent.
-        g.drawCenteredString(font, tr("points", cp, creation.getTotalPoints()),
+        float pulse = pointsChanged == 0 ? 0 :
+                Math.max(0f, 1f -
+                        (now - pointsChanged) /
+                                320_000_000f);
+        g.drawCenteredString(font,
+                tr("points", cp,
+                        creation.getTotalPoints()),
                 width / 2, 18,
                 CharacterTheme.mix(cp < 0 ?
                                 CharacterTheme.RED :
                                 CharacterTheme.GOLD,
                         CharacterTheme.HOVER,
                         pulse * 0.6f));
-        CharacterTheme.panel(g, panelX,
-                PANEL_TOP, panelWidth,
-                bottom - PANEL_TOP);
-        renderSummary(g, mouseX, mouseY);
-        if (tab == Tab.TRAITS) {
-            String pos = tr("positive_count",
-                    creation.getPositiveTraitCount()).getString();
-
-            String neg = tr("negative_count",
-                    creation.getNegativeTraitCount()).getString();
-            if (firstRow < positiveRows) {
-                g.drawString(font, fit(pos, choicesWidth), choicesX,
-                        rowsTop - GROUP_GAP, CharacterTheme.GREEN_DARK, false);
-            }
-            int negativeRow = Math.max(0, positiveRows - firstRow);
-            if (negativeRow < visibleRows) {
-                g.drawString(font, fit(neg, choicesWidth), choicesX,
-                        slotY(negativeRow) - GROUP_GAP, CharacterTheme.RED_DARK, false);
-            }
-        }
-        if (maxScroll > 0) {
-            int totalRows = (choices.size() +
-                    columns - 1) / columns;
-            String range =
-                    (firstRow + 1) + "-" +
-                            (firstRow +
-                                    visibleRows) +
-                            " / " + totalRows;
-            g.drawString(font, range, choicesX +
-                            (choicesWidth -
-                                    font.width(range)) /
-                                    2,
-                    innerBottom - 12,
-                    CharacterTheme.TEXT_MUTED
-                    , false);
-        }
-        // Class description, validation and
-        // reset warning are tooltips now
-        // (renderHover), not screen text.
-        super.render(g, mouseX, mouseY, partialTick);
-        renderHover(g, mouseX, mouseY);
     }
 
-    private int slotY(int row) {
-        int gap = tab == Tab.TRAITS && firstRow + row >= positiveRows ? GROUP_GAP : 0;
-        return rowsTop + row * rowHeight + gap;
+    private void renderTraitCounts(
+            GuiGraphics g) {
+        if (firstRow < positiveRows)
+            renderCount(g, tr("positive_count",
+                            creation.getPositiveTraitCount()),
+                    rowsTop,
+                    CharacterTheme.GREEN_DARK);
+        int negativeRow = Math.max(0,
+                positiveRows - firstRow);
+        if (negativeRow < visibleRows)
+            renderCount(g, tr("negative_count",
+                            creation.getNegativeTraitCount()),
+                    slotY(negativeRow),
+                    CharacterTheme.RED_DARK);
     }
 
-    private static final class IconSlotWidget extends AbstractButton {
-        private final Runnable action;
-        private ResourceLocation texture;
-        private boolean selected;
+    private void renderCount(GuiGraphics g,
+                             Component text,
+                             int rowY,
+                             int color) {
+        g.drawString(font,
+                CharacterTheme.fit(font,
+                        text.getString(),
+                        choicesWidth),
+                choicesX, rowY - GROUP_GAP,
+                color,
+                false);
+    }
 
-        private IconSlotWidget(int x, int y, Runnable action) {
-            super(x, y, SLOT_SIZE, SLOT_SIZE, Component.empty());
-            this.action = action;
-        }
+    private void renderRowRange(GuiGraphics g) {
+        String range = (firstRow + 1) + "-" +
+                (firstRow + visibleRows) +
+                " / " +
+                totalRows();
+        g.drawString(font, range, choicesX +
+                        (choicesWidth -
+                                font.width(range)) / 2,
+                innerBottom - 12,
+                CharacterTheme.TEXT_MUTED,
+                false);
+    }
 
-        @Override
-        public void onPress() {
-            action.run();
-        }
+    // ---- tooltips -------------------------
 
-        @Override
-        protected void updateWidgetNarration(@NotNull NarrationElementOutput output) {
-            defaultButtonNarrationText(output);
+    private void renderHover(GuiGraphics g,
+                             int mx,
+                             int my) {
+        for (Slot slot : slots) {
+            Choice c = choiceAt(slot.index());
+            if (c == null ||
+                    !over(slot.button(), mx,
+                            my))
+                continue;
+            tooltip(g, describe(c), mx, my);
+            return;
         }
+        if (summary.renderHover(g, mx, my))
+            return;
+        if (resetArmed && over(reset, mx, my))
+            tooltip(g, List.of(tr(
+                            "reset_warning")),
+                    mx, my);
+        else if (!start.active &&
+                over(start, mx, my))
+            tooltip(g,
+                    List.of(validationMessage()),
+                    mx, my);
+    }
 
-        @Override
-        protected void renderWidget(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            int x = getX(), y = getY();
-            CharacterTheme.recessed(g, x, y, SLOT_SIZE, SLOT_SIZE, CharacterTheme.SLOT);
-            if (texture != null)
-                g.blit(texture, x + 1, y + 1, 0, 0, 16, 16, 16, 16);
-            if (!active && !selected)
-                g.fill(x + 1, y + 1, x + 17, y + 17, CharacterTheme.DISABLED_OVERLAY);
-            else if (isHoveredOrFocused())
-                g.fill(x + 1, y + 1, x + 17, y + 17, CharacterTheme.SLOT_HOVER_OVERLAY);
-            if (selected) CharacterTheme.check(g, x + 10, y + 1);
+    private List<Component> describe(Choice c) {
+        List<Component> lines =
+                new ArrayList<>();
+        if (c.item() != null) {
+            assert minecraft != null;
+            lines.addAll(getTooltipFromItem(
+                    minecraft,
+                    c.item().createStack()));
+            lines.add(Component.literal(
+                    c.pointsText()));
+        } else {
+            lines.add(Component.literal(
+                    c.name().getString() +
+                            " (" +
+                            c.pointsText() +
+                            ")"));
+            lines.add(c.cls() != null ?
+                    c.cls().description() :
+                    c.trait().description());
         }
+        lines.add(reason(c));
+        return lines;
+    }
+
+    private Component validationMessage() {
+        int cp = creation.getRemainingPoints();
+        return cp < 0 ?
+                tr("blocked.points", -cp) :
+                tr("blocked.invalid");
+    }
+
+    private void tooltip(GuiGraphics g,
+                         List<Component> text,
+                         int mx, int my) {
+        CharacterTheme.tooltip(g, font, text,
+                mx,
+                my);
     }
 
     private enum Tab {CLASS, EQUIPMENT, TRAITS}
 
-    private record Choice(CharacterClass cls, StarterItem item, CharacterTrait trait) {
-    }
-
-    private record Hover(int x, int y, int w, int h, Component text,
-                         ItemStack item) {
-    }
-    private void renderHover(GuiGraphics g, int mx, int my) {
-        for (Slot slot : slots) {
-            AbstractWidget b = slot.button();
-            Choice c = choiceAt(slot.index());
-            if (c == null || !over(mx, my, b.getX(), b.getY(), b.getWidth(), b.getHeight()))
-                continue;
-            List<Component> lines = new ArrayList<>();
-            if (c.item() != null) {
-                assert minecraft != null;
-                lines.addAll(Screen.getTooltipFromItem(minecraft, c.item().createStack()));
-                lines.add(Component.literal(points(c)));
-            } else {
-                lines.add(Component.literal(name(c) + " (" + points(c) + ")"));
-            }
-            if (c.cls() != null)
-                lines.add(Component.translatable("class.susu609." + c.cls().id + ".desc"));
-            if (c.trait() != null) lines.add(traitDescription(c.trait()));
-            lines.add(reason(c));
-            tooltip(g, lines, mx, my);
-            return;
-        }
-        for (Hover h : summaryHover) {
-            if (!over(mx, my, h.x(), h.y(), h.w(), h.h())) continue;
-            if (!h.item().isEmpty()) g.renderTooltip(font, h.item(), mx, my);
-            else tooltip(g, List.of(h.text()), mx, my);
-            return;
-        }
-        if (resetArmed &&
-                over(mx, my, reset.getX(),
-                        reset.getY(),
-                        reset.getWidth(),
-                        reset.getHeight())) {
-            tooltip(g, List.of(tr(
-                    "reset_warning")), mx, my);
-            return;
-        }
-        if (!start.active &&
-                over(mx, my, start.getX(), start.getY(), start.getWidth(), start.getHeight())) {
-            tooltip(g, List.of(validationMessage()), mx, my);
-        }
-    }
-
-    private record Slot(AbstractWidget button, int index) {
+    private record Slot(AbstractWidget button,
+                        int index) {
     }
 
     /**
-     * Container-style tab: the current tab
-     * shares the panel face and covers its
-     * top edge,
-     * other tabs are darker and sit behind
-     * it. Still a focusable, narrated button.
+     * One cell: exactly one field is set.
      */
-    private static final class TabButton
-            extends AbstractButton {
-        private final Font font;
-        private final Runnable action;
-        private boolean current;
-
-        private TabButton(Font font, int x,
-                          int y, int w, int h,
-                          Component label,
-                          Runnable action) {
-            super(x, y, w, h, label);
-            this.font = font;
-            this.action = action;
+    private record Choice(CharacterClass cls,
+                          StarterItem item,
+                          CharacterTrait trait) {
+        /**
+         * Class or trait name; items name
+         * themselves through their stack.
+         */
+        Component name() {
+            return cls != null ?
+                    cls.displayName() :
+                    trait.displayName();
         }
 
-        @Override
-        public void onPress() {
-            action.run();
+        ResourceLocation texture() {
+            return ResourceLocation
+                    .fromNamespaceAndPath(
+                            Susu609Mod.MODID,
+                            "textures/gui" +
+                                    "/character/" +
+                                    (cls !=
+                                            null ?
+                                            "class/" +
+                                                    cls.id :
+                                            "trait/" +
+                                                    trait.id) +
+                                    ".png");
         }
 
-        @Override
-        protected void updateWidgetNarration(
-                @NotNull NarrationElementOutput output) {
-            defaultButtonNarrationText(output);
+        /**
+         * Points gained (negative = spent).
+         */
+        int points() {
+            return cls != null ?
+                    cls.creationBonus :
+                    item != null ? -item.cost :
+                            -trait.cost;
         }
 
-        @Override
-        protected void renderWidget(
-                @NotNull GuiGraphics g,
-                int mouseX, int mouseY,
-                float partialTick) {
-            int x = getX(), y = getY(), w =
-                    getWidth(), h = getHeight();
-            int r = x + w;
-            if (current) {
-                // Extends 3px down over the
-                // panel border and highlight
-                // so both merge.
-                int b = y + h + 3;
-                g.fill(x + 1, y, r - 1, y + 1,
-                        CharacterTheme.BORDER);
-                g.fill(x, y + 1, x + 1, b - 3,
-                        CharacterTheme.BORDER);
-                g.fill(r - 1, y + 1, r, b - 3,
-                        CharacterTheme.BORDER);
-                g.fill(x + 1, y + 1, r - 1, b,
-                        CharacterTheme.PANEL);
-                g.fill(x + 1, y + 1, r - 2,
-                        y + 2,
-                        CharacterTheme.HIGHLIGHT);
-                g.fill(x + 1, y + 1, x + 2, b,
-                        CharacterTheme.HIGHLIGHT);
-                g.fill(r - 2, y + 2, r - 1,
-                        b - 1,
-                        CharacterTheme.SHADOW);
-            } else {
-                int b = y + h;
-                g.fill(x + 1, y + 2, r - 1,
-                        y + 3,
-                        CharacterTheme.BORDER);
-                g.fill(x, y + 3, x + 1, b,
-                        CharacterTheme.BORDER);
-                g.fill(r - 1, y + 3, r, b,
-                        CharacterTheme.BORDER);
-                int face =
-                        isHoveredOrFocused() ?
-                                0xFFB4B4B4 :
-                                CharacterTheme.TAB_INACTIVE;
-                g.fill(x + 1, y + 3, r - 1, b,
-                        face);
-                g.fill(x + 1, y + 3, r - 2,
-                        y + 4, 0xFFD8D8D8);
-                g.fill(x + 1, y + 3, x + 2, b,
-                        0xFFD8D8D8);
-                g.fill(r - 2, y + 4, r - 1, b,
-                        CharacterTheme.SHADOW);
-            }
-            String text =
-                    getMessage().getString();
-            if (font.width(text) > w - 4)
-                text = font.plainSubstrByWidth(
-                        text,
-                        Math.max(0, w - 4));
-            int ty = y + (current ? 6 : 7);
-            g.drawString(font, text, x +
-                            (w - font.width(text)) / 2,
-                    ty,
-                    current ?
-                            CharacterTheme.TEXT :
-                            CharacterTheme.TEXT_MUTED,
-                    false);
-            if (isFocused())
-                CharacterTheme.outline(g, x - 1,
-                        y - 1, w + 2, h + 2,
-                        CharacterTheme.HIGHLIGHT);
+        String pointsText() {
+            return (points() >= 0 ? "+" : "") +
+                    points() + " CP";
         }
     }
 
 
-    @Override
-    public void onClose() {
-        ScreenUtil.open(parent);
-    }
 }

@@ -1,6 +1,12 @@
 package net.susu609.the8dungeon.client.gui.widget.character;
 
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Central palette and pixel-art primitives
@@ -208,5 +214,37 @@ public final class CharacterTheme {
         int g = Math.round(((from >> 8) & 255) * (1 - t) + ((to >> 8) & 255) * t);
         int b = Math.round((from & 255) * (1 - t) + (to & 255) * t);
         return 0xFF000000 | r << 16 | g << 8 | b;
+    }
+
+    /**
+     * Text cut to maxWidth, ending in "...".
+     */
+    public static String fit(Font font,
+                             String text,
+                             int maxWidth) {
+        if (maxWidth <= 0) return "";
+        if (font.width(text) <= maxWidth)
+            return text;
+        if (maxWidth < font.width("..."))
+            return "";
+        return font.plainSubstrByWidth(text,
+                maxWidth - font.width("...")) +
+                "...";
+    }
+
+    /**
+     * Tooltip wrapped to fit the screen.
+     */
+    public static void tooltip(
+            GuiGraphics g, Font font,
+            List<Component> text, int mx,
+            int my) {
+        int w = Math.max(60, Math.min(220,
+                g.guiWidth() - 24));
+        List<FormattedCharSequence> lines =
+                new ArrayList<>();
+        for (Component line : text)
+            lines.addAll(font.split(line, w));
+        g.renderTooltip(font, lines, mx, my);
     }
 }

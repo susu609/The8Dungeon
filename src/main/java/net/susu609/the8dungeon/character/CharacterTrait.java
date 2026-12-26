@@ -1,5 +1,7 @@
 package net.susu609.the8dungeon.character;
 
+import net.minecraft.network.chat.Component;
+
 public enum CharacterTrait {
 
     // Positive
@@ -41,5 +43,16 @@ public enum CharacterTrait {
 
     public boolean conflictsWith(CharacterTrait other) {
         return this != other && group.equals(other.group);
+    }
+
+    public Component displayName() {
+        return Component.translatable(
+                "trait.susu609." + id);
+    }
+
+    public Component description() {
+        return Component.translatable(
+                "trait.susu609." + id +
+                        ".desc");
     }
 }
