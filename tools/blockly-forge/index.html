@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
+    <title>The8Dungeon Blockly</title>
+    <meta content="A drag-and-drop block workspace that writes Java event handlers for a Minecraft Forge 1.20.1 mod. Keep several handler files in a sidebar, check them against the mod's repo (existing handlers, translation keys), snap event and action blocks together, and read or copy the generated Java class. Similar to Scratch or MCreator procedures."
+          name="claude:search">
+    <style>
+        /* IntelliJ Darcula palette, one dark theme in every mode */
+        :root{color-scheme:dark;--bg:#2b2b2b;--panel:#3c3f41;--side:#313335;--ink:#bbbbbb;--code-ink:#a9b7c6;--muted:#808080;--line:#515151;--accent:#4b6eaf;--btn:#365880;--ghost:#4c5052;--sel:#2f65ca;--warn:#ff6b68;--kw:#cc7832;--str:#6a8759;--ann:#bbb529;--num:#6897bb;--fn:#ffc66d;--com:#808080}
+        *{box-sizing:border-box;min-width:0}
+        body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+        header{background:var(--panel);border-bottom:1px solid var(--line);padding:6px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+        h1{margin:0;font-size:16px;font-weight:600;margin-inline-end:auto;color:#dfe1e5}
+        main{flex:1;display:flex;min-height:0}
+        nav{width:230px;overflow:auto;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+        nav h2{font-size:12px;font-weight:600;margin:10px 12px 4px;color:var(--muted)}
+        #files,#rhandlers{list-style:none;margin:0;padding:0 6px}
+        #files{flex:none}
+        #rsrc{margin:0 12px;font-size:13px;color:var(--muted)}
+        details{margin:0 6px 10px;font-size:13px}
+        summary{cursor:pointer;padding:6px}
+        #rhandlers a,#rhandlers button{display:block;font-size:13px;padding:3px 10px;color:var(--code-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:0;background:none;border:0;width:100%;text-align:start;text-decoration:none}
+        #rhandlers a:hover,#rhandlers button:hover{background:#4b4d4f}
+        #files button{min-height:30px;width:100%;text-align:start;background:none;border:0;color:var(--code-ink);border-radius:3px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        #files button:hover{background:#4b4d4f}
+        #files button[aria-current=true]{background:var(--sel);color:#fff}
+        .tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+        #split{flex:1;display:flex;min-height:0}
+        #split.v{flex-direction:column}
+        #blocks{flex:1;min-height:120px;min-width:120px}
+        #blocks{position:relative;z-index:2}
+        #blocks .injectionDiv{overflow:visible}
+        #zoom{position:absolute;z-index:5;top:8px;right:20px;display:flex;flex-direction:column;gap:4px}
+        #zoom button{width:32px;height:32px;min-height:0;padding:0;display:grid;place-items:center;background:var(--ghost);border-color:#5e6060}
+        #zoom svg{width:18px;height:18px;fill:none;stroke:#bbbbbb;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+        [data-tip]{position:relative}
+        [data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;z-index:20;right:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#4b4d4f;color:#dfe1e5;border:1px solid #5e6060;border-radius:3px;padding:3px 8px;font-size:12px;pointer-events:none}
+        header [data-tip]:hover::after,header [data-tip]:focus-visible::after,#bar [data-tip]:hover::after,#bar [data-tip]:focus-visible::after{right:auto;left:50%;top:calc(100% + 6px);transform:translateX(-50%)}
+        .blocklyTrash image{opacity:0}
+        .trash-icon{fill:none;stroke:#bbbbbb;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+        .blocklyTrash:hover .trash-icon{stroke:#ff6b68}
+        .blocklyDropDownDiv,.blocklyWidgetDiv,.blocklyTooltipDiv{z-index:1000!important}
+        #gutter{flex:none;width:6px;cursor:col-resize;background:var(--line)}
+        #split.v #gutter{width:auto;height:6px;cursor:row-resize}
+        #gutter:hover,#gutter:focus-visible{background:var(--accent);outline:0}
+        #side{flex:none;width:var(--size,42%);display:flex;flex-direction:column;background:var(--bg);min-width:120px;min-height:80px}
+        #split.v #side{width:auto;height:var(--size,40%)}
+        #bar{padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;background:var(--panel);border-bottom:1px solid var(--line)}
+        #path{color:var(--muted);overflow-wrap:anywhere}
+        #warn{display:block;width:100%;color:var(--warn)}
+        #warn div{padding:1px 0}
+        #warn:empty{display:none}
+        button{font:inherit;font-size:13px;min-height:30px;padding:0 12px;border:1px solid #4c708c;border-radius:3px;background:var(--btn);color:#dfe1e5;cursor:pointer}
+        button.ghost{background:var(--ghost);border-color:#5e6060;color:var(--ink)}
+        button:hover{filter:brightness(1.15)}
+        button:disabled{opacity:.45;cursor:default;filter:none}
+        button:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+        pre{flex:1;margin:0;padding:12px;scroll-padding:12px;overflow:auto;background:var(--bg);color:var(--code-ink);font:13px/1.55 "JetBrains Mono",Consolas,ui-monospace,monospace}
+        pre .blk.on>.own,pre .blk.on>.fld>.own{background:color-mix(in srgb,var(--hc) 40%,transparent);outline:1px solid var(--hc);border-radius:2px}
+        pre.fields .fld{border-bottom:2px solid var(--fc);background:color-mix(in srgb,var(--fc) 16%,transparent)}
+        pre .blk.flash>.own,pre .blk.flash>.fld>.own{animation:flash 1.2s ease-out}
+        @keyframes flash{0%{background:#ffc66d66}100%{background:transparent}}
+        @media(prefers-reduced-motion:reduce){pre .blk.flash>.own,pre .blk.flash>.fld>.own{animation:none;outline:1px solid #ffc66d}}
+        pre .k{color:var(--kw)}pre .s{color:var(--str)}pre .a{color:var(--ann)}pre .n{color:var(--num)}pre .f{color:var(--fn)}pre .c{color:var(--com);font-style:italic}
+        dialog{width:min(640px,94vw);border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);padding:16px}
+        dialog::backdrop{background:#0009}
+        dialog h3{margin:0 0 8px;font-size:16px;color:#dfe1e5}
+        textarea{width:100%;height:280px;font:13px "JetBrains Mono",Consolas,monospace;background:var(--bg);color:var(--code-ink);border:1px solid var(--line)}
+        dialog .tools{padding:8px 0 0;justify-content:flex-end}
+        #dmsg{color:var(--warn);margin-inline-end:auto}
+        #tabs,#pick{display:none}
+        @media(hover:none){[data-tip]:hover::after{display:none}}
+        @media(max-width:900px){main{flex-direction:column}nav{width:100%;max-height:150px;border-right:0}}
+        /* Phone (same query as PHONE in workspace.js): one panel at a time. Files and
+           Code lie over the blocks, which stay laid out so Blockly can measure text. */
+        @media(max-width:760px),(max-height:500px){
+          body{overflow:hidden;overscroll-behavior:none}
+          header{flex-wrap:nowrap;padding-top:max(6px,env(safe-area-inset-top))}
+          h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+          button{min-height:44px}
+          main{position:relative}
+          #layout,#gutter,#hover{display:none}
+          nav,#side,#split.v #side{position:absolute;inset:0;z-index:10;width:auto;height:auto;max-height:none;visibility:hidden}
+          body[data-tab=files] nav,body[data-tab=code] #side{visibility:visible}
+          #files button,#rhandlers a,#rhandlers button{min-height:44px;font-size:15px}
+          #rhandlers a{padding-top:10px}
+          summary{padding:12px 6px}
+          #bar{flex-wrap:nowrap;overflow-x:auto;flex:none}
+          #bar button{flex:none}
+          #bar #path,#bar #warn{display:none}
+          #bar.has-warn{flex-wrap:wrap}
+          #bar.has-warn #warn{display:block}
+          /* View buttons in a row under the trash; fingers pan, so no bar there. */
+          #zoom{inset:auto 6px 4px auto;flex-direction:row}
+          .blocklyMainWorkspaceScrollbar.blocklyScrollbarHorizontal{display:none}
+          #zoom button{width:44px;height:44px}
+          #pick{display:block;position:absolute;z-index:75;left:6px;bottom:4px}
+          #pick[aria-expanded=true]{left:auto;right:6px}
+          /* A category is open: the list shrinks to its colours, blocks get the room. */
+          #blocks.picked .blocklyToolboxCategoryLabel,#blocks.picked .blocklyToolboxCategoryIcon{display:none}
+          #blocks.picked .blocklyToolbox,#blocks.picked .blocklyToolboxDiv{width:28px;overflow-x:hidden}
+          .blocklyToolboxCategory{min-height:36px;display:flex;align-items:center}
+          #tabs{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+          #tabs button{flex:1;min-height:52px;background:none;border:0;border-top:3px solid transparent;border-radius:0;color:var(--ink);font-size:15px}
+          #tabs button[aria-pressed=true]{border-top-color:#6b9bfa;color:#fff}
+          textarea,#ptext{font-size:16px}
+          textarea{height:40vh}
+        }
+        #ptext{width:100%;min-height:44px;padding:0 10px;font:16px "JetBrains Mono",Consolas,monospace;background:var(--bg);color:var(--code-ink);border:1px solid var(--line)}
+    </style>
+</head>
+<body>
+<header>
+    <h1>The8Dungeon Blockly</h1>
+    <button class="ghost" data-tip="Switch: code beside or below the blocks" id="layout">Layout: side by side</button>
+    <button class="ghost" data-tip="Undo (Ctrl+Z)" id="undo">Undo</button>
+    <button class="ghost" data-tip="Redo (Ctrl+Y)" id="redo">Redo</button>
+    <button class="ghost" data-tip="Whole workspace as JSON" id="export">Export</button>
+    <button class="ghost" data-tip="Add files from a JSON" id="import">Import</button>
+</header>
+<main>
+    <nav>
+        <h2>Files</h2>
+        <ul id="files"></ul>
+        <div class="tools">
+            <button id="new">New</button>
+            <button class="ghost" id="dup">Duplicate</button>
+            <button class="ghost" id="del">Delete</button>
+        </div>
+        <div class="tools" id="jsontools"></div>
+        <h2>Repo</h2>
+        <p id="rsrc">Not linked</p>
+        <div class="tools">
+            <button class="ghost" hidden id="rsnap">Snapshot</button>
+            <button class="ghost" id="rfolder">Open folder</button>
+            <input hidden id="rdir" multiple type="file" webkitdirectory>
+        </div>
+        <details hidden id="rlist">
+            <summary id="rsum"></summary>
+            <ul id="rhandlers"></ul>
+        </details>
+    </nav>
+    <div id="split">
+        <div id="blocks">
+            <div aria-label="View" id="zoom" role="toolbar"></div>
+            <button aria-expanded="false" id="pick">Add block</button>
+        </div>
+        <div id="gutter" role="separator" tabindex="0" title="Drag to resize"></div>
+        <div id="side">
+            <div id="bar">
+                <button data-tip="Copy the Java code" id="copy">Copy code</button>
+                <button class="ghost" data-tip="Give each block field its own colour, also in the code"
+                        id="fields"></button>
+                <button class="ghost" data-tip="Colour the code of the block under the mouse" id="hover"></button>
+                <button data-tip="Copy where the file goes in the repo" id="copypath">Copy path</button>
+                <button data-tip="Copy a gh command that compiles every file on GitHub Actions" id="compile">Compile on
+                    GitHub
+                </button>
+                <button data-tip="Save the .java file" hidden id="download">Download .java</button>
+                <span id="path"></span>
+                <div id="warn"></div>
+            </div>
+            <pre id="code">Loading Blockly…</pre>
+        </div>
+    </div>
+</main>
+<div aria-label="Panel" id="tabs" role="group">
+    <button data-tab="files">Files</button>
+    <button data-tab="blocks">Blocks</button>
+    <button data-tab="code">Code</button>
+</div>
+
+<dialog id="dlg">
+    <h3 id="dtitle"></h3>
+    <textarea id="dtext" spellcheck="false"></textarea>
+    <div class="tools">
+        <span id="dmsg"></span>
+        <input accept=".json,application/json" hidden id="dfile" type="file">
+        <button class="ghost" id="dopen">Open .json file</button>
+        <button id="dok"></button>
+        <button class="ghost" id="dclose">Close</button>
+    </div>
+</dialog>
+
+<dialog id="prompt">
+    <form method="dialog">
+        <h3 id="ptitle"></h3>
+        <input aria-labelledby="ptitle" autocapitalize="off" autocomplete="off" id="ptext" spellcheck="false">
+        <div class="tools">
+            <button id="pok" value="ok">OK</button>
+            <button class="ghost" formnovalidate value="cancel">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="ask">
+    <h3 id="atext"></h3>
+    <div class="tools">
+        <button id="ayes">Delete</button>
+        <button class="ghost" id="ano">Cancel</button>
+    </div>
+</dialog>
+
+<script src="https://unpkg.com/blockly@13.5.1/blockly.min.js"></script>
+<script src="events-data.js"></script>
+<script src="events-api.js"></script>
+<script src="blocks.js"></script>
+<script src="generator.js"></script>
+<script src="mc-data.js"></script>
+<script src="imports-data.js"></script>
+<script src="mc-blocks.js"></script>
+<script src="core-blocks.js"></script>
+<script src="repo-index.js"></script>
+<script src="repo-link.js"></script>
+<script src="workspace.js"></script>
+</body>
+</html>
