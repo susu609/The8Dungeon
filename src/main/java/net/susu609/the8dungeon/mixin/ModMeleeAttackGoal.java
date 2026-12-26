@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.player.Player;
@@ -28,11 +29,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p>
  * Vanilla hits on the same tick the target
  * enters reach and keeps walking while it
- * attacks. Here the mob stands still during
- * windup (telegraphed by particles) and
- * recovery, and the strike only lands if the
- * target is still in reach, so stepping back
- * dodges it.
+ * attacks. Here the mob steps slowly after
+ * the target during windup (telegraphed by
+ * particles) and stands still in recovery.
+ * The strike reaches a bit further than the
+ * distance that starts it: walking away at
+ * once dodges, staying to trade blows (see
+ * AttackSlow) gets hit.
  * <p>
  * Only mobs with a room tag. Bosses/elites
  * with their own combat (Charger, e.g.
@@ -61,6 +64,30 @@ public abstract class ModMeleeAttackGoal
     private static final int WINDUP = 8;
     @Unique
     private static final int RECOVERY = 10;
+    /**
+     * Blocks the strike reaches beyond the
+     * distance that starts the windup.
+     */
+    @Unique
+    private static final double HIT_MARGIN =
+            0.5D;
+    /**
+     * Movement speed value while stepping in,
+     * the same for every mob: about 0.09
+     * blocks/tick (a walking player does
+     * 0.22), so a fast mob is no harder to
+     * walk away from.
+     */
+    @Unique
+    private static final double STEP_SPEED =
+            0.2D;
+    /**
+     * Gap between hitboxes where the mob stops
+     * stepping, so it does not push.
+     */
+    @Unique
+    private static final double STEP_GAP =
+            0.2D;
 
     @Shadow
     @Final
@@ -102,6 +129,52 @@ public abstract class ModMeleeAttackGoal
                 mob.getZ(), 0.0D);
     }
 
+    /**
+     * Walks slowly at the target during windup.
+     * Speed boosts (e.g. an angry Enderman)
+     * are cancelled out, Slowness still counts.
+     */
+    @Unique
+    private void susu609$stepIn(
+            LivingEntity target) {
+        double speed = Math.max(
+                mob.getAttributeBaseValue(
+                        Attributes.MOVEMENT_SPEED),
+                mob.getAttributeValue(
+                        Attributes.MOVEMENT_SPEED));
+        double near = (mob.getBbWidth()
+                + target.getBbWidth()) / 2.0D
+                + STEP_GAP;
+        double dx = target.getX() - mob.getX();
+        double dz = target.getZ() - mob.getZ();
+        if (speed <= 0.0D
+                || dx * dx + dz * dz
+                <= near * near
+                || MeleeCover.blocks(mob,
+                target)) {
+            susu609$hold();
+            return;
+        }
+        mob.getNavigation().stop();
+        // Own height: never jump at the target.
+        mob.getMoveControl().setWantedPosition(
+                target.getX(), mob.getY(),
+                target.getZ(),
+                STEP_SPEED / speed);
+    }
+
+    @Unique
+    private boolean susu609$canHit(
+            LivingEntity target) {
+        double reach = Math.sqrt(
+                getAttackReachSqr(target))
+                + HIT_MARGIN;
+        return mob.getPerceivedTargetDistanceSquareForMeleeAttack(
+                target) <= reach * reach
+                && !MeleeCover.blocks(mob,
+                target);
+    }
+
     @Inject(method = "tick", at = @At("HEAD"),
             cancellable = true)
     private void susu609$phaseTick(
@@ -110,7 +183,6 @@ public abstract class ModMeleeAttackGoal
                 && susu609$recovery <= 0)
             return;
         ci.cancel();
-        susu609$hold();
         // Vanilla tick is skipped, so keep the
         // cooldown running: recovery
         // overlaps it.
@@ -118,19 +190,26 @@ public abstract class ModMeleeAttackGoal
                 ticksUntilNextAttack - 1);
         LivingEntity target = mob.getTarget();
         if (susu609$windup > 0) {
-            if (target != null)
+            if (target != null) {
                 mob.getLookControl().setLookAt(
                         target, 30.0F, 30.0F);
+                susu609$stepIn(target);
+            } else {
+                susu609$hold();
+            }
             if (--susu609$windup > 0) return;
+            susu609$hold();
             susu609$strike(target);
             return;
         }
+        susu609$hold();
         susu609$recovery--;
     }
 
     /**
      * Swings at the end of windup; hits only
-     * if the target is still in reach. The
+     * if the target is still in reach (plus
+     * HIT_MARGIN). The
      * cooldown starts here, so recovery runs
      * inside it.
      */
@@ -139,13 +218,7 @@ public abstract class ModMeleeAttackGoal
             LivingEntity target) {
         mob.swing(InteractionHand.MAIN_HAND);
         if (target != null && target.isAlive()
-                &&
-                mob.getPerceivedTargetDistanceSquareForMeleeAttack(
-                        target) <=
-                        getAttackReachSqr(
-                                target)
-                && !MeleeCover.blocks(mob,
-                target))
+                && susu609$canHit(target))
             mob.doHurtTarget(target);
         resetAttackCooldown();
         susu609$recovery = susu609$skeleton()
@@ -182,7 +255,7 @@ public abstract class ModMeleeAttackGoal
 
     /**
      * Keeps the goal alive while windup or
-     * recovery runs. hold() stops navigation,
+     * recovery runs. Both stop navigation,
      * and vanilla canContinueToUse() (when
      * followingTargetEvenIfNotSeen is false)
      * returns !navigation.isDone(), so the goal

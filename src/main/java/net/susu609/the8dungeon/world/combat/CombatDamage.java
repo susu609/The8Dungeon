@@ -67,6 +67,34 @@ public final class CombatDamage {
                 Math.min(2.0D * base, cost));
     }
 
+    /**
+     * Movement kept right after a swing: the
+     * weapon sets the base (axe 0.5, others
+     * 0.6), then each point above 5 adds 0.02
+     * (SPD) or 0.01 (STR, DEX). Kept in
+     * [0.4, 0.76]: from 0.8 up the player
+     * could sprint again during the slow.
+     */
+    public static float attackMoveFactor(
+            LivingEntity attacker) {
+        double base = attacker.getMainHandItem()
+                .getItem() instanceof AxeItem
+                ? 0.5D : 0.6D;
+        double spd = statValue(attacker,
+                ModAttributesRegistry.SPD.get());
+        double str = statValue(attacker,
+                ModAttributesRegistry.STR.get());
+        double dex = statValue(attacker,
+                ModAttributesRegistry.DEX.get());
+
+        double factor = base
+                + 0.02D * (spd - 5.0D)
+                + 0.01D * (str - 5.0D)
+                + 0.01D * (dex - 5.0D);
+        return (float) Math.max(0.4D,
+                Math.min(0.76D, factor));
+    }
+
     private static double statValue(
             LivingEntity entity,
             net.minecraft.world.entity.ai.attributes.Attribute attribute) {

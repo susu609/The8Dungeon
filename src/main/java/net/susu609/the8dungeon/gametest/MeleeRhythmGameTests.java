@@ -3,15 +3,21 @@ package net.susu609.the8dungeon.gametest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.susu609.the8dungeon.dungeon.RoomMob;
 import net.susu609.the8dungeon.dungeon.RoomTag;
+import net.susu609.the8dungeon.init.ModAttributesRegistry;
+import net.susu609.the8dungeon.world.combat.CombatDamage;
 import net.susu609.the8dungeon.world.entity.ai.PacedMelee;
 
 /**
@@ -183,5 +189,117 @@ public class MeleeRhythmGameTests {
                             0)
                 h.succeed();
         });
+    }
+
+    /**
+     * First strike against a target backing
+     * away at speed (blocks/tick), starting
+     * delay ticks after the windup begins.
+     */
+    private static void retreat(
+            GameTestHelper h,
+            EntityType<? extends Mob> type,
+            RoomMob variant, double speed,
+            int delay, boolean expectHit) {
+        floor(h);
+        Mob mob = roomMob(h, type, variant,
+                new BlockPos(0, 1, 2));
+        Pig pig =
+                dummy(h, new BlockPos(2, 1, 2));
+        float full = pig.getHealth();
+        int[] ticks = {0};
+        h.onEachTick(() -> {
+            mob.setTarget(pig);
+            PacedMelee p = paced(mob);
+            if (p.susu609$windupTicks() > 0) {
+                if (ticks[0]++ >= delay)
+                    pig.setPos(
+                            pig.getX() + speed,
+                            pig.getY(),
+                            pig.getZ());
+                return;
+            }
+            if (p.susu609$recoveryTicks() <= 0)
+                return;
+            boolean hit =
+                    pig.getHealth() < full;
+            if (hit != expectHit)
+                h.fail("hit=" + hit
+                        + " at distance "
+                        + mob.distanceTo(pig));
+            h.succeed();
+        });
+    }
+
+    // Walking player: 0.216 blocks/tick.
+    // Right after a swing (60%): 0.13.
+    @GameTest(template = "empty",
+            timeoutTicks = 120)
+    public static void walkingAwayDodgesZombie(
+            GameTestHelper h) {
+        retreat(h, EntityType.ZOMBIE,
+                RoomMob.ZOMBIE, 0.216, 1,
+                false);
+    }
+
+    @GameTest(template = "empty",
+            timeoutTicks = 120)
+    public static void slowedRetreatIsHitByZombie(
+            GameTestHelper h) {
+        retreat(h, EntityType.ZOMBIE,
+                RoomMob.ZOMBIE, 0.13, 0, true);
+    }
+
+    @GameTest(template = "empty",
+            timeoutTicks = 120)
+    public static void walkingAwayDodgesSkeleton(
+            GameTestHelper h) {
+        retreat(h, EntityType.SKELETON,
+                RoomMob.SKELETON_MELEE, 0.216,
+                1,
+                false);
+    }
+
+    @GameTest(template = "empty",
+            timeoutTicks = 120)
+    public static void walkingAwayDodgesEnderman(
+            GameTestHelper h) {
+        retreat(h, EntityType.ENDERMAN,
+                RoomMob.ENDERMAN, 0.216, 1,
+                false);
+    }
+
+    @GameTest(template = "empty")
+    public static void attackSlowFollowsStats(
+            GameTestHelper h) {
+        Player p = h.makeMockPlayer();
+        expectFactor(h, p, 0.60F);
+        p.setItemInHand(
+                InteractionHand.MAIN_HAND,
+                new ItemStack(Items.IRON_AXE));
+        expectFactor(h, p, 0.50F);
+        p.getAttribute(ModAttributesRegistry.SPD
+                .get()).setBaseValue(8);
+        expectFactor(h, p, 0.56F);
+        p.getAttribute(ModAttributesRegistry.STR
+                .get()).setBaseValue(8);
+        expectFactor(h, p, 0.59F);
+        p.getAttribute(ModAttributesRegistry.DEX
+                .get()).setBaseValue(2);
+        expectFactor(h, p, 0.56F);
+        p.getAttribute(ModAttributesRegistry.SPD
+                .get()).setBaseValue(50);
+        expectFactor(h, p, 0.76F);
+        h.succeed();
+    }
+
+    private static void expectFactor(
+            GameTestHelper h, Player p,
+            float expected) {
+        float got = CombatDamage
+                .attackMoveFactor(p);
+        if (Math.abs(got - expected) > 1.0E-4F)
+            h.fail("expected " + expected
+                    + ", got " + got);
     }
 }

@@ -10,10 +10,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonClientState;
+import net.susu609.the8dungeon.world.combat.CombatDamage;
 
 /**
  * Khoảng hở sau mỗi đòn đánh: nhân nhỏ lại
- * input di chuyển trong vài tick.
+ * input di chuyển trong vài tick, mức chậm
+ * theo vũ khí và SPD/STR/DEX
+ * (CombatDamage.attackMoveFactor).
  * Không đụng thuộc tính MOVEMENT_SPEED nên
  * FOV không bị zoom. Chỉ chạy ở client.
  * Input thấp hơn 0,8 cũng khiến người chơi
@@ -25,9 +28,9 @@ import net.susu609.the8dungeon.dungeon.DungeonClientState;
 public final class AttackSlow {
     private static final int TICKS = 10;
             // 0,5 giây
-    private static final float FACTOR = 0.6F;
-            // còn 60% tốc độ (chậm 40%)
     private static int left;
+    // Phần tốc độ còn lại, chốt lúc ra đòn
+    private static float factor = 1F;
 
     private AttackSlow() {
     }
@@ -44,6 +47,8 @@ public final class AttackSlow {
         left =
                 TICKS;        // đánh tiếp
         // thì đếm lại
+        factor = CombatDamage
+                .attackMoveFactor(p);
         p.setSprinting(false);
     }
 
@@ -62,7 +67,7 @@ public final class AttackSlow {
                 Minecraft.getInstance().player)
             return;
         event.getInput().forwardImpulse *=
-                FACTOR;
-        event.getInput().leftImpulse *= FACTOR;
+                factor;
+        event.getInput().leftImpulse *= factor;
     }
 }
