@@ -4,7 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.character.CharacterCreation;
 import net.susu609.the8dungeon.character.CharacterTrait;
 import net.susu609.the8dungeon.character.StarterItem;
@@ -27,18 +29,29 @@ public final class CharacterSummary {
     private static final int PAD = 6;
     private static final int PREVIEW_MIN = 46,
             PREVIEW_MAX = 96;
-    /**
-     * Stat bars need this much room.
-     */
-    private static final int BARS_MIN_WIDTH =
-            134,
-            BARS_MIN_BOTTOM = 228;
     private static final int SLOT =
             ItemSlotWidget.SIZE;
     private static final String[] STATS = {
             "STR", "DEX", "CON", "INT",
-            "SPD", "CHA", "LCK", "HP"};
-    private static final int HP = 7;
+            "SPD", "CHA", "LCK"};
+    private static final int BASE_STAT = 5;
+    /**
+     * One 16x16 icon per entry of STATS, slot
+     * gray with a dark outline.
+     */
+    private static final ResourceLocation
+            STAT_ICONS = ResourceLocation
+            .fromNamespaceAndPath(
+                    Susu609Mod.MODID,
+                    "textures/gui/character" +
+                            "/stats.png");
+    private static final int STAT_ICON = 16;
+    /**
+     * Narrowest cell that keeps stat names
+     * apart; below it the stats wrap to two rows.
+     */
+    private static final int STAT_MIN_WIDTH = 21,
+            STAT_HEIGHT = 41;
 
     private final Font font;
     private final CharacterCreation creation;
@@ -60,31 +73,6 @@ public final class CharacterSummary {
                                 Object... args) {
         return Component.translatable(KEY + key,
                 args);
-    }
-
-    /**
-     * Seven segments are a preview scale, not
-     * the attribute cap. Dark gray = filled,
-     * green = above base, red = missing base.
-     */
-    private static void renderBar(
-            GuiGraphics g, int x, int y,
-            int cell,
-            int units) {
-        int segment =
-                Math.max(2, (cell - 9) / 7);
-        for (int i = 0; i < 7; i++) {
-            int shade = i < units ?
-                    (i >= 5 ?
-                            CharacterTheme.GREEN_DARK :
-                            CharacterTheme.SHADOW) :
-                    i < 5 ?
-                            CharacterTheme.RED_DARK :
-                            CharacterTheme.SLOT;
-            int sx = x + i * (segment + 1);
-            g.fill(sx, y, sx + segment, y + 2,
-                    shade);
-        }
     }
 
     // ---- input ----------------------------
@@ -211,36 +199,47 @@ public final class CharacterSummary {
         return y + h + 4;
     }
 
+    /**
+     * Framed grid of icon, name and value;
+     * returns the y below.
+     */
     private int renderStats(GuiGraphics g,
                             int x,
                             int y, int w) {
-        int con = stat(CharacterTrait.HEALTHY,
-                CharacterTrait.FRAIL);
         int[] values = {
                 stat(CharacterTrait.STRONG,
                         CharacterTrait.WEAK),
-                5, con, 5,
+                BASE_STAT,
+                stat(CharacterTrait.HEALTHY,
+                        CharacterTrait.FRAIL),
+                BASE_STAT,
                 stat(CharacterTrait.QUICK,
                         CharacterTrait.SLOW),
-                5,
+                BASE_STAT,
                 stat(CharacterTrait.LUCKY,
-                        CharacterTrait.UNLUCKY),
-                con * 4};
-        int cell = w / 2;
-        boolean bars = w >= BARS_MIN_WIDTH &&
-                bottom >= BARS_MIN_BOTTOM;
-        int line = bars ? 14 : 10;
+                        CharacterTrait.UNLUCKY)};
+        int columns = (w - 2) / STATS.length >=
+                STAT_MIN_WIDTH ?
+                STATS.length :
+                (STATS.length + 1) / 2;
+        int rows = (STATS.length + columns - 1) /
+                columns;
+        int cell = (w - 2) / columns;
+        int left = x + (w - cell * columns) / 2;
+        int height = rows * STAT_HEIGHT + 5;
+        CharacterTheme.outline(g, x, y, w,
+                height, CharacterTheme.SLOT_SHADOW);
         for (int i = 0; i < STATS.length; i++)
             renderStat(g, i, values[i],
-                    x + (i % 2) * cell,
-                    y + (i / 2) * line,
-                    cell, line, bars);
-        return y + 4 * line + 3;
+                    left + (i % columns) * cell,
+                    y + 3 + (i / columns) *
+                            STAT_HEIGHT, cell);
+        return y + height + 5;
     }
 
     private int stat(CharacterTrait positive,
                      CharacterTrait negative) {
-        return 5 +
+        return BASE_STAT +
                 (creation.hasTrait(positive) ?
                         1 : 0) -
                 (creation.hasTrait(negative) ?
@@ -251,50 +250,48 @@ public final class CharacterSummary {
                             int index,
                             int value,
                             int x, int y,
-                            int cell,
-                            int line,
-                            boolean bars) {
-        int base = index == HP ? 20 : 5;
-        int delta = value - base;
+                            int cell) {
+        int delta = value - BASE_STAT;
         int color = delta > 0 ?
                 CharacterTheme.GREEN_DARK :
                 delta < 0 ?
                         CharacterTheme.RED_DARK :
                         CharacterTheme.TEXT;
-        String change = delta == 0 ? "" :
-                (delta > 0 ? "+" : "") + delta;
-        int changeWidth = change.isEmpty() ? 0 :
-                font.width(change) + 2;
-        if (y + line > viewTop &&
-                y < viewBottom) {
-            g.drawString(font,
-                    CharacterTheme.fit(
-                            font,
-                            STATS[index] + " " +
-                                    value,
-                            cell - changeWidth -
-                                    1),
-                    x, y, color, false);
-            if (!change.isEmpty())
-                g.drawString(font, change,
-                        x + cell - changeWidth,
-                        y,
-                        color, false);
-            if (bars)
-                renderBar(g, x, y + 10, cell,
-                        index == HP ?
-                                value / 4 :
-                                value);
-        }
-        if (y >= viewTop && y + 9 <= viewBottom)
-            hovers.add(new Hover(x, y, cell - 1,
-                    line, tr("stat." +
+        g.blit(STAT_ICONS,
+                x + (cell - STAT_ICON) / 2, y,
+                index * STAT_ICON, 0,
+                STAT_ICON, STAT_ICON,
+                STATS.length * STAT_ICON,
+                STAT_ICON);
+        centered(g, STATS[index], x, y + 18,
+                cell, CharacterTheme.TEXT_MUTED);
+        centered(g, String.valueOf(value), x,
+                y + 29, cell, color);
+        if (y >= viewTop &&
+                y + STAT_HEIGHT <= viewBottom)
+            hovers.add(new Hover(x, y, cell,
+                    STAT_HEIGHT, tr("stat." +
                             STATS[index].toLowerCase(
                                     Locale.ROOT),
-                    base, value,
-                    change.isEmpty() ? "0" :
-                            change),
+                    BASE_STAT, value,
+                    delta > 0 ? "+" + delta :
+                            String.valueOf(
+                                    delta)),
                     ItemStack.EMPTY));
+    }
+
+    /**
+     * Centers the visible glyphs, without the
+     * 1px gap that ends every character.
+     */
+    private void centered(GuiGraphics g,
+                          String text, int x,
+                          int y, int cell,
+                          int color) {
+        g.drawString(font, text, x +
+                        (cell - font.width(text) +
+                                1) / 2,
+                y, color, false);
     }
 
     private int renderItems(GuiGraphics g,
