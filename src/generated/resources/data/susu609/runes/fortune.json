@@ -72,7 +72,6 @@
     "h": 10
   },
   "clippedPixels": 0,
-  "halo": "susu609:item/rune/halo/utility",
-  "core": "susu609:item/rune/fortune_core",
-  "model": "susu609:item/rune/fortune"
+  "halo": "susu609:rune/halo/utility",
+  "core": "susu609:item/rune/fortune_core"
 }

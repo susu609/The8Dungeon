@@ -9,6 +9,7 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.rune.Halo;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 import net.susu609.the8dungeon.rune.RuneRegistry;
 import org.jetbrains.annotations.NotNull;
@@ -29,19 +30,13 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Với mỗi Rune trong RuneRegistry, xuất vào
  * src/generated/resources:
- *  - assets/susu609/textures/item/rune/halo
- *  /&lt;nhóm&gt;.png: 6 lớp nền Halo dùng chung
+ *  - assets/susu609/textures/rune/halo/
+ *  &lt;nhóm&gt;.png: 6 Halo 18x18 dùng chung
  *  - assets/susu609/textures/item/rune/&lt;
  *  id&gt;_core.png: chữ Rune 64x64 (Core x4)
  *  , nền trong suốt
- *  - assets/susu609/models/item/rune/&lt;
- *  id&gt;.json: layer0 = halo nhóm, layer1 =
- *  core (Minecraft tự vẽ chồng)
  *  - assets/susu609/models/item/rune.json:
- *  model gốc của item, overrides theo
- *  predicate susu609:rune
- *  (Texture phải nằm dưới textures/item/ thì
- *  atlas item mới nạp.)
+ *  model rỗng, RuneItemRenderer vẽ Rune 2D
  *  - assets/susu609/lang_fragments/rune_{
  *  en_us,vi_vn}.json (tên + tooltip, để gộp
  *  tay)
@@ -73,84 +68,6 @@ public class RuneTextureProvider
                                 e);
                     }
                 });
-    }
-
-    /**
-     * forge:composite with two children that
-     * share the item centre (z = 8):
-     * - "core": forge:item_layers, extruded
-     * like item/generated (z 7.5..8.5).
-     * - "halo": one flat quad pair at z = 8,
-     * translucent, full-bright, unshaded.
-     * Must not have parent item/generated:
-     * ModelBakery would then run
-     * ItemModelGenerator and ignore the loader,
-     * so the item/generated display transforms
-     * are copied here instead.
-     */
-    private static JsonObject twoLayerModel(
-            String haloTex, String coreTex) {
-        JsonObject m = new JsonObject();
-        m.addProperty("loader",
-                "forge:composite");
-        m.addProperty("gui_light", "front");
-        JsonObject tex = new JsonObject();
-        tex.addProperty("particle", coreTex);
-        m.add("textures", tex);
-
-        JsonObject core = new JsonObject();
-        core.addProperty("loader",
-                "forge:item_layers");
-        JsonObject coreT = new JsonObject();
-        coreT.addProperty("layer0", coreTex);
-        core.add("textures", coreT);
-
-        JsonObject haloM = new JsonObject();
-        haloM.addProperty("render_type",
-                "minecraft:translucent");
-        JsonObject haloT = new JsonObject();
-        haloT.addProperty("halo", haloTex);
-        haloT.addProperty("particle", haloTex);
-        haloM.add("textures", haloT);
-        JsonObject el = new JsonObject();
-        el.add("from", vec(0, 0, 8));
-        el.add("to", vec(16, 16, 8));
-        el.addProperty("shade", false);
-        JsonObject light = new JsonObject();
-        light.addProperty("block_light", 15);
-        light.addProperty("sky_light", 15);
-        el.add("forge_data", light);
-        JsonObject faces = new JsonObject();
-        faces.add("south", face(0, 16));
-        faces.add("north", face(16, 0));
-        el.add("faces", faces);
-        JsonArray els = new JsonArray();
-        els.add(el);
-        haloM.add("elements", els);
-
-        JsonObject children = new JsonObject();
-        children.add("halo", haloM);
-        children.add("core", core);
-        m.add("children", children);
-        JsonArray order = new JsonArray();
-        order.add("core");
-        order.add("halo");
-        m.add("item_render_order", order);
-        m.add("display", generatedDisplay());
-        return m;
-    }
-
-    private static JsonObject face(int u0,
-                                   int u1) {
-        JsonObject f = new JsonObject();
-        JsonArray uv = new JsonArray();
-        uv.add(u0);
-        uv.add(0);
-        uv.add(u1);
-        uv.add(16);
-        f.add("uv", uv);
-        f.addProperty("texture", "#halo");
-        return f;
     }
 
     private static JsonArray vec(double x,
@@ -200,6 +117,37 @@ public class RuneTextureProvider
         return d;
     }
 
+    /**
+     * "builtin/entity" hands the drawing to
+     * RuneItemRenderer; the model only
+     * places the item.
+     */
+    private static JsonObject flatModel() {
+        JsonObject model = new JsonObject(),
+                textures = new JsonObject();
+        model.addProperty("parent",
+                "builtin/entity");
+        model.addProperty("gui_light", "front");
+        textures.addProperty("particle",
+                Susu609Mod.MODID +
+                        ":item/rune" +
+                        "/might_core");
+        model.add("textures", textures);
+        model.add("display",
+                generatedDisplay());
+        return model;
+    }
+
+    /**
+     * Outside textures/item: that folder
+     * goes into the block atlas, where 18x18
+     * would cost mipmaps.
+     */
+    private static String haloPath(Halo halo) {
+        return "rune/halo/" + halo.name()
+                .toLowerCase(Locale.ROOT);
+    }
+
     private void generate(CachedOutput cache)
             throws IOException {
         Path assets = output.getOutputFolder(
@@ -211,19 +159,11 @@ public class RuneTextureProvider
         JsonObject en = new JsonObject(), vi =
                 new JsonObject();
         Set<String> files = new HashSet<>();
-        for (net.susu609.the8dungeon.rune.Halo h : net.susu609.the8dungeon.rune.Halo.values())
+        for (Halo h : Halo.values())
             png(cache, assets.resolve(
-                            "textures/item" +
-                                    "/rune" +
-                                    "/halo/" +
-                                    h.name()
-                                            .toLowerCase(
-                                                    Locale.ROOT) +
-                                    ".png"),
-                    RuneTextureGenerator.drawSharedHalo(
-                            h));
-        JsonArray overrides = new JsonArray();
-        int index = 0;
+                    "textures/" + haloPath(h) +
+                            ".png"),
+                    RuneHaloArt.draw(h));
 
         for (RuneDefinition d :
                 RuneRegistry.all()) {
@@ -252,31 +192,6 @@ public class RuneTextureProvider
                                     ".png"),
                     l.core());
 
-            String halo = d.effect().halo.name()
-                    .toLowerCase(Locale.ROOT);
-            String haloTex = Susu609Mod.MODID +
-                    ":item/rune/halo/" + halo;
-            String coreTex = Susu609Mod.MODID +
-                    ":item/rune/" + id +
-                    "_core";
-            JsonObject model = twoLayerModel(
-                    haloTex, coreTex);
-            json(cache, assets.resolve(
-                    "models/item/rune/" + id +
-                            ".json"), model);
-
-            JsonObject ov = new JsonObject(),
-                    pred = new JsonObject();
-            pred.addProperty(
-                    Susu609Mod.MODID + ":rune",
-                    ++index); // =
-            // RuneRegistry.index(id) + 1
-            ov.add("predicate", pred);
-            ov.addProperty("model",
-                    Susu609Mod.MODID +
-                            ":item/rune/" + id);
-            overrides.add(ov);
-
             String k =
                     "rune." + Susu609Mod.MODID +
                             "." + id;
@@ -285,36 +200,20 @@ public class RuneTextureProvider
 
             JsonObject man = manifest(d, r);
             man.addProperty("halo",
-                    Susu609Mod.MODID +
-                            ":item/rune/halo/" +
-                            halo);
+                    Susu609Mod.MODID + ":" +
+                            haloPath(
+                                    d.effect().halo));
             man.addProperty("core",
                     Susu609Mod.MODID +
-                            ":item/rune/" + id +
-                            "_core");
-            man.addProperty("model",
-                    Susu609Mod.MODID +
-                            ":item/rune/" + id);
+                            ":item/rune/" + id + "_core");
             json(cache, data.resolve(
                             "runes/" + id +
                                     ".json"),
                     man);
         }
-        // Model gốc: không NBT -> chỉ Halo
-        // offense; có NBT -> override sang
-        // model của Rune.
-        JsonObject root = new JsonObject(),
-                rootTex = new JsonObject();
-        root.addProperty("parent",
-                "item/generated");
-        rootTex.addProperty("layer0",
-                Susu609Mod.MODID +
-                        ":item/rune/halo" +
-                        "/offense");
-        root.add("textures", rootTex);
-        root.add("overrides", overrides);
         json(cache, assets.resolve(
-                "models/item/rune.json"), root);
+                "models/item/rune.json"),
+                flatModel());
         // en_us.json/vi_vn.json đang viết
         // tay trong src/main/resources: sinh
         // cùng đường dẫn sẽ trùng file.

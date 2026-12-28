@@ -1,11 +1,14 @@
 package net.susu609.the8dungeon.world.item;
 
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.client.renderer.item.RuneItemRenderer;
 import net.susu609.the8dungeon.datagen.RuneDescriber;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 import net.susu609.the8dungeon.rune.RuneRegistry;
@@ -13,13 +16,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * MỘT item cho mọi Rune; Rune cụ thể nằm
  * trong NBT {"rune":"might"}.
- * Hình: model gốc chọn model con qua
- * predicate "susu609:rune" = vị trí trong
- * RuneRegistry + 1.
+ * Hình: RuneItemRenderer vẽ phẳng 2D.
  */
 public class RuneItem extends Item {
     public static final String TAG = "rune";
@@ -46,6 +48,18 @@ public class RuneItem extends Item {
         } else {
             return null;
         }
+    }
+
+    @Override
+    public void initializeClient(
+            Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(
+                new IClientItemExtensions() {
+                    @Override
+                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                        return RuneItemRenderer.get();
+                    }
+                });
     }
 
     @Override

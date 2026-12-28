@@ -71,7 +71,6 @@
     "h": 9
   },
   "clippedPixels": 0,
-  "halo": "susu609:item/rune/halo/defense",
-  "core": "susu609:item/rune/guard_core",
-  "model": "susu609:item/rune/guard"
+  "halo": "susu609:rune/halo/defense",
+  "core": "susu609:item/rune/guard_core"
 }

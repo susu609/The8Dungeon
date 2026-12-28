@@ -752,26 +752,6 @@ public final class RuneTextureGenerator {
         return new Layers(core, aura, all);
     }
 
-    /**
-     * Lớp nền Halo dùng chung cho cả nhóm:
-     * tính với Core rỗng (mất khe
-     * coreClearance 1px, người dùng đã chấp
-     * nhận).
-     */
-    public static BufferedImage drawSharedHalo(
-            Halo halo) {
-        BufferedImage img =
-                new BufferedImage(SIZE, SIZE,
-                        BufferedImage.TYPE_INT_ARGB);
-        int argb =
-                (int) jsRound(OPACITY * 255) <<
-                        24 | HALO_COLOR;
-        for (int k : aura(halo, Set.of()))
-            img.setRGB(k % SIZE, k / SIZE,
-                    argb);
-        return img;
-    }
-
     // ===== rng(): FNV-style + xorshift
     // 13/17/5, giống HTML =====
     static DoubleSupplier rng(String str) {

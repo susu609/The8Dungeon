@@ -72,7 +72,6 @@
     "h": 9
   },
   "clippedPixels": 0,
-  "halo": "susu609:item/rune/halo/utility",
-  "core": "susu609:item/rune/finesse_core",
-  "model": "susu609:item/rune/finesse"
+  "halo": "susu609:rune/halo/utility",
+  "core": "susu609:item/rune/finesse_core"
 }

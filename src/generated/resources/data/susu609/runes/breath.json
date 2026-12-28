@@ -71,7 +71,6 @@
     "h": 10
   },
   "clippedPixels": 0,
-  "halo": "susu609:item/rune/halo/resource",
-  "core": "susu609:item/rune/breath_core",
-  "model": "susu609:item/rune/breath"
+  "halo": "susu609:rune/halo/resource",
+  "core": "susu609:item/rune/breath_core"
 }

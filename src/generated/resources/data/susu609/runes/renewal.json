@@ -73,7 +73,6 @@
     "h": 8
   },
   "clippedPixels": 0,
-  "halo": "susu609:item/rune/halo/recovery",
-  "core": "susu609:item/rune/renewal_core",
-  "model": "susu609:item/rune/renewal"
+  "halo": "susu609:rune/halo/recovery",
+  "core": "susu609:item/rune/renewal_core"
 }

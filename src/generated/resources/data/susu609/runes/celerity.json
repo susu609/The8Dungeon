@@ -72,7 +72,6 @@
     "h": 9
   },
   "clippedPixels": 0,
-  "halo": "susu609:item/rune/halo/utility",
-  "core": "susu609:item/rune/celerity_core",
-  "model": "susu609:item/rune/celerity"
+  "halo": "susu609:rune/halo/utility",
+  "core": "susu609:item/rune/celerity_core"
 }

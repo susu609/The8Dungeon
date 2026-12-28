@@ -96,10 +96,9 @@ def main() -> None:
     if set(rune_lang) != expected_lang:
         raise SystemExit("Rune registry and generated language fragment differ. Run datagen.")
     for id_, name in rune_defs:
-        model_path = GENERATED / f"models/item/rune/{id_}.json"
-        model = read_json(model_path)
-        halo = model["children"]["halo"]["textures"]["halo"].split(":", 1)[1]
-        core = model["children"]["core"]["textures"]["layer0"].split(":", 1)[1]
+        manifest = read_json(GENERATED.parents[1] / f"data/susu609/runes/{id_}.json")
+        halo = manifest["halo"].split(":", 1)[1]
+        core = manifest["core"].split(":", 1)[1]
         group = title(halo.rsplit("/", 1)[1])
         core_key = image(GENERATED / f"textures/{core}.png", f"rune-{id_}")
         halo_key = image(GENERATED / f"textures/{halo}.png", f"halo-{group.lower()}")

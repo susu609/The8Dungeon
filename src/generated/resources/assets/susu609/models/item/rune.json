@@ -1,104 +1,94 @@
 {
-  "parent": "item/generated",
+  "parent": "builtin/entity",
+  "gui_light": "front",
   "textures": {
-    "layer0": "susu609:item/rune/halo/offense"
+    "particle": "susu609:item/rune/might_core"
   },
-  "overrides": [
-    {
-      "predicate": {
-        "susu609:rune": 1
-      },
-      "model": "susu609:item/rune/might"
+  "display": {
+    "ground": {
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        2.0,
+        0.0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
     },
-    {
-      "predicate": {
-        "susu609:rune": 2
-      },
-      "model": "susu609:item/rune/finesse"
+    "head": {
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        13.0,
+        7.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     },
-    {
-      "predicate": {
-        "susu609:rune": 3
-      },
-      "model": "susu609:item/rune/vitality"
+    "thirdperson_righthand": {
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        3.0,
+        1.0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
     },
-    {
-      "predicate": {
-        "susu609:rune": 4
-      },
-      "model": "susu609:item/rune/wisdom"
+    "firstperson_righthand": {
+      "rotation": [
+        0.0,
+        -90.0,
+        25.0
+      ],
+      "translation": [
+        1.13,
+        3.2,
+        1.13
+      ],
+      "scale": [
+        0.68,
+        0.68,
+        0.68
+      ]
     },
-    {
-      "predicate": {
-        "susu609:rune": 5
-      },
-      "model": "susu609:item/rune/celerity"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 6
-      },
-      "model": "susu609:item/rune/soul"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 7
-      },
-      "model": "susu609:item/rune/fortune"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 8
-      },
-      "model": "susu609:item/rune/last_stand"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 9
-      },
-      "model": "susu609:item/rune/harvest"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 10
-      },
-      "model": "susu609:item/rune/momentum"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 11
-      },
-      "model": "susu609:item/rune/guard"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 12
-      },
-      "model": "susu609:item/rune/breath"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 13
-      },
-      "model": "susu609:item/rune/efficiency"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 14
-      },
-      "model": "susu609:item/rune/execution"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 15
-      },
-      "model": "susu609:item/rune/renewal"
-    },
-    {
-      "predicate": {
-        "susu609:rune": 16
-      },
-      "model": "susu609:item/rune/flow"
+    "fixed": {
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     }
-  ]
+  }
 }

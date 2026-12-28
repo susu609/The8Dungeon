@@ -72,7 +72,6 @@
     "h": 9
   },
   "clippedPixels": 0,
-  "halo": "susu609:item/rune/halo/offense",
-  "core": "susu609:item/rune/might_core",
-  "model": "susu609:item/rune/might"
+  "halo": "susu609:rune/halo/offense",
+  "core": "susu609:item/rune/might_core"
 }

@@ -71,7 +71,6 @@
     "h": 8
   },
   "clippedPixels": 0,
-  "halo": "susu609:item/rune/halo/resource",
-  "core": "susu609:item/rune/flow_core",
-  "model": "susu609:item/rune/flow"
+  "halo": "susu609:rune/halo/resource",
+  "core": "susu609:item/rune/flow_core"
 }

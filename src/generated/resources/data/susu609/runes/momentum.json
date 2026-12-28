@@ -76,7 +76,6 @@
     "h": 10
   },
   "clippedPixels": 0,
-  "halo": "susu609:item/rune/halo/offense",
-  "core": "susu609:item/rune/momentum_core",
-  "model": "susu609:item/rune/momentum"
+  "halo": "susu609:rune/halo/offense",
+  "core": "susu609:item/rune/momentum_core"
 }
