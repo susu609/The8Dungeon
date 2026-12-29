@@ -10,6 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.event.TickEvent;
@@ -51,6 +52,8 @@ public final class DynamicLights {
      * (blocks).
      */
     private static final double EPSILON = 0.05;
+    private static final Vec3 BURN_COLOR =
+            new Vec3(1, 0.65, 0.35);
     private static final Source[] NONE =
             new Source[0];
     private static volatile Source[] active =
@@ -298,7 +301,7 @@ public final class DynamicLights {
      * Light emitted by what the entity holds
      * or is (dropped item).
      */
-    private static int luminance(Entity e) {
+    public static int luminance(Entity e) {
         if (e instanceof ItemEntity item) {
             return itemLight(item.getItem());
         }
@@ -325,8 +328,36 @@ public final class DynamicLights {
         }
         Block block =
                 Block.byItem(stack.getItem());
-        return block.defaultBlockState()
-                .getLightEmission();
+        return Math.max(
+                block.defaultBlockState()
+                        .getLightEmission(),
+                GlowRegistry.itemGlow(stack)
+                        .light());
+    }
+
+    /**
+     * Color of the light in luminance(e),
+     * 0..1 per channel.
+     */
+    public static Vec3 color(Entity e) {
+        if (e instanceof ItemEntity item) {
+            return GlowRegistry.itemGlow(
+                    item.getItem()).color();
+        }
+        if (!(e instanceof LivingEntity living)) {
+            return BURN_COLOR;
+        }
+        ItemStack main =
+                living.getMainHandItem();
+        ItemStack off = living.getOffhandItem();
+        ItemStack held =
+                itemLight(main) >=
+                        itemLight(off)
+                        ? main : off;
+        return luminance(e) > itemLight(held)
+                ? BURN_COLOR
+                : GlowRegistry.itemGlow(held)
+                .color();
     }
 
     private record Source(double x, double y,

@@ -176,6 +176,13 @@
 
   "key.categories.susu609": "The8Dungeon",
   "key.susu609.dungeon_inspector": "Bật/tắt Dungeon Inspector",
+  "key.susu609.visual_effects": "Đổi mức hiệu ứng hình ảnh",
+  "message.susu609.visual_effects.off": "Hiệu ứng hình ảnh: tắt",
+  "message.susu609.visual_effects.auto": "Hiệu ứng hình ảnh: tự động",
+  "message.susu609.visual_effects.lowest": "Hiệu ứng hình ảnh: rất thấp",
+  "message.susu609.visual_effects.low": "Hiệu ứng hình ảnh: thấp",
+  "message.susu609.visual_effects.medium": "Hiệu ứng hình ảnh: vừa",
+  "message.susu609.visual_effects.high": "Hiệu ứng hình ảnh: cao",
   "effect.susu609.bleeding": "Chảy máu",
   "effect.susu609.burn": "Bỏng"
 }

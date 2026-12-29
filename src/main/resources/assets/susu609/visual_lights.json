@@ -1,0 +1,237 @@
+{
+  "blocks": {
+    "minecraft:torch": {
+      "box": [
+        6,
+        7,
+        6,
+        10,
+        11,
+        10
+      ],
+      "color": "#FFB060"
+    },
+    "minecraft:wall_torch": {
+      "box": [
+        6,
+        10,
+        11,
+        10,
+        14,
+        15
+      ],
+      "color": "#FFB060"
+    },
+    "minecraft:soul_torch": {
+      "box": [
+        6,
+        7,
+        6,
+        10,
+        11,
+        10
+      ],
+      "color": "#58B4FF",
+      "strength": 1.6
+    },
+    "minecraft:soul_wall_torch": {
+      "box": [
+        6,
+        10,
+        11,
+        10,
+        14,
+        15
+      ],
+      "color": "#58B4FF",
+      "strength": 1.6
+    },
+    "minecraft:redstone_torch": {
+      "box": [
+        6,
+        7,
+        6,
+        10,
+        11,
+        10
+      ],
+      "color": "#FF4030",
+      "strength": 0.7
+    },
+    "minecraft:redstone_wall_torch": {
+      "box": [
+        6,
+        10,
+        11,
+        10,
+        14,
+        15
+      ],
+      "color": "#FF4030",
+      "strength": 0.7
+    },
+    "minecraft:lantern": {
+      "box": [
+        5,
+        0,
+        5,
+        11,
+        7,
+        11
+      ],
+      "color": "#FFB060"
+    },
+    "minecraft:lantern[hanging=true]": {
+      "box": [
+        5,
+        1,
+        5,
+        11,
+        8,
+        11
+      ],
+      "color": "#FFB060"
+    },
+    "minecraft:soul_lantern": {
+      "box": [
+        5,
+        0,
+        5,
+        11,
+        7,
+        11
+      ],
+      "color": "#58B4FF",
+      "strength": 1.6
+    },
+    "minecraft:soul_lantern[hanging=true]": {
+      "box": [
+        5,
+        1,
+        5,
+        11,
+        8,
+        11
+      ],
+      "color": "#58B4FF",
+      "strength": 1.6
+    },
+    "minecraft:campfire": {
+      "box": [
+        1,
+        1,
+        1,
+        15,
+        16,
+        15
+      ],
+      "color": "#FFA050"
+    },
+    "minecraft:soul_campfire": {
+      "box": [
+        1,
+        1,
+        1,
+        15,
+        16,
+        15
+      ],
+      "color": "#58B4FF",
+      "strength": 1.6
+    },
+    "minecraft:fire": {
+      "color": "#FFA050"
+    },
+    "minecraft:soul_fire": {
+      "color": "#58B4FF",
+      "strength": 1.6
+    },
+    "minecraft:lava": {
+      "color": "#FF9040"
+    },
+    "minecraft:glowstone": {
+      "color": "#FFD890"
+    },
+    "minecraft:shroomlight": {
+      "color": "#FFB870"
+    },
+    "minecraft:jack_o_lantern": {
+      "color": "#FFC060"
+    },
+    "minecraft:sea_lantern": {
+      "color": "#C8F0F0"
+    }
+  },
+  "items": {
+    "minecraft:torch": {
+      "box": [
+        6,
+        7,
+        7,
+        10,
+        11,
+        9
+      ],
+      "color": "#FFB060"
+    },
+    "minecraft:soul_torch": {
+      "box": [
+        6,
+        7,
+        7,
+        10,
+        11,
+        9
+      ],
+      "color": "#58B4FF",
+      "strength": 1.6
+    },
+    "minecraft:redstone_torch": {
+      "box": [
+        6,
+        7,
+        7,
+        10,
+        11,
+        9
+      ],
+      "color": "#FF4030",
+      "strength": 0.7
+    },
+    "minecraft:lantern": {
+      "color": "#FFB060"
+    },
+    "minecraft:soul_lantern": {
+      "color": "#58B4FF",
+      "strength": 1.6
+    },
+    "minecraft:glowstone": {
+      "color": "#FFD890"
+    },
+    "minecraft:shroomlight": {
+      "color": "#FFB870"
+    },
+    "minecraft:jack_o_lantern": {
+      "color": "#FFC060"
+    },
+    "minecraft:sea_lantern": {
+      "color": "#C8F0F0"
+    },
+    "minecraft:lava_bucket": {
+      "box": [
+        3,
+        9,
+        7,
+        13,
+        14,
+        9
+      ],
+      "color": "#FF9040",
+      "light": 12
+    },
+    "minecraft:blaze_rod": {
+      "color": "#FFB040",
+      "light": 6
+    }
+  }
+}

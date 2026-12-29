@@ -86,6 +86,10 @@ public class Susu609Mod {
         context.registerConfig(
                 net.minecraftforge.fml.config.ModConfig.Type.COMMON,
                 net.susu609.the8dungeon.dungeon.ChestRewards.SPEC);
+        context.registerConfig(
+                net.minecraftforge.fml.config.ModConfig.Type.CLIENT,
+                net.susu609.the8dungeon.client.post.VisualEffects.SPEC,
+                net.susu609.the8dungeon.client.post.VisualEffects.CONFIG_FILE);
         // End of user code block mod init
 
     }
