@@ -78,9 +78,13 @@ normal game save or development-client configuration is touched.
 
 The existing `.github/workflows/architecture.yml` workflow builds and deploys
 both the architecture reference and the game Wiki in a single Pages artifact.
-It runs **only manually** under Actions. Choose the main branch, then
-Run workflow. Before deployment it runs the isolated headless client and
-validates the full image set. If rendering fails, deployment stops and the
+It runs **automatically on every push to main** that touches the game source,
+resources, build files or `wiki/`, so the published Wiki follows the repository
+without running `build_catalog.py` by hand. It can also be started manually
+under Actions (choose the main branch, then Run workflow). Only a manual run
+commits the refreshed `docs/ARCHITECTURE.md`; automatic runs never commit to
+main. Before deployment it runs the isolated headless client and validates the
+full image set. If rendering fails, deployment stops and the
 previous published site remains available. Download the image or diagnostics
 artifact on the workflow run page.
 The Wiki is published at <https://susu609.github.io/The8Dungeon/wiki/>; the

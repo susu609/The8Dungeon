@@ -1,6 +1,18 @@
 name: Cập nhật sơ đồ kiến trúc
 
 on:
+  # Every push to main that can change the published pages rebuilds the site.
+  push:
+    branches: [main]
+    paths:
+      - "src/main/**"
+      - "src/generated/resources/**"
+      - "build.gradle"
+      - "gradle.properties"
+      - "wiki/**"
+      - "tools/gen_architecture.py"
+      - "tools/site_template.html"
+      - ".github/workflows/architecture.yml"
   workflow_dispatch:
 
 permissions:
@@ -72,7 +84,10 @@ jobs:
           test -s site/wiki/index.html
           test -s site/wiki/catalog.js
 
+      # Manual runs only: a bot commit after every push would leave the
+      # developer's local main behind origin and get the next push rejected.
       - name: Commit ARCHITECTURE.md nếu có thay đổi
+        if: github.event_name == 'workflow_dispatch'
         run: |
           if git diff --quiet -- docs/ARCHITECTURE.md; then
             echo "Không có gì thay đổi."
