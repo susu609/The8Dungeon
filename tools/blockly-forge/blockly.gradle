@@ -1,0 +1,9 @@
+// Task behind the run configuration "Blockly": the Blockly page, working on the
+// files of this project. Runs until it is stopped.
+tasks.register('blockly', Exec) {
+    group = 'mod development'
+    description = 'Opens the Blockly page for the classes of the mod'
+    def java = javaToolchains.launcherFor(project.java.toolchain)
+    executable = java.get().executablePath.asFile.absolutePath
+    args file('tools/blockly-forge/BlocklyServer.java').absolutePath, projectDir.absolutePath
+}

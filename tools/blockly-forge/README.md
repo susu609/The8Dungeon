@@ -6,14 +6,16 @@ shows the existing classes of the repo as the same kind of blocks.
 
 ## Use
 
-Open `index.html` in Chrome or Edge: double-click it, or open it in IntelliJ
-IDEA and use the browser icon at the top right of the editor. Blockly 13.5.1
-loads from unpkg, so the first load needs internet. Nothing here is part of
-the mod jar.
+In IntelliJ IDEA choose the run configuration "Blockly" and press Run. The
+page opens at http://localhost:8610/ with the classes of this project and works
+until Stop is pressed. Blockly 13.5.1 loads from unpkg, so the first load needs
+internet. Nothing here is part of the mod jar.
 
-1. "Open folder" copies the path of the mod
-   (`%USERPROFILE%\IdeaProjects\The8Dungeon`). Paste it into the window that
-   opens, press Enter, and allow changes to the folder.
+Without IDEA, open `index.html` as a file in Chrome or Edge and use "Open
+folder". It copies the path of the mod to paste into the window that opens.
+Some computers forbid pages to change folders; then use the run configuration.
+
+1. Start it in one of these two ways.
 2. Open a class from the project tree (or press Shift twice to search), or
    make one with +. Edit its blocks.
 3. "Save" (Ctrl+S) writes the Java file. IDEA shows it at once; build and
@@ -62,6 +64,9 @@ the formatting of every block you did not change. Big classes open folded.
   `node template.js list` uses them from the command line.
 - `repo-index.js`, `repo-link.js`, `snapshot.js`: the link to this repo.
   `project.js`: reads and writes the project folder.
+- `BlocklyServer.java`, `blockly.gradle`, `.run/Blockly.run.xml`: the run
+  configuration. The server answers this computer only, and only for the mod's
+  classes, its two lang files and `my-blocks.json`.
 - `ide.js`, `mcp.js`, `mcp-tools.js`: only used by the IDEA plugin.
 
 The block, parser and generator files also load in Node (`require`).

@@ -501,13 +501,17 @@
       // Names the method already uses for something of its own.
       const own = [block, ...gen.inside_(block)].filter((b) => b.src_)
         .flatMap((b) => itemsOf(b).filter((x) => x.f && x.f !== 'DOC').map((x) => text(b, x.f)));
+      const lost = {}; // taken names -> the line that would declare them
       for (const d of Object.keys(deps)) {
         const taken = own.some((s) => new RegExp('[\\w>\\]]\\s+' + d + '\\s*([,;:=)]|$)').test(s) ||
           new RegExp('^' + d + '$').test(s));
         const same = params.find((p) => p.name === d);
         if (same && ((d === 'entity' && ENTITY.test(same.type)) || (d === 'world' && WORLD.test(same.type)))) {
           deps[d] = '';
-        } else if (taken) delete deps[d];
+        } else if (taken) {
+          lost[d] = deps[d];
+          delete deps[d];
+        }
       }
       const ctor = !/\w/.test(text(block, 'MODS').replace(/\b(public|protected|private)\b/g, ''));
       if (ctor) deps = {};
@@ -515,6 +519,13 @@
       gen.depsUsed_ = new Set();
       gen.collectVars_(block);
       let out = print(block, gen);
+      // The method has that very line, written by an earlier block: use it.
+      const there = Object.keys(lost).filter((d) => !ctor && lost[d] && plain(out).includes(lost[d]));
+      if (there.length) {
+        there.forEach((d) => gen.depsAvail_.add(d));
+        gen.ended_ = new Set();
+        out = print(block, gen);
+      }
       const lines = [];
       for (const d of ['entity', 'world', 'x', 'y', 'z']) {
         if (!gen.depsUsed_.has(d) || !deps[d]) continue;
