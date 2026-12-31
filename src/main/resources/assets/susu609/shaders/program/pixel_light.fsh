@@ -73,6 +73,14 @@ const float FAINT = 0.04;  // weaker light is not worth a ray
 const float WEAK = 0.15;
 const float MAX_LIGHT = 2.4; // the target stores 0..1, visual_composite.fsh multiplies this back
 
+// The game stretches block textures by 4 pixels of the texture atlas (1024 wide), to hide seams. The light pixels
+// follow, or they would end one screen pixel beside the texture pixels when seen from near.
+const float STRETCH = 4.0 / 1024.0;
+
+vec3 onTexture(vec3 p) {
+    return p + (0.5 - fract(p)) * STRETCH;
+}
+
 vec3 worldAt(vec2 uv) {
     vec4 p = ToWorld * vec4(vec3(uv, texture(DepthSampler, uv).r) * 2.0 - 1.0, 1.0);
     return p.xyz / p.w;
@@ -80,7 +88,10 @@ vec3 worldAt(vec2 uv) {
 
 // How far the next two pixels are from a straight line. Depth is linear on screen along a flat face.
 float bend(float depth, vec2 uv, vec2 offset) {
-    return abs(depth - 2.0 * texture(DepthSampler, uv + offset).r + texture(DepthSampler, uv + 2.0 * offset).r);
+    vec2 end = uv + 2.0 * offset;
+    // Nothing to read beyond the border of the screen, the other side must do.
+    if (min(end.x, end.y) < 0.0 || max(end.x, end.y) > 1.0) return 1e9;
+    return abs(depth - 2.0 * texture(DepthSampler, uv + offset).r + texture(DepthSampler, end).r);
 }
 
 // The straighter side stays on the same face, so edges and corners get no outline.
@@ -166,7 +177,7 @@ void main() {
 
     // One light value for each 1/8 block: this is what makes the light look like pixels.
     vec3 surface = view + CameraOffset + normal * 0.02;
-    vec3 pixel = (floor(surface * PIXELS) + 0.5) / PIXELS;
+    vec3 pixel = (floor(onTexture(surface) * PIXELS) + 0.5) / PIXELS;
     // Rounded only along the face: rounding across it could move the point into a block or a mob.
     if (flatFace) pixel = mix(pixel, surface, abs(normal));
     vec4 lights[8] = vec4[8](Light0, Light1, Light2, Light3, Light4, Light5, Light6, Light7);

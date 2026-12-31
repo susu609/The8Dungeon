@@ -27,11 +27,13 @@ public class PedestalModel<T extends PedestalEntity> extends HierarchicalModel<T
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition parts = mesh.getRoot();
         parts.addOrReplaceChild("root", CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-7F, -3F, -7F, 14F, 3F, 14F)    // base
-                        .texOffs(0, 0).addBox(-4F, -13F, -4F, 8F, 10F, 8F)    // column
-                        .texOffs(0, 0).addBox(-6F, -16F, -6F, 12F, 3F, 12F),  // top
+                        .texOffs(0, 17).addBox(-7F, -3F, -7F, 14F, 3F, 14F)    // base
+                        .texOffs(0, 34).addBox(-5F, -5F, -5F, 10F, 2F, 10F)    // foot of the column
+                        .texOffs(0, 46).addBox(-4F, -11F, -4F, 8F, 6F, 8F)     // column
+                        .texOffs(0, 34).addBox(-5F, -13F, -5F, 10F, 2F, 10F)   // capital
+                        .texOffs(0, 0).addBox(-7F, -16F, -7F, 14F, 3F, 14F),   // top
                 PartPose.offset(0F, 24F, 0F));
-        return LayerDefinition.create(mesh, 16, 16);   // texture 16x16
+        return LayerDefinition.create(mesh, 64, 64);
     }
 
     @Override

@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.client.model.PedestalModel;
 import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
 import org.jetbrains.annotations.NotNull;
@@ -14,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 public class PedestalRenderer extends EntityRenderer<PedestalEntity> {
 
     private final PedestalModel<PedestalEntity> model;
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/stone.png");
+    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Susu609Mod.MODID, "textures/entity/pedestal.png");
 
     public PedestalRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);

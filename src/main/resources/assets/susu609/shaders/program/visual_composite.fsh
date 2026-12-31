@@ -25,16 +25,46 @@ const float SATURATION = 1.12;
 const float CONTRAST = 0.35;
 const float MAX_LIGHT = 2.4; // both same as in pixel_light.fsh
 const float PIXELS = 8.0;
+const float OFF_FACE = 0.2;  // in screen pixels, more than this is another face
+const float OTHER_FACE = 1e4;
 
-// The light pixel this screen pixel belongs to. A step to the camera keeps it off the edge of the block.
-vec3 lightPixelAt(ivec2 pixel) {
-    vec2 uv = (vec2(pixel) + 0.5) / vec2(textureSize(DepthSampler, 0));
-    vec4 p = ToWorld * vec4(vec3(uv, texelFetch(DepthSampler, pixel, 0).r) * 2.0 - 1.0, 1.0);
-    return floor((p.xyz / p.w * 0.9995 + CameraOffset) * PIXELS);
+// The game stretches block textures by 4 pixels of the texture atlas (1024 wide), to hide seams. The light pixels
+// follow, or they would end one screen pixel beside the texture pixels when seen from near.
+const float STRETCH = 4.0 / 1024.0;
+
+vec3 onTexture(vec3 p) {
+    return p + (0.5 - fract(p)) * STRETCH;
 }
 
-// Light was calculated for every second or fourth pixel. Of the 4 around this one, take the one on the same light
-// pixel: edges stay as sharp as at full size. Blending would blur them.
+vec3 worldAt(ivec2 pixel) {
+    vec2 uv = (vec2(pixel) + 0.5) / vec2(textureSize(DepthSampler, 0));
+    vec4 p = ToWorld * vec4(vec3(uv, texelFetch(DepthSampler, pixel, 0).r) * 2.0 - 1.0, 1.0);
+    return p.xyz / p.w;
+}
+
+float bend(ivec2 here, ivec2 offset) {
+    ivec2 end = here + 2 * offset;
+    // Nothing to read beyond the border of the screen, the other side must do.
+    if (any(lessThan(end, ivec2(0))) || any(greaterThanEqual(end, textureSize(DepthSampler, 0)))) return 1e9;
+    return abs(texelFetch(DepthSampler, here, 0).r - 2.0 * texelFetch(DepthSampler, here + offset, 0).r
+            + texelFetch(DepthSampler, end, 0).r);
+}
+
+// One screen pixel along the face. Same rule as in pixel_light.fsh: the straighter side stays on the same face.
+vec3 slope(ivec2 here, vec3 center, ivec2 offset) {
+    if (bend(here, offset) < bend(here, -offset)) return worldAt(here + offset) - center;
+    return center - worldAt(here - offset);
+}
+
+// How badly the light of another place fits here, 0 = same light pixel.
+// Two faces can meet inside one light pixel, but their light has nothing in common.
+float mismatch(vec3 there, vec3 own, vec3 normal, vec3 toSurface, float offFace) {
+    vec3 away = floor(onTexture(there + toSurface) * PIXELS) - floor(onTexture(own + toSurface) * PIXELS);
+    return min(dot(away, away), 1e3) + (abs(dot(there - own, normal)) > offFace ? OTHER_FACE : 0.0);
+}
+
+// Light was calculated for every second or fourth pixel. Of the 4 around this one, take the one on the same face
+// and light pixel: edges stay as sharp as at full size. Blending would blur them.
 vec3 pixelLight() {
     ivec2 here = ivec2(gl_FragCoord.xy);
     if (texelFetch(DepthSampler, here, 0).r >= 1.0) return vec3(1.0);
@@ -52,19 +82,33 @@ vec3 pixelLight() {
     // Most of the screen: without a difference there is nothing to choose, and no position to calculate.
     if (lights[0] == lights[1] && lights[0] == lights[2] && lights[0] == lights[3]) return lights[0] * MAX_LIGHT;
 
-    vec3 own = lightPixelAt(here);
+    vec3 own = worldAt(here);
+    vec3 across = slope(here, own, ivec2(1, 0));
+    vec3 up = slope(here, own, ivec2(0, 1));
+    vec3 normal = normalize(cross(across, up));
+    if (dot(normal, own) > 0.0) normal = -normal;
+    // Off the face by the same step as in pixel_light.fsh, so both agree where a light pixel ends.
+    vec3 toSurface = CameraOffset + normal * 0.02;
+    float offFace = OFF_FACE * min(length(across), length(up));
     float best = 1e9;
-    vec3 light = vec3(1.0);
-    for (int i = 0; i < 4; i++) {
-        vec3 away = lightPixelAt(near[i] * scale) - own;
-        float cost = dot(away, away);
+    vec3 light = lights[0];
+    for (int i = 0; i < 4 && best >= 0.5; i++) {
+        float cost = mismatch(worldAt(near[i] * scale), own, normal, toSurface, offFace);
         if (cost < best) {
             best = cost;
-            light = lights[i] * MAX_LIGHT;
+            light = lights[i];
         }
-        if (best < 0.5) break;
     }
-    return light;
+    // The tip of a corner: all 4 are on other faces, so look one step further.
+    for (int i = 0; i < 16 && best >= OTHER_FACE; i++) {
+        ivec2 far = clamp(base + ivec2(i & 3, i >> 2) - 1, ivec2(0), last);
+        float cost = mismatch(worldAt(far * scale), own, normal, toSurface, offFace);
+        if (cost < best) {
+            best = cost;
+            light = texelFetch(LightSampler, far, 0).rgb;
+        }
+    }
+    return light * MAX_LIGHT;
 }
 
 vec3 grade(vec3 color) {

@@ -31,12 +31,14 @@ public class PedestalEntity extends PropEntity {
             "susu609_rune_display";
     /**
      * Base, column and top of PedestalModel,
-     * from the middle of the bottom.
+     * from the middle of the bottom. Its two
+     * thin rings are left out: the shadow
+     * grid holds 3 boxes per block.
      */
     private static final List<AABB> SHAPE =
             List.of(part(14, 0, 3),
                     part(8, 3, 13),
-                    part(12, 13, 16));
+                    part(14, 13, 16));
     private String runeId = "";
     private UUID displayId, hitboxId;
 
