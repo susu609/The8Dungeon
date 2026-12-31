@@ -26,11 +26,17 @@ public final class RelicCharge {
             stack.getOrCreateTag().putInt(TAG, relic.rooms());
     }
 
-    /** Called by RoomCombat for each player in the cleared room: hotbar and off hand gain one room. */
+    /**
+     * Called by RoomCombat for each player
+     * in the cleared room: every Relic
+     * carried gains one room.
+     */
     public static void onRoomClear(ServerPlayer player) {
         Inventory inventory = player.getInventory();
-        for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) addRoom(inventory.getItem(slot));
-        addRoom(player.getOffhandItem());
+        for (int slot = 0; slot <
+                inventory.getContainerSize();
+             slot++)
+            addRoom(inventory.getItem(slot));
     }
 
     private static void addRoom(ItemStack stack) {

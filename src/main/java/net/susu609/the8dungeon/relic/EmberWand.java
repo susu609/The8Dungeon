@@ -23,7 +23,10 @@ public final class EmberWand {
         player.level().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS,
                 0.6F, 1.4F);
         if (aim.enemy() != null)
-            StackingMobEffect.addStacks(aim.enemy(), ModMobEffectsRegistry.BURN.get(), BURN_STACKS);
+            StackingMobEffect.addStacks(
+                    aim.enemy(),
+                    ModMobEffectsRegistry.BURN.get(),
+                    BURN_STACKS, player);
         return true;
     }
 }

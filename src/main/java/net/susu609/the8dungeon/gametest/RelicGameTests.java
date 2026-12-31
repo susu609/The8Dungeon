@@ -27,16 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.susu609.the8dungeon.dungeon.DungeonBuilder;
-import net.susu609.the8dungeon.dungeon.DungeonLayout;
-import net.susu609.the8dungeon.dungeon.DungeonSavedData;
-import net.susu609.the8dungeon.dungeon.DungeonService;
-import net.susu609.the8dungeon.dungeon.DungeonShop;
-import net.susu609.the8dungeon.dungeon.DungeonView;
-import net.susu609.the8dungeon.dungeon.RoomCombat;
-import net.susu609.the8dungeon.dungeon.RoomState;
-import net.susu609.the8dungeon.dungeon.RoomTag;
-import net.susu609.the8dungeon.dungeon.ShopOffers;
+import net.susu609.the8dungeon.dungeon.*;
 import net.susu609.the8dungeon.dungeon.ShopOffers.Kind;
 import net.susu609.the8dungeon.dungeon.ShopOffers.Offer;
 import net.susu609.the8dungeon.effect.StackingMobEffect;
@@ -261,7 +252,8 @@ public class RelicGameTests {
     }
 
     @GameTest(template = "empty", batch = "relic_charge")
-    public static void relicsChargeInTheHotbarOnly(GameTestHelper h) {
+    public static void relicsChargeAnywhereInTheInventory(
+            GameTestHelper h) {
         ServerPlayer p = player(h, ModItemsRegistry.SWIFTSTEP_BOOTS.get());
         ItemStack boots = p.getMainHandItem();
         h.assertTrue(use(p) && RelicCharge.roomsLeft(boots) == 2, "use did not empty the charge");
@@ -273,7 +265,10 @@ public class RelicGameTests {
         h.assertTrue(RelicCharge.roomsLeft(boots) == 1, "no charge after one room");
         RelicCharge.onRoomClear(p);
         h.assertTrue(RelicCharge.roomsLeft(boots) == 0 && use(p), "not ready after two rooms");
-        h.assertTrue(RelicCharge.roomsLeft(stored) == 2, "charged outside the hotbar");
+        h.assertTrue(
+                RelicCharge.roomsLeft(stored) ==
+                        0,
+                "no charge outside the hotbar");
         boots.setDamageValue(boots.getMaxDamage() - 1);
         RelicCharge.onRoomClear(p);
         RelicCharge.onRoomClear(p);
@@ -343,7 +338,8 @@ public class RelicGameTests {
 
     /** Uses the real room code: the charge comes from RoomCombat.clear. */
     @GameTest(template = "empty", batch = "relic_whetstone")
-    public static void whetstoneSharpensTheNextFightOnly(GameTestHelper h) {
+    public static void whetstoneWorksInTheFightItIsUsedIn(
+            GameTestHelper h) {
         ServerLevel level = h.getLevel();
         DungeonView view = DungeonView.of(level);
         if (view == null) throw new IllegalStateException("Dungeon required");
@@ -359,20 +355,27 @@ public class RelicGameTests {
         level.addFreshEntity(z);
         ItemStack stone = p.getMainHandItem();
         try {
-            h.assertTrue(use(p), "whetstone did not work");
+            h.assertFalse(use(p),
+                    "used outside a fight");
+            h.assertTrue(RelicCharge.roomsLeft(
+                            stone) == 0 &&
+                            stone.getDamageValue() == 0,
+                    "refused use cost " +
+                            "something");
             view.data().setState(room.id(), RoomState.COMBAT);
+            h.assertTrue(use(p),
+                    "whetstone did not work");
             hit(p, z);
-            h.assertTrue(bleeding(z) == 1, "no Bleeding in the next fight");
+            h.assertTrue(bleeding(z) == 1,
+                    "no Bleeding in the fight" +
+                            " it was used in");
             RoomCombat.clear(level, view, room);
             h.assertTrue(RelicCharge.roomsLeft(stone) == 2, "cleared room did not charge");
             view.data().setState(room.id(), RoomState.COMBAT);
             hit(p, z);
-            h.assertTrue(bleeding(z) == 1, "still sharp in the fight after");
-            RelicCharge.onRoomClear(p);
-            RelicCharge.onRoomClear(p);
-            h.assertTrue(use(p), "not recharged");
-            hit(p, z);
-            h.assertTrue(bleeding(z) == 1, "worked in the fight it was used in");
+            h.assertTrue(bleeding(z) == 1,
+                    "still enchanted in the " +
+                            "fight after");
         } finally {
             z.discard();
             leave(p);

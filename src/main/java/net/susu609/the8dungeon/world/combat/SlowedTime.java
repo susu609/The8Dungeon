@@ -28,6 +28,8 @@ import java.util.WeakHashMap;
 @EventBusSubscriber(modid = Susu609Mod.MODID)
 public final class SlowedTime {
     private static final int SKIP_EVERY = 5;
+    public static final int SLOW_PERCENT =
+            100 / SKIP_EVERY;
     private static final int PARTICLE_PERIOD = 10;
 
     private record Area(AABB box, long until) {

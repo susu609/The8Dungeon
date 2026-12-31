@@ -257,7 +257,7 @@ public class CombatEvent {
             // torch only
             StackingMobEffect.addStacks(target,
                     ModMobEffectsRegistry.BURN.get(),
-                    TORCH_BURN_STACKS);
+                    TORCH_BURN_STACKS, player);
         }
     }
 

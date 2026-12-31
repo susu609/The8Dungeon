@@ -194,8 +194,7 @@ public final class RoomCombat {
 
                 RuneEffects.onRoomClear(p);
                 RelicCharge.onRoomClear(p);
-                WornWhetstone.onRoomClear(p,
-                        room.id());
+                WornWhetstone.onRoomClear(p);
             }
         }
         resetRoomRunes(level, view, room);

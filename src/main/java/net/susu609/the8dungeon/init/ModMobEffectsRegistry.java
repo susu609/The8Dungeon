@@ -16,26 +16,43 @@ public class ModMobEffectsRegistry {
     public static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, Susu609Mod.MODID);
 
-    /** Example stacking effect: 0.5 damage per stack each second, max 10. */
+    /**
+     * Damage of one stack, each second.
+     */
+    public static final float BLEEDING_DAMAGE =
+            0.5F, BURN_DAMAGE = 0.4F;
+
+    /**
+     * Max 10 stacks.
+     */
     public static final RegistryObject<StackingMobEffect> BLEEDING =
             EFFECTS.register("bleeding", () -> new StackingMobEffect(
                     MobEffectCategory.HARMFUL, 0x8A0303, 10, 20) {
                 @Override
-                protected void onDecayTick(LivingEntity entity, int stacks) {
-                    entity.hurt(entity.damageSources().magic(), 0.5F * stacks);
+                protected void onDecayTick(LivingEntity entity,
+                                           int stacks) {
+                    entity.hurt(
+                            entity.damageSources()
+                                    .magic(),
+                            BLEEDING_DAMAGE * stacks);
                 }
             });
 
     /**
-     * Burn: 0.4 damage per stack each second, no gameplay cap.
+     * Burn: no gameplay cap.
      * 256 is the technical limit (amplifier is sent as a byte).
      */
     public static final RegistryObject<StackingMobEffect> BURN =
             EFFECTS.register("burn", () -> new StackingMobEffect(
                     MobEffectCategory.HARMFUL, 0xE25822, 256, 20) {
                 @Override
-                protected void onDecayTick(LivingEntity entity, int stacks) {
-                    entity.hurt(entity.damageSources().onFire(), 0.4F * stacks);
+                protected void onDecayTick(LivingEntity entity,
+                                           int stacks) {
+                    entity.hurt(
+                            entity.damageSources()
+                                    .onFire()
+                            ,
+                            BURN_DAMAGE * stacks);
                     // visual only: Burn
                     // Spark burst, spawned
                     // on clients

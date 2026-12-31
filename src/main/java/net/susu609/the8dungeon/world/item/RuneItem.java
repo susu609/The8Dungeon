@@ -1,5 +1,6 @@
 package net.susu609.the8dungeon.world.item;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -10,6 +11,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.client.renderer.item.RuneItemRenderer;
 import net.susu609.the8dungeon.datagen.RuneDescriber;
+import net.susu609.the8dungeon.keyword.KeywordText;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 import net.susu609.the8dungeon.rune.RuneRegistry;
 import org.jetbrains.annotations.NotNull;
@@ -85,7 +87,9 @@ public class RuneItem extends Item {
         RuneDefinition d = rune(s);
 
         if (d != null) {
-            tip.add(RuneDescriber.describe(d));
+            tip.add(KeywordText.style(
+                    RuneDescriber.describe(d),
+                    ChatFormatting.GRAY));
         }
     }
 }

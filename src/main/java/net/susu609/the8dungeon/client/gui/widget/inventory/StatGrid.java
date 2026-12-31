@@ -17,6 +17,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.client.gui.widget.GlowInk;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
+import net.susu609.the8dungeon.keyword.Keyword;
 import net.susu609.the8dungeon.network.ClientboundResourcesPacket;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
 import org.jetbrains.annotations.Nullable;
@@ -309,7 +310,11 @@ public final class StatGrid {
                 exact(value)))
             lines.add(Component.literal(
                     unit(stat, exact(value))));
-        lines.add(Component.translatable(
+        Keyword keyword =
+                Keyword.byId(stat.id());
+        lines.add(keyword != null ?
+                keyword.description()
+                : Component.translatable(
                         key + stat.id() +
                                 ".desc")
                 .withStyle(

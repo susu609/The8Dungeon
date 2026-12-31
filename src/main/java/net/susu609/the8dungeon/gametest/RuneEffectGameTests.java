@@ -20,8 +20,10 @@ import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.susu609.the8dungeon.dungeon.*;
+import net.susu609.the8dungeon.effect.StackingMobEffect;
 import net.susu609.the8dungeon.event.DerivedStatHandler;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
+import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
 import net.susu609.the8dungeon.rune.PlayerRunes;
 import net.susu609.the8dungeon.rune.RuneRegistry;
 import net.susu609.the8dungeon.rune.RuneStacks;
@@ -562,6 +564,29 @@ public final class RuneEffectGameTests {
             swing(p, c, true);
             eq(h, 10, p.getHealth(),
                     "kill healing");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty",
+            batch = "rune_dungeon")
+    public static void harvestCountsBurnKills(
+            GameTestHelper h) {
+        try (Arena a = new Arena(h)) {
+            ServerPlayer p = a.join("harvest");
+            Cow c = a.target(a.room);
+            a.target(a.room);
+            p.setHealth(8);
+            c.setHealth(0.1F);
+            StackingMobEffect.addStacks(c,
+                    ModMobEffectsRegistry.BURN.get(),
+                    1, p);
+            c.hurt(c.damageSources().onFire(),
+                    1F);
+            h.assertFalse(c.isAlive(),
+                    "burn did not kill");
+            eq(h, 10, p.getHealth(),
+                    "burn kill healing");
         }
         h.succeed();
     }

@@ -22,7 +22,7 @@ import java.util.WeakHashMap;
 /** For a moment, projectiles that would hit the player fly back at whoever shot them. */
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID)
 public final class PocketMirror {
-    private static final int TICKS = 10;
+    public static final int TICKS = 10;
     /** Fall of an arrow after n ticks is about this times n squared. */
     private static final double ARROW_DROP = 0.025;
     /** Game time at which the mirror goes down. */

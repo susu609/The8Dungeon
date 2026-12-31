@@ -11,6 +11,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.event.DerivedStatHandler;
 import net.susu609.the8dungeon.stat.MonsterStats;
 
 public class ModAttributesRegistry {
@@ -49,13 +50,24 @@ public class ModAttributesRegistry {
             e.add(type, SPD.get(), stats.spd);
             e.add(type, CHA.get(), stats.cha);
             e.add(type, LCK.get(), stats.lck);
-            e.add(type, MAX_MANA.get(), stats.cha * 4.0D);
-            e.add(type, MANA_REGEN.get(), stats.intel * 0.2D);
-            e.add(type, MAX_STAMINA.get(), stats.con * 4.0D);
-            e.add(type, STAMINA_REGEN.get(), stats.spd * 0.8D);
+            e.add(type, MAX_MANA.get(),
+                    stats.cha *
+                            DerivedStatHandler.MANA_PER_CHA);
+            e.add(type, MANA_REGEN.get(),
+                    stats.intel *
+                            DerivedStatHandler.MANA_REGEN_PER_INT);
+            e.add(type, MAX_STAMINA.get(),
+                    stats.con *
+                            DerivedStatHandler.STAMINA_PER_CON);
+            e.add(type, STAMINA_REGEN.get(),
+                    stats.spd *
+                            DerivedStatHandler.STAMINA_REGEN_PER_SPD);
             e.add(type, Attributes.MAX_HEALTH,
-                    Math.max(1.0D, stats.con * 4.0D));
-            e.add(type, Attributes.MAX_HEALTH, Math.max(1.0D, stats.con * 4.0D));
+                    Math.max(1.0D, stats.con *
+                            DerivedStatHandler.HEALTH_PER_CON));
+            e.add(type, Attributes.MAX_HEALTH,
+                    Math.max(1.0D, stats.con *
+                            DerivedStatHandler.HEALTH_PER_CON));
         }
     }
 

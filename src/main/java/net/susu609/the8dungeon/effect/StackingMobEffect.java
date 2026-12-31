@@ -5,6 +5,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -98,6 +99,19 @@ public class StackingMobEffect extends MobEffect {
                 getStacks(entity, effect) + amount,
                 old == null ? effect.fullTimer()
                         : old.getDuration());
+    }
+
+    /**
+     * Stacks a player causes. A mob they
+     * kill counts as killed by this player.
+     */
+    public static void addStacks(
+            LivingEntity entity,
+            StackingMobEffect effect,
+            int amount,
+            Player by) {
+        addStacks(entity, effect, amount);
+        entity.setLastHurtByPlayer(by);
     }
 
     /**
@@ -288,6 +302,12 @@ public class StackingMobEffect extends MobEffect {
         for (MobEffectInstance inst : due) {
             StackingMobEffect effect = (StackingMobEffect) inst.getEffect();
             int stacks = inst.getAmplifier() + 1;
+            // Vanilla forgets the player after
+            // 5 seconds, stacks can last
+            // longer.
+            if (entity.getKillCredit() instanceof Player player)
+                entity.setLastHurtByPlayer(
+                        player);
             effect.onDecayTick(entity, stacks);
             if (entity.isAlive())
                 setStacks(entity, effect, stacks - 1);

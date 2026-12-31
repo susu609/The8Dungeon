@@ -12,6 +12,16 @@ import net.susu609.the8dungeon.init.ModAttributesRegistry;
 
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID)
 public final class DerivedStatHandler {
+    /**
+     * What one point of a stat gives.
+     * Regeneration is per second.
+     */
+    public static final double HEALTH_PER_CON =
+            4, STAMINA_PER_CON = 4,
+            MANA_PER_CHA = 4;
+    public static final double
+            MANA_REGEN_PER_INT = 0.2,
+            STAMINA_REGEN_PER_SPD = 0.8;
 
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
@@ -32,9 +42,11 @@ public final class DerivedStatHandler {
 
         AttributeInstance maxHealth = entity.getAttribute(Attributes.MAX_HEALTH);
 
-        if (con == null || maxHealth == null) return;
+        if (con == null || maxHealth == null)
+            return;
 
-        double newMaxHealth = Math.max(1.0D, con.getValue() * 4.0D);
+        double newMaxHealth = Math.max(1.0D,
+                con.getValue() * HEALTH_PER_CON);
 
         if (maxHealth.getBaseValue() != newMaxHealth) {
             maxHealth.setBaseValue(newMaxHealth);
@@ -56,11 +68,19 @@ public final class DerivedStatHandler {
         double con = getValue(entity, ModAttributesRegistry.CON.get());
         double spd = getValue(entity, ModAttributesRegistry.SPD.get());
 
-        setBase(entity, ModAttributesRegistry.MAX_MANA.get(), cha * 4);
-        setBase(entity, ModAttributesRegistry.MANA_REGEN.get(), intel * 0.2);
+        setBase(entity,
+                ModAttributesRegistry.MAX_MANA.get(),
+                cha * MANA_PER_CHA);
+        setBase(entity,
+                ModAttributesRegistry.MANA_REGEN.get(),
+                intel * MANA_REGEN_PER_INT);
 
-        setBase(entity, ModAttributesRegistry.MAX_STAMINA.get(), con * 4);
-        setBase(entity, ModAttributesRegistry.STAMINA_REGEN.get(), spd * 0.8);
+        setBase(entity,
+                ModAttributesRegistry.MAX_STAMINA.get(),
+                con * STAMINA_PER_CON);
+        setBase(entity,
+                ModAttributesRegistry.STAMINA_REGEN.get(),
+                spd * STAMINA_REGEN_PER_SPD);
     }
 
     private static double getValue(LivingEntity entity, Attribute attribute) {

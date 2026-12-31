@@ -2,6 +2,7 @@ package net.susu609.the8dungeon.rune;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -12,6 +13,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonView;
 import net.susu609.the8dungeon.dungeon.RoomTag;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Runes that act on an event: damage dealt,
@@ -49,14 +51,26 @@ public final class RuneEffects {
             LivingDeathEvent e) {
         if (e.getEntity() instanceof ServerPlayer dead)
             RuneStacks.resetCombat(dead);
-        if (e.getSource()
-                .getEntity() instanceof ServerPlayer p
+        if (killer(e) instanceof ServerPlayer p
                 &&
                 e.getEntity() instanceof Mob mob
                 && DungeonView.isPlaying(p) &&
                 RoomTag.isRoomMob(mob)) {
             applyHealing(p, RuneMode.KILL);
         }
+    }
+
+    /**
+     * Burn and Bleeding have no attacker:
+     * their kill belongs to the player who
+     * hurt the mob last.
+     */
+    private static @Nullable Entity killer(
+            LivingDeathEvent e) {
+        Entity attacker =
+                e.getSource().getEntity();
+        return attacker != null ? attacker :
+                e.getEntity().getKillCredit();
     }
 
     /**

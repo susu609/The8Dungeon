@@ -10,15 +10,8 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.susu609.the8dungeon.Susu609Mod;
-import net.susu609.the8dungeon.relic.CrackedHourglass;
-import net.susu609.the8dungeon.relic.Dice6;
-import net.susu609.the8dungeon.relic.EmberWand;
-import net.susu609.the8dungeon.relic.IronHook;
-import net.susu609.the8dungeon.relic.PocketMirror;
-import net.susu609.the8dungeon.relic.RelicItem;
-import net.susu609.the8dungeon.relic.RustyBell;
-import net.susu609.the8dungeon.relic.SwiftstepBoots;
-import net.susu609.the8dungeon.relic.WornWhetstone;
+import net.susu609.the8dungeon.relic.*;
+import net.susu609.the8dungeon.world.combat.SlowedTime;
 
 /** Toàn bộ đăng ký item của mod nằm ở đây. */
 public final class ModItemsRegistry {
@@ -42,20 +35,37 @@ public final class ModItemsRegistry {
     public static final RegistryObject<Item> EMBER_WAND = ITEMS.register("ember_wand",
             () -> RelicItem.byTime(40, 40, EmberWand::activate, EmberWand.BURN_STACKS, EmberWand.MANA));
     public static final RegistryObject<Item> IRON_HOOK = ITEMS.register("iron_hook",
-            () -> RelicItem.byTime(25, 100, IronHook::activate, IronHook.RANGE, IronHook.STAMINA));
+            () -> RelicItem.byTime(25, 100,
+                    IronHook::activate,
+                    IronHook.RANGE,
+                    IronHook.STAMINA,
+                    IronHook.STUN_TICKS /
+                            20.0));
     public static final RegistryObject<Item> RUSTY_BELL = ITEMS.register("rusty_bell",
-            () -> RelicItem.byRooms(8, 1, RustyBell::activate, RustyBell.RADIUS));
+            () -> RelicItem.byRooms(8, 1,
+                    RustyBell::activate,
+                    RustyBell.RADIUS,
+                    RustyBell.STUN_NEAR / 20.0,
+                    RustyBell.STUN_FAR / 20.0,
+                    RustyBell.SLOW_NEAR / 20.0,
+                    RustyBell.SLOW_FAR / 20.0,
+                    RustyBell.SLOW_PERCENT));
     public static final RegistryObject<Item> DICE_6 = ITEMS.register("dice_6",
             () -> RelicItem.byRooms(3, 3, Dice6::activate));
     public static final RegistryObject<Item> CRACKED_HOURGLASS = ITEMS.register("cracked_hourglass",
-            () -> RelicItem.byRooms(3, 3, CrackedHourglass::activate, CrackedHourglass.SECONDS));
+            () -> RelicItem.byRooms(3, 3,
+                    CrackedHourglass::activate,
+                    CrackedHourglass.SECONDS,
+                    SlowedTime.SLOW_PERCENT));
     public static final RegistryObject<Item> WORN_WHETSTONE = ITEMS.register("worn_whetstone",
             () -> RelicItem.byRooms(3, 3, WornWhetstone::activate, WornWhetstone.BLEEDING_STACKS));
     public static final RegistryObject<Item> SWIFTSTEP_BOOTS = ITEMS.register("swiftstep_boots",
             () -> RelicItem.byRooms(5, 2, SwiftstepBoots::activate, SwiftstepBoots.BONUS_PERCENT,
                     SwiftstepBoots.SECONDS));
     public static final RegistryObject<Item> POCKET_MIRROR = ITEMS.register("pocket_mirror",
-            () -> RelicItem.byRooms(8, 1, PocketMirror::activate));
+            () -> RelicItem.byRooms(8, 1,
+                    PocketMirror::activate,
+                    PocketMirror.TICKS / 20.0));
 
     private ModItemsRegistry() {}
 

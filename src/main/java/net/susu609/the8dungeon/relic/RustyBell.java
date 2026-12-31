@@ -16,10 +16,17 @@ import java.util.List;
 public final class RustyBell {
     public static final int RADIUS = 6;
     /** Ticks next to the player and at the edge of the radius. */
-    private static final int STUN_NEAR = 20, STUN_FAR = 6;
-    private static final int SLOW_NEAR = 80, SLOW_FAR = 20;
+    public static final int STUN_NEAR = 20,
+            STUN_FAR = 6;
+    public static final int SLOW_NEAR = 80,
+            SLOW_FAR = 20;
     /** Slowness II. */
     private static final int SLOW_AMPLIFIER = 1;
+    /**
+     * Vanilla Slowness: 15% per level.
+     */
+    public static final int SLOW_PERCENT =
+            15 * (SLOW_AMPLIFIER + 1);
 
     private RustyBell() {
     }

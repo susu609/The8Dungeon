@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
+import net.susu609.the8dungeon.keyword.KeywordText;
 import net.susu609.the8dungeon.stat.EntityResources;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -109,18 +110,27 @@ public class RelicItem extends Item {
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @Nullable Level level, @NotNull List<Component> tip,
                                 @NotNull TooltipFlag flag) {
-        tip.add(Component.translatable(getDescriptionId() + ".desc", descArgs).withStyle(ChatFormatting.GRAY));
-        tip.add(rechargeLine(stack));
-        tip.add(Component.translatable("relic.susu609.uses", stack.getMaxDamage() - stack.getDamageValue())
-                .withStyle(ChatFormatting.DARK_GRAY));
+        tip.add(KeywordText.style(
+                Component.translatable(
+                        getDescriptionId() +
+                                ".desc",
+                        descArgs),
+                ChatFormatting.GRAY));
+        tip.add(KeywordText.style(
+                rechargeLine(stack),
+                ChatFormatting.GRAY));
     }
 
     private Component rechargeLine(ItemStack stack) {
         if (rooms == 0)
-            return Component.translatable("relic.susu609.recharge_time", cooldownTicks / 20)
-                    .withStyle(ChatFormatting.WHITE);
-        return Component.translatable("relic.susu609.recharge_rooms", rooms - RelicCharge.roomsLeft(stack), rooms)
-                .withStyle(ChatFormatting.GREEN);
+            return Component.translatable(
+                    "relic.susu609" +
+                            ".recharge_time",
+                    cooldownTicks / 20.0);
+        return Component.translatable(
+                "relic.susu609.recharge_rooms",
+                rooms - RelicCharge.roomsLeft(
+                        stack), rooms);
     }
 
     @Override

@@ -10,6 +10,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.susu609.the8dungeon.dungeon.ShopPrices;
+import net.susu609.the8dungeon.keyword.Keyword;
+import net.susu609.the8dungeon.keyword.KeywordColumns;
 import net.susu609.the8dungeon.relic.RelicItem;
 import org.joml.Vector2i;
 
@@ -36,10 +38,28 @@ public final class ShopTooltip {
         int left = x + CURSOR;
         if (left + total + FRAME > graphics.guiWidth()) left = x - CURSOR - total;
         left = Math.max(left, FRAME);
+        List<Keyword> keywords =
+                KeywordTooltip.keywordsOf(
+                        stack);
+        if (!keywords.isEmpty())
+            left -=
+                    KeywordTooltip.shiftForColumn(
+                            graphics.guiWidth(),
+                            left - FRAME,
+                            left + total +
+                                    FRAME);
         int height = Math.max(height(itemText), height(shopText));
         int top = Mth.clamp(y - CURSOR, FRAME, Math.max(FRAME, graphics.guiHeight() - height - FRAME));
         drawAt(graphics, mc.font, itemText, left, top);
         drawAt(graphics, mc.font, shopText, left + shopX, top);
+        if (!keywords.isEmpty())
+            KeywordTooltip.draw(graphics,
+                    mc.font, keywords,
+                    new KeywordColumns.Anchor(
+                            left - FRAME,
+                            left + total +
+                                    FRAME,
+                            top - FRAME));
     }
 
     /** For something the shop sells. actionKey: how to buy it here. */
@@ -74,7 +94,8 @@ public final class ShopTooltip {
     private static List<Component> itemLines(Minecraft mc, ItemStack stack) {
         List<Component> lines = new ArrayList<>(stack.getTooltipLines(mc.player, TooltipFlag.NORMAL));
         if (stack.getCount() > 1) lines.set(0, lines.get(0).copy().append(" ×" + stack.getCount()));
-        // A Relic already lists the uses it has left.
+        // The durability bar is enough for a
+        // Relic.
         if (stack.isDamageableItem() && !(stack.getItem() instanceof RelicItem))
             lines.add(1, Component.translatable("shop.susu609.durability",
                     Math.round(100 * ShopPrices.durability(stack))).withStyle(ChatFormatting.GRAY));

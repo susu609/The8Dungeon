@@ -1,6 +1,7 @@
 package net.susu609.the8dungeon.datagen;
 
 import net.minecraft.network.chat.Component;
+import net.susu609.the8dungeon.keyword.Keyword;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 
 import java.util.Locale;
@@ -86,7 +87,8 @@ public final class RuneDescriber {
     private static Component describeStat(RuneDefinition d) {
         Map<String, Double> p = d.params();
 
-        String stat = d.effect().name();
+        Component stat = Keyword.valueOf(
+                d.effect().name()).label();
 
         if (p.containsKey("flat")
                 && p.containsKey("percent")) {

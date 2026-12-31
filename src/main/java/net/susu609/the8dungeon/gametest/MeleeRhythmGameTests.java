@@ -48,6 +48,9 @@ public class MeleeRhythmGameTests {
         mob.moveTo(p.getX() + 0.5, p.getY(),
                 p.getZ() + 0.5, 0F, 0F);
         mob.addTag(RoomTag.of(0));
+        // A player of another test, far away,
+        // would make it despawn.
+        mob.setPersistenceRequired();
         h.getLevel().addFreshEntity(mob);
         return mob;
     }

@@ -14,7 +14,7 @@ public final class IronHook {
     public static final int RANGE = 8;
     public static final int STAMINA = 4;
     /** Half a second, counted from the landing. */
-    private static final int STUN_TICKS = 10;
+    public static final int STUN_TICKS = 10;
     /** How long the pulled mob is in the air. */
     private static final int FLIGHT_TICKS = 8;
     /** The mob stops about this far from the player. */
