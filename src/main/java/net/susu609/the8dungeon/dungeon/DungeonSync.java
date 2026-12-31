@@ -2,6 +2,7 @@ package net.susu609.the8dungeon.dungeon;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -41,6 +42,7 @@ public final class DungeonSync {
         DungeonView view = DungeonView.of(player.serverLevel());
         if (view == null) {
             sendSnapshot(player);
+            warnOutdated(player);
             return;
         }
         view.data().setState(view.layout().start().id(), RoomState.CLEARED);   // idempotent, đặt lại nhiều lần cũng được
@@ -51,6 +53,12 @@ public final class DungeonSync {
             tag.putBoolean("entered_dungeon", true);
         }
         sendSnapshot(player);
+    }
+
+    /** The world is kept as it is; only the dungeon rules stay off. */
+    private static void warnOutdated(ServerPlayer player) {
+        if (DungeonSavedData.get(player.serverLevel()).outdated())
+            player.sendSystemMessage(Component.translatable("message.susu609.dungeon.outdated"));
     }
 
     @SubscribeEvent

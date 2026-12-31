@@ -18,7 +18,7 @@ import java.util.Map;
 @GameTestHolder("susu609")
 @PrefixGameTestTemplate(false)
 public class DungeonFloorGameTests {
-    private static String signature(DungeonLayout layout) {
+    static String signature(DungeonLayout layout) {
         StringBuilder result = new StringBuilder(layout.rooms().toString()).append(layout.doors());
         for (DungeonLayout.Room room : layout.rooms()) {
             result.append(layout.roleOf(room)).append(':').append(layout.distanceFromStart(room));
@@ -108,7 +108,7 @@ public class DungeonFloorGameTests {
             BlockPos center = BlockPos.containing(DungeonBuilder.roomCenter(origin, room));
             var floor = level.getBlockState(center.below());
             boolean expectedFloor = floor.is(Blocks.STONE)
-                    || (layout.roleOf(room) == DungeonLayout.Role.SHOP && floor.is(Blocks.DARK_OAK_PLANKS));
+                    || (layout.roleOf(room) == DungeonLayout.Role.SHOP && floor.is(Blocks.SPRUCE_PLANKS));
             h.assertTrue(expectedFloor, "Wrong floor material in room " + room.id() + ": " + floor);
             longRoom |= room.cellsX() * room.cellsZ() == 2;
         }

@@ -12,11 +12,11 @@ import org.jetbrains.annotations.Nullable;
  */
 public record DungeonView(DungeonSavedData data, DungeonLayout layout, BlockPos origin) {
 
-    /** null nếu không ở Overworld hoặc chưa có dungeon. */
+    /** null outside the Overworld, without a dungeon, or when its layout is outdated. */
     public static @Nullable DungeonView of(ServerLevel level) {
         if (level.dimension() != Level.OVERWORLD) return null;
         DungeonSavedData data = DungeonSavedData.get(level);
-        if (!data.present()) return null;
+        if (!data.playable()) return null;
         DungeonLayout layout = DungeonService.layout(data.seed(), data.floor());
         return new DungeonView(data, layout, DungeonBuilder.fixedOrigin(layout.params()));
     }

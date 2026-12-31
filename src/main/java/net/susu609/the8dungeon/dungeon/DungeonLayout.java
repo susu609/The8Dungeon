@@ -16,6 +16,12 @@ import java.util.*;
  */
 public final class DungeonLayout {
 
+    /**
+     * Raise this whenever the same seed gives another layout, or rooms are built in another place.
+     * Worlds store it, and it is part of Susu609Mod.PROTOCOL_VERSION.
+     */
+    public static final int VERSION = 1;
+
     public static final int DEAD_END_SPECIALS = 4;
     public static final int TOTAL_SPECIALS = 6;
     private static final int MAX_MYSTERY = 2;

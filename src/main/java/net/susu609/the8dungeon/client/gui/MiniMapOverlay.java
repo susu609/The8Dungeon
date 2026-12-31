@@ -16,6 +16,7 @@ import net.minecraftforge.client.event.ToastAddEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.client.ReplayView;
 import net.susu609.the8dungeon.dungeon.DungeonClientState;
 import net.susu609.the8dungeon.dungeon.DungeonLayout;
 
@@ -102,6 +103,7 @@ public final class MiniMapOverlay {
     public static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui) return;   // chưa vào world / F1
+        if (ReplayView.isActive()) return;                // would cover the replay controls
         GuiGraphics g = event.getGuiGraphics();
 
         // ---- 1. Vị trí + tỉ lệ ----

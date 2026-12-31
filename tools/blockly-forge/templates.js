@@ -214,9 +214,11 @@ ${work}
         ${name}.class,
         ${name}::encode,
         ${name}::new,
-        ${name}::handle);`,
+        ${name}::handle,
+        NetworkDirection.PLAY_TO_${name.startsWith('Serverbound') ? 'SERVER' : 'CLIENT'});`,
         note: 'In onCommonSetup, after the last packet.',
-        imports: [pkg + '.' + name],
+        imports: [pkg + '.' + name,
+          'net.minecraftforge.network.NetworkDirection'],
         place: { end: 'onCommonSetup' },
         done: (t) => has(t.ModPacketsRegistry, new RegExp('\\b' + name + '::handle')),
       }, {

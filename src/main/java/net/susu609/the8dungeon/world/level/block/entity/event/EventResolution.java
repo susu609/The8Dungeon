@@ -1,5 +1,6 @@
 package net.susu609.the8dungeon.world.level.block.entity.event;
 
+/** Sent by number: add new values at the end only, so older replays keep their meaning. */
 public enum EventResolution {
 
     SUCCESS,

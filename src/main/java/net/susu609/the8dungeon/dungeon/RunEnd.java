@@ -27,7 +27,7 @@ public final class RunEnd {
         Collection<ServerPlayer> online = dead.server.getPlayerList().getPlayers();
         if (!endsRun(data, dead, online)) {
             // Outside a run, or for a creative or watching player, vanilla death applies.
-            if (data.present() && !data.runOver() && FallenPlayers.isParticipant(dead)) {
+            if (data.playable() && !data.runOver() && FallenPlayers.isParticipant(dead)) {
                 event.setCanceled(true);
                 FallenPlayers.fall(dead);
             }
@@ -41,7 +41,7 @@ public final class RunEnd {
      * True when {@code dead} was a participant and no other online participant is alive.
      */
     public static boolean endsRun(DungeonSavedData data, ServerPlayer dead, Collection<ServerPlayer> online) {
-        if (!data.present() || !FallenPlayers.isParticipant(dead)) return false;
+        if (!data.playable() || !FallenPlayers.isParticipant(dead)) return false;
         return online.stream().noneMatch(p -> p != dead && FallenPlayers.isParticipant(p) && p.isAlive());
     }
 }

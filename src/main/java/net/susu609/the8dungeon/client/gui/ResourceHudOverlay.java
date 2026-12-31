@@ -15,6 +15,7 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.client.ReplayView;
 import net.susu609.the8dungeon.dungeon.DungeonClientState;
 import net.susu609.the8dungeon.network.ClientboundResourcesPacket;
 
@@ -84,6 +85,8 @@ public final class ResourceHudOverlay {
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         if (shouldRender()) return;
+        // The values would belong to the replay camera, whose health is always full.
+        if (ReplayView.isActive()) return;
 
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = event.getGuiGraphics();

@@ -3,6 +3,7 @@ package net.susu609.the8dungeon.init;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.network.NetworkDirection;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.network.*;
 
@@ -25,51 +26,61 @@ public final class ModPacketsRegistry {
                 ClientboundDungeonSeedPacket.class,
                 ClientboundDungeonSeedPacket::encode,
                 ClientboundDungeonSeedPacket::new,
-                ClientboundDungeonSeedPacket::handle);
+                ClientboundDungeonSeedPacket::handle,
+                NetworkDirection.PLAY_TO_CLIENT);
         Susu609Mod.addNetworkMessage(
                 ClientboundEffectStacksPacket.class,
                 ClientboundEffectStacksPacket::encode,
                 ClientboundEffectStacksPacket::new,
-                ClientboundEffectStacksPacket::handle);
+                ClientboundEffectStacksPacket::handle,
+                NetworkDirection.PLAY_TO_CLIENT);
         Susu609Mod.addNetworkMessage(
                 ClientboundEventResultPacket.class,
                 ClientboundEventResultPacket::encode,
                 ClientboundEventResultPacket::new,
-                ClientboundEventResultPacket::handle);
+                ClientboundEventResultPacket::handle,
+                NetworkDirection.PLAY_TO_CLIENT);
         Susu609Mod.addNetworkMessage(
                 ClientboundOpenEventPacket.class,
                 ClientboundOpenEventPacket::encode,
                 ClientboundOpenEventPacket::new,
-                ClientboundOpenEventPacket::handle);
+                ClientboundOpenEventPacket::handle,
+                NetworkDirection.PLAY_TO_CLIENT);
         Susu609Mod.addNetworkMessage(
                 ClientboundResourcesPacket.class,
                 ClientboundResourcesPacket::encode,
                 ClientboundResourcesPacket::new,
-                ClientboundResourcesPacket::handle);
+                ClientboundResourcesPacket::handle,
+                NetworkDirection.PLAY_TO_CLIENT);
         Susu609Mod.addNetworkMessage(
                 ClientboundRunOverPacket.class,
                 ClientboundRunOverPacket::encode,
                 ClientboundRunOverPacket::new,
-                ClientboundRunOverPacket::handle);
+                ClientboundRunOverPacket::handle,
+                NetworkDirection.PLAY_TO_CLIENT);
         Susu609Mod.addNetworkMessage(
                 ClientboundRuneListPacket.class,
                 ClientboundRuneListPacket::encode,
                 ClientboundRuneListPacket::new,
-                ClientboundRuneListPacket::handle);
+                ClientboundRuneListPacket::handle,
+                NetworkDirection.PLAY_TO_CLIENT);
         Susu609Mod.addNetworkMessage(
                 ClientboundVisitedRoomsPacket.class,
                 ClientboundVisitedRoomsPacket::encode,
                 ClientboundVisitedRoomsPacket::new,
-                ClientboundVisitedRoomsPacket::handle);
+                ClientboundVisitedRoomsPacket::handle,
+                NetworkDirection.PLAY_TO_CLIENT);
         Susu609Mod.addNetworkMessage(
                 ServerboundCharacterPacket.class,
                 ServerboundCharacterPacket::encode,
                 ServerboundCharacterPacket::new,
-                ServerboundCharacterPacket::handle);
+                ServerboundCharacterPacket::handle,
+                NetworkDirection.PLAY_TO_SERVER);
         Susu609Mod.addNetworkMessage(
                 ServerboundEventChoicePacket.class,
                 ServerboundEventChoicePacket::encode,
                 ServerboundEventChoicePacket::new,
-                ServerboundEventChoicePacket::handle);
+                ServerboundEventChoicePacket::handle,
+                NetworkDirection.PLAY_TO_SERVER);
     }
 }

@@ -14,13 +14,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.util.thread.SidedThreadGroups;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
+import net.susu609.the8dungeon.dungeon.DungeonLayout;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.Comparator;
+import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -36,7 +39,7 @@ public class Susu609Mod {
     public static final String MODID = "susu609"; // Phải giống trong @Mod và mods.toml
     // ===== MẠNG (NETWORK): gửi dữ liệu giữa client và server =====
     private static final String
-            PROTOCOL_VERSION = "4";
+            PROTOCOL_VERSION = "4." + DungeonLayout.VERSION;
             // Client và server phải cùng
     // phiên bản mới kết nối được
 
@@ -96,8 +99,9 @@ public class Susu609Mod {
 
     // Hàm generic <T>: dùng được cho mọi loại gói tin (T = class gói tin của bạn)
     // encoder: ghi T vào buffer | decoder: đọc buffer ra T | messageConsumer: xử lý khi nhận được
-    public static <T> void addNetworkMessage(Class<T> messageType, BiConsumer<T, FriendlyByteBuf> encoder, Function<FriendlyByteBuf, T> decoder, BiConsumer<T, Supplier<NetworkEvent.Context>> messageConsumer) {
-        PACKET_HANDLER.registerMessage(messageID, messageType, encoder, decoder, messageConsumer);
+    // direction: the only way this packet may travel; Forge disconnects a sender that breaks it
+    public static <T> void addNetworkMessage(Class<T> messageType, BiConsumer<T, FriendlyByteBuf> encoder, Function<FriendlyByteBuf, T> decoder, BiConsumer<T, Supplier<NetworkEvent.Context>> messageConsumer, NetworkDirection direction) {
+        PACKET_HANDLER.registerMessage(messageID, messageType, encoder, decoder, messageConsumer, Optional.of(direction));
         messageID++; // Gói tin tiếp theo sẽ nhận ID mới
     }
 
