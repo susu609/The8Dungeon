@@ -321,7 +321,11 @@ public final class DynamicLights {
         return 0;
     }
 
-    private static int itemLight(
+    /**
+     * Light level of a held or dropped item,
+     * 0 = none.
+     */
+    public static int itemLight(
             ItemStack stack) {
         if (stack.isEmpty()) {
             return 0;

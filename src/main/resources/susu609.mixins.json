@@ -26,6 +26,8 @@
   "client": [
     "ModEntityRenderDispatcher",
     "ModEntityRenderer",
+    "ModGameRenderer",
+    "ModItemInHandRenderer",
     "ModLevelRenderer"
   ],
   "injectors": {

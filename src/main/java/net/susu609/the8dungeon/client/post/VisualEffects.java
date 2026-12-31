@@ -24,8 +24,9 @@ import java.util.Locale;
  * Optional pixel light with shadows, bloom
  * and color grading of the world, without a
  * shader mod.
- * Runs after the level and before the hand,
- * so the hand and the HUD stay untouched.
+ * Runs after the level and before the hand.
+ * Of the hand only an item that gives light
+ * glows, the HUD stays untouched.
  */
 @Mod.EventBusSubscriber(
         modid = Susu609Mod.MODID,
@@ -140,6 +141,20 @@ public final class VisualEffects {
                 quality);
         ModEvents.TIMER.end();
         readTimer();
+        if (ModEvents.CHAIN.hasBloom())
+            HandGlow.begin();
+    }
+
+    /**
+     * The hands are on the screen, the HUD
+     * is not.
+     */
+    public static void onHandsDrawn() {
+        if (HandGlow.end())
+            ModEvents.CHAIN.renderHands(
+                    Minecraft.getInstance()
+                            .getMainRenderTarget(),
+                    BLOOM.get().floatValue());
     }
 
     /**

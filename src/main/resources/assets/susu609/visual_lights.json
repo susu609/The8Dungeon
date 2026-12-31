@@ -166,7 +166,7 @@
     "minecraft:torch": {
       "box": [
         6,
-        7,
+        8,
         7,
         10,
         11,
@@ -177,7 +177,7 @@
     "minecraft:soul_torch": {
       "box": [
         6,
-        7,
+        8,
         7,
         10,
         11,
@@ -189,7 +189,7 @@
     "minecraft:redstone_torch": {
       "box": [
         6,
-        7,
+        8,
         7,
         10,
         11,

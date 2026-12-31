@@ -3,6 +3,7 @@ package net.susu609.the8dungeon.client.post;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.BlendMode;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostPass;
@@ -11,6 +12,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.susu609.the8dungeon.Susu609Mod;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 
 import javax.annotation.Nullable;
@@ -45,6 +47,16 @@ final class PostEffectChain {
      */
     @Nullable
     private PostPass extract;
+    /**
+     * Writes to the same image as extract,
+     * the blur after it is shared.
+     */
+    @Nullable
+    private PostPass handExtract;
+    @Nullable
+    private PostPass handComposite;
+    private final List<PostPass> blur =
+            new ArrayList<>();
     private PostPass composite;
     /**
      * Null while pixel light is off.
@@ -154,6 +166,49 @@ final class PostEffectChain {
     }
 
     /**
+     * The hands are drawn after render, so
+     * their glow is blurred on its own.
+     */
+    void renderHands(RenderTarget main,
+                     float bloom) {
+        if (handExtract == null) return;
+        RenderSystem.disableBlend();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        HandGlow.upload(
+                handExtract.getEffect());
+        HandGlow.upload(
+                handComposite.getEffect());
+        handComposite.getEffect()
+                .safeGetUniform("Bloom")
+                .set(bloom);
+        handExtract.process(0F);
+        for (PostPass pass : blur)
+            pass.process(0F);
+        handComposite.process(0F);
+        copyColor(output, main);
+        // The game skips a blend it applied last.
+        // Without this the first HUD shader
+        // would replace the blend of the
+        // vignette with its own.
+        new BlendMode(GL11.GL_SRC_ALPHA,
+                GL11.GL_ONE_MINUS_SRC_ALPHA,
+                GL14.GL_FUNC_ADD).apply();
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        main.bindWrite(true);
+    }
+
+    /**
+     * False when bloom is off or its shader
+     * is broken.
+     */
+    boolean hasBloom() {
+        return handExtract != null;
+    }
+
+    /**
      * False when pixel light is off or its
      * shader is broken.
      */
@@ -172,12 +227,19 @@ final class PostEffectChain {
 
     void close() {
         passes.forEach(PostPass::close);
+        if (handExtract != null)
+            handExtract.close();
+        if (handComposite != null)
+            handComposite.close();
         targets.forEach(
                 RenderTarget::destroyBuffers);
         passes.clear();
+        blur.clear();
         targets.clear();
         output = null;
         extract = null;
+        handExtract = null;
+        handComposite = null;
         composite = null;
         light = null;
     }
@@ -235,11 +297,14 @@ final class PostEffectChain {
         PostPass last = pass(resources,
                 "visual_composite", main,
                 output);
-        if (blurred != null)
+        if (blurred != null) {
+            buildHands(resources, main,
+                    blurred);
             last.addAuxAsset("BloomSampler",
                     blurred::getColorTextureId,
                     blurred.width,
                     blurred.height);
+        }
         if (lightTarget != null) {
             last.addAuxAsset("DepthSampler",
                     main::getDepthTextureId,
@@ -292,7 +357,35 @@ final class PostEffectChain {
                             up.height);
             blurred = up;
         }
+        // Everything so far but extract.
+        blur.addAll(passes.subList(1,
+                passes.size()));
         return blurred;
+    }
+
+    /**
+     * Not in passes: render does not run
+     * these two.
+     */
+    private void buildHands(
+            ResourceManager resources,
+            RenderTarget main,
+            RenderTarget blurred)
+            throws IOException {
+        handExtract = newPass(resources,
+                "hand_extract", main,
+                extract.outTarget);
+        handComposite = newPass(resources,
+                "hand_composite", main, output);
+        for (PostPass pass : List.of(
+                handExtract, handComposite))
+            pass.addAuxAsset("DepthSampler",
+                    main::getDepthTextureId,
+                    width, height);
+        handComposite.addAuxAsset(
+                "BloomSampler",
+                blurred::getColorTextureId,
+                blurred.width, blurred.height);
     }
 
     /**
@@ -336,10 +429,20 @@ final class PostEffectChain {
             String shader, RenderTarget in,
             RenderTarget out)
             throws IOException {
+        PostPass pass = newPass(resources,
+                shader, in, out);
+        passes.add(pass);
+        return pass;
+    }
+
+    private static PostPass newPass(
+            ResourceManager resources,
+            String shader, RenderTarget in,
+            RenderTarget out)
+            throws IOException {
         PostPass pass = new PostPass(resources,
                 Susu609Mod.MODID + ":" + shader,
                 in, out);
-        passes.add(pass);
         pass.setOrthoMatrix(
                 new Matrix4f().setOrtho(0F,
                         out.width, 0F,
