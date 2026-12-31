@@ -1,16 +1,10 @@
 package net.susu609.the8dungeon.client.gui.screens;
 
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -24,7 +18,6 @@ import net.susu609.the8dungeon.client.gui.widget.inventory.InventoryTheme;
 import net.susu609.the8dungeon.client.gui.widget.inventory.StatGrid;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.Optional;
@@ -82,19 +75,13 @@ public final class ModInventoryScreen extends
     private static final int RUNE_COLUMNS = 6;
     private static final int RUNE_ROWS = 7;
     private static final int PLAYER_SCALE = 30;
-    private static final float PITCH = 30;
-    private static final float YAW = 45;
     /**
-     * Same light as the character preview:
-     * from the front right, so the face is
-     * bright.
+     * Same numbers as the vanilla inventory:
+     * the feet from the top of the screen,
+     * the eyes above the feet.
      */
-    private static final Vector3f KEY_LIGHT =
-            new Vector3f(0.9f, -0.75f,
-                    0.45f).normalize();
-    private static final Vector3f TOP_LIGHT =
-            new Vector3f(-0.2f, -1,
-                    0.2f).normalize();
+    private static final int PLAYER_FEET = 75;
+    private static final int PLAYER_EYES = 50;
     /**
      * Kept while the game runs, so the
      * inventory opens the way it was closed.
@@ -201,13 +188,14 @@ public final class ModInventoryScreen extends
         hoveredRune = ItemStack.EMPTY;
         statTooltip = List.of();
         if (!coversInventory())
-            renderInventory(g);
+            renderInventory(g, mouseX, mouseY);
         if (bookOpen)
             renderBook(g, mouseX, mouseY);
     }
 
     private void renderInventory(
-            GuiGraphics g) {
+            GuiGraphics g, int mouseX,
+            int mouseY) {
         InventoryTheme.panel(g, leftPos, topPos,
                 imageWidth, imageHeight);
         menu.slots.stream()
@@ -225,8 +213,7 @@ public final class ModInventoryScreen extends
                 topPos + PORTRAIT_Y,
                 PORTRAIT_WIDTH,
                 PORTRAIT_HEIGHT);
-        renderPlayer(g, leftPos + PORTRAIT_X,
-                topPos + PORTRAIT_Y);
+        renderPlayer(g, mouseX, mouseY);
     }
 
     private void renderBook(GuiGraphics g,
@@ -292,64 +279,20 @@ public final class ModInventoryScreen extends
     }
 
     /**
-     * The real player with their equipment,
-     * in the isometric view of the character
-     * screen.
+     * Like vanilla: stands in front view and
+     * looks at the mouse.
      */
     private void renderPlayer(GuiGraphics g,
-                              int x, int y) {
-        float body = player.yBodyRot, yaw =
-                player.getYRot(), pitch =
-                player.getXRot();
-        float head = player.yHeadRot, oldHead =
-                player.yHeadRotO;
-        player.yBodyRot = 180 - YAW;
-        player.setYRot(player.yBodyRot);
-        player.setXRot(0);
-        player.yHeadRot = player.yHeadRotO =
-                player.yBodyRot;
-        g.enableScissor(x + 1, y + 1,
-                x + PORTRAIT_WIDTH - 1,
-                y + PORTRAIT_HEIGHT - 1);
-        PoseStack pose = g.pose();
-        pose.pushPose();
-        pose.translate(x + PORTRAIT_WIDTH / 2.0,
-                y + PORTRAIT_HEIGHT / 2.0, 50);
-        pose.scale(PLAYER_SCALE, PLAYER_SCALE,
-                -PLAYER_SCALE);
-        pose.mulPose(
-                Axis.ZP.rotationDegrees(180));
-        pose.mulPose(
-                Axis.XP.rotationDegrees(PITCH));
-        pose.translate(0,
-                -player.getBbHeight() / 2, 0);
-        drawPlayer(g, pose);
-        pose.popPose();
-        g.disableScissor();
-        player.yBodyRot = body;
-        player.setYRot(yaw);
-        player.setXRot(pitch);
-        player.yHeadRot = head;
-        player.yHeadRotO = oldHead;
-    }
-
-    private void drawPlayer(GuiGraphics g,
-                            PoseStack pose) {
-        if (minecraft == null) return;
-        EntityRenderDispatcher renderer =
-                minecraft.getEntityRenderDispatcher();
-        g.flush();
-        RenderSystem.setShaderLights(KEY_LIGHT,
-                TOP_LIGHT);
-        renderer.setRenderShadow(false);
-        RenderSystem.runAsFancy(
-                () -> renderer.render(player, 0,
-                        0, 0, 0, 1, pose,
-                        g.bufferSource(),
-                        LightTexture.FULL_BRIGHT));
-        g.flush();
-        renderer.setRenderShadow(true);
-        Lighting.setupFor3DItems();
+                              int mouseX,
+                              int mouseY) {
+        int x = leftPos + PORTRAIT_X +
+                PORTRAIT_WIDTH / 2;
+        int feet = topPos + PLAYER_FEET;
+        InventoryScreen.renderEntityInInventoryFollowsMouse(
+                g, x, feet, PLAYER_SCALE,
+                x - mouseX,
+                feet - PLAYER_EYES - mouseY,
+                player);
     }
 
     private int bookX() {

@@ -21,13 +21,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.common.Tags;
 import net.susu609.the8dungeon.client.light.DynamicLights;
 import net.susu609.the8dungeon.client.light.GlowRegistry;
+import net.susu609.the8dungeon.world.level.block.entity.PropEntity;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What the pixel_light shader knows about
@@ -262,10 +265,11 @@ final class PixelLightScene {
         List<Entity> near = new ArrayList<>();
         for (Entity entity :
                 level.entitiesForRendering()) {
-            // Solid entities are chests,
-            // pedestals and closed gates.
+            // Solid entities are chests, the
+            // fixed ones are in the grid.
             if ((entity instanceof LivingEntity ||
                     entity.canBeCollidedWith()) &&
+                    !isFixedProp(entity) &&
                     !entity.isInvisible() &&
                     !entity.isSpectator()
                     &&
@@ -294,6 +298,45 @@ final class PixelLightScene {
                             -shrink));
         }
         return boxes;
+    }
+
+    /**
+     * Pedestals and closed gates never move,
+     * so they are drawn into the grid like
+     * blocks: any shape, and no place taken
+     * from the mobs.
+     */
+    private static boolean isFixedProp(
+            Entity entity) {
+        return entity instanceof PropEntity &&
+                !entity.isPushable() &&
+                entity.canBeCollidedWith();
+    }
+
+    /**
+     * Cuts a box at the block borders.
+     */
+    private static void addToCells(
+            Map<BlockPos, List<AABB>> cells,
+            AABB box) {
+        AABB in = box.deflate(1.0E-4);
+        for (BlockPos pos :
+                BlockPos.betweenClosed(
+                        BlockPos.containing(
+                                in.minX,
+                                in.minY,
+                                in.minZ),
+                        BlockPos.containing(
+                                in.maxX,
+                                in.maxY,
+                                in.maxZ)))
+            cells.computeIfAbsent(
+                    pos.immutable(),
+                    key -> new ArrayList<>()).add(
+                    box.intersect(new AABB(pos))
+                            .move(-pos.getX(),
+                                    -pos.getY(),
+                                    -pos.getZ()));
     }
 
     private static void uploadBoxes(
@@ -514,6 +557,7 @@ final class PixelLightScene {
         lights.choose(grid, sources, center,
                 scannedQuality.shadowLights);
         writePaths(image);
+        writeProps(level, image);
         blocks.upload();
         shownOrigin = grid.origin();
     }
@@ -575,6 +619,35 @@ final class PixelLightScene {
                 }
             }
         }
+    }
+
+    /**
+     * After the blocks, which overwrite the
+     * props of the last scan.
+     */
+    private void writeProps(ClientLevel level,
+                            NativeImage image) {
+        Map<BlockPos, List<AABB>> cells =
+                new HashMap<>();
+        for (Entity entity :
+                level.entitiesForRendering()) {
+            if (isFixedProp(entity) &&
+                    !entity.isInvisible())
+                for (AABB box :
+                        ((PropEntity) entity).shapeBoxes())
+                    addToCells(cells, box);
+        }
+        cells.forEach((pos, boxes) -> {
+            BlockPos cell = pos.subtract(
+                    grid.origin());
+            if (grid.index(pos) >= 0 &&
+                    level.isEmptyBlock(pos))
+                writeCell(image, cell.getX() +
+                                cell.getZ() *
+                                        SIZE,
+                        cell.getY(), boxes,
+                        null);
+        });
     }
 
     private void writePaths(NativeImage image) {

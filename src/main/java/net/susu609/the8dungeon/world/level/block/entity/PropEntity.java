@@ -17,6 +17,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
+
 public class PropEntity extends Entity {
     // Client cần biết vẽ block nào -> dữ liệu đồng bộ
     private static final EntityDataAccessor<BlockState> DATA_STATE = SynchedEntityData.defineId(PropEntity.class, EntityDataSerializers.BLOCK_STATE);
@@ -70,6 +72,15 @@ public class PropEntity extends Entity {
         double d = quarter % 2 == 0 ? s.z : s.x;
         Vec3 p = this.position();   // tâm đáy entity
         return new AABB(p.x - w / 2, p.y, p.z - d / 2, p.x + w / 2, p.y + s.y, p.z + d / 2);
+    }
+
+    /**
+     * The visible shape in world space, for
+     * shadows. Collision still uses the one
+     * bounding box.
+     */
+    public List<AABB> shapeBoxes() {
+        return List.of(getBoundingBox());
     }
 
     @Override
