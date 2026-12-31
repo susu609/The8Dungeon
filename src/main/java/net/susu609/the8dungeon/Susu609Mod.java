@@ -55,6 +55,7 @@ public class Susu609Mod {
     // Hàng đợi chính: tự sắp xếp, việc nào có tick nhỏ nhất (đến hạn sớm nhất) nằm đầu
     private static final PriorityQueue<TickTask> workQueue = new PriorityQueue<>(Comparator.comparingInt(TickTask::getTick));
     // ===== HẸN GIỜ: "chạy việc này sau N tick" (20 tick = 1 giây) =====
+    private static final java.util.List<String> MESSAGE_NAMES = new java.util.ArrayList<>();
     private static int messageID = 0; // Mỗi loại gói tin cần một số ID riêng, tăng dần
 
     // ===== CONSTRUCTOR: Forge gọi đúng 1 lần khi load mod =====
@@ -97,11 +98,17 @@ public class Susu609Mod {
 
     }
 
+    /** Name of a mod packet from the index byte it starts with on the wire. */
+    public static String messageName(int id) {
+        return id >= 0 && id < MESSAGE_NAMES.size() ? MESSAGE_NAMES.get(id) : "message " + id;
+    }
+
     // Hàm generic <T>: dùng được cho mọi loại gói tin (T = class gói tin của bạn)
     // encoder: ghi T vào buffer | decoder: đọc buffer ra T | messageConsumer: xử lý khi nhận được
     // direction: the only way this packet may travel; Forge disconnects a sender that breaks it
     public static <T> void addNetworkMessage(Class<T> messageType, BiConsumer<T, FriendlyByteBuf> encoder, Function<FriendlyByteBuf, T> decoder, BiConsumer<T, Supplier<NetworkEvent.Context>> messageConsumer, NetworkDirection direction) {
         PACKET_HANDLER.registerMessage(messageID, messageType, encoder, decoder, messageConsumer, Optional.of(direction));
+        MESSAGE_NAMES.add(messageType.getSimpleName());
         messageID++; // Gói tin tiếp theo sẽ nhận ID mới
     }
 
