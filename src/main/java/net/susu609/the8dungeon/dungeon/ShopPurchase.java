@@ -19,6 +19,7 @@ import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.ShopOffers.Kind;
 import net.susu609.the8dungeon.dungeon.ShopOffers.Offer;
 import net.susu609.the8dungeon.rune.PlayerRunes;
+import net.susu609.the8dungeon.world.entity.MerchantEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -94,6 +95,7 @@ public final class ShopPurchase {
             p.displayClientMessage(
                     message(res, o),
                     true);
+            comment(p, near, res, o);
             return res;
         }
         takeGold(p.getInventory(), o.price);
@@ -102,12 +104,29 @@ public final class ShopPurchase {
                     .add(o.stack.copy());
         o.sold = true;
         data.setDirty();
-        DungeonShop.removeVisuals(
+        DungeonShop.showSold(
                 p.serverLevel(), o);
         p.containerMenu.broadcastChanges();
         playBought(p.serverLevel(),
                 near.blockPosition());
+        comment(p, near, res, o);
         return res;
+    }
+
+    /** What the merchant of the room says
+     * about it. */
+    private static void comment(
+            ServerPlayer p, Entity near,
+            BuyResult res, @Nullable Offer o) {
+        MerchantEntity m =
+                MerchantEntity.nearest(near);
+        if (m == null || o == null) return;
+        if (res == BuyResult.BOUGHT)
+            m.say("bought",
+                    o.stack.getHoverName());
+        else if (res == BuyResult.NO_GOLD)
+            m.say("no_gold", o.price -
+                    gold(p.getInventory()));
     }
 
     /**

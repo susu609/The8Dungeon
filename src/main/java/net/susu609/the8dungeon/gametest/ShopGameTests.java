@@ -71,7 +71,7 @@ public class ShopGameTests {
         String key = "test" + (next++);
         DungeonShop.spawnVisuals(h.getLevel(),
                 h.absolutePos(new BlockPos(1, 0, 1)),
-                key, o);
+                'S', key, o);
         ShopOffers.Data.get(h.getLevel())
                 .put(key, List.of(o));
         return key;
@@ -89,23 +89,26 @@ public class ShopGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void twelveOffers(
+    public static void offerCounts(
             GameTestHelper h) {
         for (int seed = 0; seed < 20; seed++) {
             List<Offer> l = ShopOffers.generate(
                     new WorldRandom(seed), room(3, 4));
-            int[] n = new int[3];
+            int[] n = new int[Kind.values().length];
             for (Offer o : l) n[o.kind.ordinal()]++;
-            check(h, l.size() == 12 && n[0] == 2 &&
-                    n[1] == 4 && n[2] == 6,
+            check(h, l.size() == 14 && n[0] == 2 &&
+                    n[1] == 4 && n[2] == 6 && n[3] == 2,
                     "bad counts " + l.size());
             check(h, !l.get(0).runeId.equals(
                     l.get(1).runeId), "dup rune");
+            check(h, !l.get(12).stack.is(
+                    l.get(13).stack.getItem()),
+                    "dup relic");
             // Deterministic: same seed, same offers.
             List<Offer> again =
                     ShopOffers.generate(
                     new WorldRandom(seed), room(3, 4));
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 14; i++)
                 check(h, again.get(i).price ==
                                 l.get(i).price &&
                                 ItemStack.matches(
@@ -324,19 +327,22 @@ public class ShopGameTests {
         inv.setItem(3, new ItemStack(
                 Items.GUNPOWDER, 2));        // 2 G
         inv.setItem(4, new ItemStack(
-                Items.DIRT, 64));            // refused
+                Items.DIRT, 64));            // no loot
         inv.setItem(8, new ItemStack(
                 Items.BONE, 10));            // held
         inv.setItem(5, new ItemStack(
                 Items.BONE, 3));
         ShopSellMenu menu = new ShopSellMenu(1,
                 inv, m);
-        // Dirt refused by the box slot.
-        check(h, !menu.box().canPlaceItem(0,
-                        new ItemStack(Items.DIRT)) ||
+        // Everything but the currency and Runes.
+        check(h, menu.slots.get(0).mayPlace(
+                        new ItemStack(Items.DIRT)) &&
                         !menu.slots.get(0).mayPlace(
-                                new ItemStack(Items.DIRT)),
-                "dirt accepted");
+                                new ItemStack(Items.GOLD_NUGGET)) &&
+                        !menu.slots.get(0).mayPlace(
+                                new ItemStack(ModItemsRegistry
+                                        .RUNE.get())),
+                "wrong items accepted");
         menu.clickMenuButton(p, ShopSellMenu.ALL);
         check(h, inv.getItem(4).getCount() == 64 &&
                         inv.getItem(8).getCount() == 10 &&
@@ -456,9 +462,9 @@ public class ShopGameTests {
         ShopOffers.Data back = ShopOffers.Data
                 .load(d.save(new CompoundTag()));
         List<Offer> r = back.offers("k");
-        check(h, r != null && r.size() == 12,
+        check(h, r != null && r.size() == 14,
                 "offers lost");
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 14; i++)
             check(h, r.get(i).sold == l.get(i).sold
                             && r.get(i).price == l.get(i).price
                             && ItemStack.matches(
@@ -490,5 +496,103 @@ public class ShopGameTests {
                         h.getLevel())
                 .offer(key, 6) == null, "offers left");
         h.succeed();
+    }
+
+    /** Only the price floats in the room, and the
+     * hitbox carries it for the client tooltip. */
+    @GameTest(template = "empty")
+    public static void labelShowsOnlyPrice(
+            GameTestHelper h) {
+        Offer o = bread(3);
+        stock(h, o);
+        String text = h.getLevel()
+                .getEntity(o.visuals[1])
+                .saveWithoutId(new CompoundTag())
+                .getString("text");
+        check(h, text.contains("shop.susu609.price")
+                        && !text.contains("bread"),
+                "label " + text);
+        check(h, DungeonShop.priceOf(
+                        hitbox(h, o).getCustomName()) == 3,
+                "hitbox has no price");
+        for (UUID id : o.visuals)
+            h.getLevel().getEntity(id).discard();
+        h.succeed();
+    }
+
+    /** Buying at the merchant: pays, delivers,
+     * marks the line sold, sells once. */
+    @GameTest(template = "empty")
+    public static void buyFromMerchant(
+            GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.getInventory().add(new ItemStack(
+                Items.GOLD_NUGGET, 10));
+        MerchantEntity m = ModEntitiesRegistry
+                .MERCHANT.get().create(h.getLevel());
+        m.moveTo(p.getX() + 1, p.getY(), p.getZ());
+        h.getLevel().addFreshEntity(m);
+        Offer o = bread(3);
+        String key = stock(h, o);
+        ShopSellMenu menu = new ShopSellMenu(1,
+                p.getInventory(), m, key, List.of(o));
+        menu.clickMenuButton(p, ShopSellMenu.BUY);
+        menu.clickMenuButton(p, ShopSellMenu.BUY);
+        menu.clickMenuButton(p, ShopSellMenu.BUY + 1);
+        Inventory inv = p.getInventory();
+        check(h, inv.countItem(Items.BREAD) == 3 &&
+                        ShopPurchase.gold(inv) == 7,
+                "bread " + inv.countItem(Items.BREAD) +
+                        " gold " + ShopPurchase.gold(inv));
+        check(h, menu.isSold(0) && o.sold,
+                "still for sale");
+        check(h, m.speech().isPresent(),
+                "merchant says nothing");
+        m.discard();
+        p.discard();
+        for (UUID id : o.visuals) {
+            Entity e = h.getLevel().getEntity(id);
+            if (e != null) e.discard();
+        }
+        h.succeed();
+    }
+
+    /** Every item has a price; a stack of plain
+     * blocks is worth little. */
+    @GameTest(template = "empty")
+    public static void everyItemHasAPrice(
+            GameTestHelper h) {
+        for (net.minecraft.world.item.Item i :
+                net.minecraftforge.registries
+                        .ForgeRegistries.ITEMS) {
+            ItemStack s = new ItemStack(i);
+            if (!ShopPrices.accepted(s)) continue;
+            s.setCount(s.getMaxStackSize());
+            check(h, ShopPrices.quote(s).sellable(),
+                    "no price for " + s);
+        }
+        check(h, ShopPrices.quote(new ItemStack(
+                        Items.STONE, 64)).gold() == 1,
+                "blocks are too expensive");
+        h.succeed();
+    }
+
+    /** A visitor is greeted without doing
+     * anything. */
+    @GameTest(template = "empty",
+            timeoutTicks = 100)
+    public static void merchantGreetsVisitor(
+            GameTestHelper h) {
+        ServerPlayer p = player(h);
+        MerchantEntity m = ModEntitiesRegistry
+                .MERCHANT.get().create(h.getLevel());
+        m.moveTo(p.getX() + 1, p.getY(), p.getZ());
+        h.getLevel().addFreshEntity(m);
+        h.succeedWhen(() -> {
+            check(h, m.speech().isPresent(),
+                    "no greeting");
+            m.discard();
+            p.discard();
+        });
     }
 }

@@ -4,10 +4,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.susu609.the8dungeon.dungeon.DungeonShop.Anchor;
+import net.susu609.the8dungeon.dungeon.ShopOffers.Kind;
 import net.susu609.the8dungeon.world.WorldRandom;
 
 /**
@@ -53,6 +55,7 @@ final class ShopDecor {
         decor.counterLights();
         decor.weaponRack();
         decor.itemStands();
+        decor.priceBoards();
         decor.backWall();
         decor.wallShelf();
         decor.clutter();
@@ -71,10 +74,11 @@ final class ShopDecor {
 
     /** Also the step that lifts the merchant above the counter. */
     private void counter() {
-        for (int[] c : DungeonShop.cellsOf('C')) {
-            set(c[0], 1, c[1], STAIRS.setValue(StairBlock.FACING, Direction.NORTH));
-            set(c[0], 1, c[1] - 1, SLAB);
-        }
+        for (char symbol : new char[]{'C', Kind.RELIC.symbol})
+            for (int[] c : DungeonShop.cellsOf(symbol)) {
+                set(c[0], 1, c[1], STAIRS.setValue(StairBlock.FACING, Direction.NORTH));
+                set(c[0], 1, c[1] - 1, SLAB);
+            }
         for (int[] c : DungeonShop.cellsOf('R')) {
             set(c[0], 1, c[1], Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
             // Invisible light above the rune.
@@ -117,6 +121,19 @@ final class ShopDecor {
         for (int z : new int[]{RACK_FROM, RACK_TO}) {
             set(14, 1, z, FENCE);
             set(14, 2, z, LANTERN);
+        }
+    }
+
+    /** An empty sign per offer; the price on it is drawn by the offer's text display. */
+    private void priceBoards() {
+        for (Kind kind : Kind.values()) {
+            Direction front = DungeonShop.boardSide(kind);
+            for (int[] c : DungeonShop.cellsOf(kind.symbol)) {
+                int x = c[0] + front.getStepX(), z = c[1] + front.getStepZ();
+                set(x, 1, z, Blocks.BIRCH_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, front));
+                // Waxed: players cannot write on it.
+                if (level.getBlockEntity(anchor.at(x, 1, z)) instanceof SignBlockEntity sign) sign.setWaxed(true);
+            }
         }
     }
 

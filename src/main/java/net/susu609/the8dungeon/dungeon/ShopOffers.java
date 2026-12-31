@@ -36,9 +36,9 @@ public final class ShopOffers {
     }
 
     /**
-     * Exactly 12 offers: 2 runes, 4
-     * weapons, 6 items. Same seed + room ->
-     * same offers.
+     * Exactly 14 offers: 2 runes, 4
+     * weapons, 6 items, 2 relics. Same seed +
+     * room -> same offers.
      */
     public static List<Offer> generate(
             WorldRandom world, Room room) {
@@ -82,7 +82,23 @@ public final class ShopOffers {
         // Items: one per category.
         for (int c = 0; c < 6; c++)
             out.add(item(r, 6 + c, c));
+        addRelics(r, out);
         return out;
+    }
+
+    /** Two different Relics, new and charged. */
+    private static void addRelics(
+            WorldRandom r, List<Offer> out) {
+        List<RelicItem> pool =
+                new ArrayList<>(RelicItem.all());
+        for (int i = 0; i < 2; i++) {
+            RelicItem relic = pool.remove(
+                    r.nextInt(pool.size()));
+            out.add(new Offer(out.size(), Kind.RELIC,
+                    new ItemStack(relic), "",
+                    r.nextRange(ShopPrices.RELIC_MIN,
+                            ShopPrices.RELIC_MAX)));
+        }
     }
 
     private static <T> T pick(WorldRandom r,
@@ -253,7 +269,20 @@ public final class ShopOffers {
         };
     }
 
-    public enum Kind {RUNE, WEAPON, ITEM}
+    /**
+     * Order = slot order in the room. symbol: the
+     * cells of this kind in DungeonShop.LAYOUT.
+     */
+    public enum Kind {
+        RUNE('R'), WEAPON('W'), ITEM('I'),
+        RELIC('L');
+
+        final char symbol;
+
+        Kind(char symbol) {
+            this.symbol = symbol;
+        }
+    }
 
     /**
      * One offer. kind RUNE: runeId set,

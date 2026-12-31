@@ -108,7 +108,7 @@ public class DungeonFloorGameTests {
             BlockPos center = BlockPos.containing(DungeonBuilder.roomCenter(origin, room));
             var floor = level.getBlockState(center.below());
             boolean expectedFloor = floor.is(Blocks.STONE)
-                    || (layout.roleOf(room) == DungeonLayout.Role.SHOP && floor.is(Blocks.SPRUCE_PLANKS));
+                    || (layout.roleOf(room) == DungeonLayout.Role.SHOP && floor.is(Blocks.DARK_OAK_PLANKS));
             h.assertTrue(expectedFloor, "Wrong floor material in room " + room.id() + ": " + floor);
             longRoom |= room.cellsX() * room.cellsZ() == 2;
         }

@@ -2,6 +2,7 @@ package net.susu609.the8dungeon.dungeon;
 
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterials;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
@@ -12,6 +13,7 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.Tiers;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
+import net.susu609.the8dungeon.relic.RelicItem;
 import net.susu609.the8dungeon.world.torch.TorchBurn;
 
 import java.util.Map;
@@ -36,6 +38,8 @@ public final class ShopPrices {
             STAT_RUNE_MAX = 9;
     public static final int ABILITY_RUNE_MIN =
             8, ABILITY_RUNE_MAX = 12;
+    public static final int RELIC_MIN = 12,
+            RELIC_MAX = 16;
     public static final int WEAPON_MIN = 4,
             WEAPON_MAX = 8;
 
@@ -60,6 +64,26 @@ public final class ShopPrices {
             Items.SLIME_BALL, 1,
             Items.FLINT, 2,
             Items.IRON_NUGGET, 3);
+
+    /** Buyback of valuables: item -> gold for
+     * one. An ingot of the currency metal pays
+     * less than its 9 nuggets. */
+    public static final Map<Item, Integer>
+            VALUABLES = Map.of(
+            Items.GOLD_INGOT, 8,
+            Items.IRON_INGOT, 3,
+            Items.EMERALD, 3,
+            Items.DIAMOND, 6);
+
+    /** Buyback of everything else: how many
+     * for 1 gold. Blocks are cheap because the
+     * dungeon is made of them. */
+    public static final int PER_GOLD_BLOCK = 64,
+            PER_GOLD_ITEM = 16,
+            PER_GOLD_SMALL_STACK = 4;
+
+    /** Relic at full durability. */
+    public static final int RELIC_BUYBACK = 6;
 
     // ---- Torch condition thresholds ----
     /** Healthy: lit, burn >= 50 % and
@@ -202,6 +226,11 @@ public final class ShopPrices {
         if (isEquipment(s))
             return new Quote(1, gearBuyback(s),
                     1);
+        if (!accepted(s)) return Quote.NONE;
+        int each = eachGold(s);
+        if (each > 0)
+            return new Quote(s.getCount(),
+                    s.getCount() * each, 1);
         int per;
         if (TorchBurn.isTorchItem(s)) {
             per = switch (torchCondition(s)) {
@@ -210,22 +239,49 @@ public final class ShopPrices {
                 case OUT -> TORCH_OUT;
             };
         } else {
-            Integer need = LOOT.get(s.getItem());
-            if (need == null) return Quote.NONE;
-            per = need;
+            per = LOOT.getOrDefault(s.getItem(),
+                    perGold(s));
         }
         int gold = s.getCount() / per;
         return new Quote(gold * per, gold, per);
     }
 
-    /** Excludes runes and anything not in
-     * the lists above (blocks etc.). */
+    /** Gold for one item; 0 if it takes several
+     * items for 1 gold. */
+    private static int eachGold(ItemStack s) {
+        if (s.getItem() instanceof RelicItem)
+            return Math.max(1, (int) Math.floor(
+                    RELIC_BUYBACK * durability(s)));
+        Integer value = VALUABLES.get(s.getItem());
+        if (value != null) return value;
+        if (TorchBurn.isTorchItem(s) ||
+                LOOT.containsKey(s.getItem()))
+            return 0;
+        return s.getMaxStackSize() == 1 ? 1 : 0;
+    }
+
+    private static int perGold(ItemStack s) {
+        if (s.getMaxStackSize() <= 16)
+            return PER_GOLD_SMALL_STACK;
+        return s.getItem() instanceof BlockItem ?
+                PER_GOLD_BLOCK : PER_GOLD_ITEM;
+    }
+
+    /** The merchant buys everything except the
+     * currency and Runes. */
     public static boolean accepted(
             ItemStack s) {
         return !s.isEmpty() &&
-                !s.is(ModItemsRegistry.RUNE.get()) &&
-                (isEquipment(s) ||
-                        TorchBurn.isTorchItem(s) ||
-                        LOOT.containsKey(s.getItem()));
+                !s.is(CURRENCY) &&
+                !s.is(ModItemsRegistry.RUNE.get());
+    }
+
+    /** Things a player usually wants to get rid
+     * of: what "move all" takes. Food, Relics,
+     * potions... only move by hand. */
+    public static boolean isLoot(ItemStack s) {
+        return isEquipment(s) ||
+                TorchBurn.isTorchItem(s) ||
+                LOOT.containsKey(s.getItem());
     }
 }

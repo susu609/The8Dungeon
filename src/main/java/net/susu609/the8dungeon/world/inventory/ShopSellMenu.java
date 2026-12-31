@@ -1,6 +1,7 @@
 package net.susu609.the8dungeon.world.inventory;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -9,10 +10,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.susu609.the8dungeon.dungeon.ShopOffers;
+import net.susu609.the8dungeon.dungeon.ShopOffers.Offer;
 import net.susu609.the8dungeon.dungeon.ShopPrices;
+import net.susu609.the8dungeon.dungeon.ShopPurchase;
 import net.susu609.the8dungeon.init.ModMenusRegistry;
+import net.susu609.the8dungeon.world.entity.MerchantEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,14 +26,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Selling screen, server side: a chest-like
+ * Trading screen, server side: a chest-like
  * box of {@link #SIZE} sell slots on top,
  * the player inventory below.
  * <p>
  * Only accepted items enter the box (click,
  * drag or shift-click). Buttons (vanilla
- * container-button packet): ALL moves every
- * accepted item of the main inventory except
+ * container-button packet): BUY + i buys an
+ * offer of the room; ALL moves the loot
+ * of the main inventory except
  * the held one into the box; SELL pays for
  * whole lots and leaves the remainder in the
  * box. Closing gives the box back. Slots are
@@ -35,6 +42,8 @@ import java.util.List;
  */
 public class ShopSellMenu extends AbstractContainerMenu {
     public static final int SELL = 100, ALL = 105;
+    /** BUY + index in {@link #offers()}. */
+    public static final int BUY = 0;
     public static final int COLS = 9, ROWS = 3,
             SIZE = COLS * ROWS;
     /** Top of the player inventory (screen
@@ -46,12 +55,32 @@ public class ShopSellMenu extends AbstractContainerMenu {
     private final Inventory inv;
     private final SimpleContainer box =
             new SimpleContainer(SIZE);
+    /** What the merchant sells. On the client a
+     * copy; {@link #sold} is kept in sync. */
+    private final String shopKey;
+    private final List<Offer> offers;
+    private final int[] sold;
 
+    /** A merchant without a shop only buys. */
     public ShopSellMenu(int id, Inventory inv,
                         @Nullable Entity merchant) {
+        this(id, inv, merchant, "", List.of());
+    }
+
+    public ShopSellMenu(int id, Inventory inv,
+                        @Nullable Entity merchant,
+                        String shopKey,
+                        List<Offer> offers) {
         super(ModMenusRegistry.SHOP_SELL.get(), id);
         this.inv = inv;
         this.merchant = merchant;
+        this.shopKey = shopKey;
+        this.offers = List.copyOf(offers);
+        this.sold = new int[offers.size()];
+        for (int i = 0; i < sold.length; i++) {
+            sold[i] = offers.get(i).sold ? 1 : 0;
+            addDataSlot(soldSlot(i));
+        }
         // Positions match ShopSellScreen.
         for (int r = 0; r < ROWS; r++)
             for (int c = 0; c < COLS; c++)
@@ -82,7 +111,75 @@ public class ShopSellMenu extends AbstractContainerMenu {
     public ShopSellMenu(int id, Inventory inv,
                         FriendlyByteBuf buf) {
         this(id, inv, inv.player.level()
-                .getEntity(buf.readVarInt()));
+                        .getEntity(buf.readVarInt()),
+                buf.readUtf(),
+                buf.readList(ShopSellMenu::readOffer));
+    }
+
+    /** Same order as the client constructor. */
+    public static void writeOpening(
+            FriendlyByteBuf buf, Entity merchant,
+            String shopKey, List<Offer> offers) {
+        buf.writeVarInt(merchant.getId());
+        buf.writeUtf(shopKey);
+        buf.writeCollection(offers, (b, o) -> {
+            b.writeVarInt(o.slot);
+            b.writeEnum(o.kind);
+            b.writeItem(o.stack);
+            b.writeVarInt(o.price);
+            b.writeBoolean(o.sold);
+        });
+    }
+
+    private static Offer readOffer(
+            FriendlyByteBuf b) {
+        Offer o = new Offer(b.readVarInt(),
+                b.readEnum(ShopOffers.Kind.class),
+                b.readItem(), "", b.readVarInt());
+        o.sold = b.readBoolean();
+        return o;
+    }
+
+    private DataSlot soldSlot(int i) {
+        return new DataSlot() {
+            @Override
+            public int get() {
+                if (inv.player instanceof
+                        ServerPlayer p)
+                    sold[i] = isLive(p, i) ? 0 : 1;
+                return sold[i];
+            }
+
+            @Override
+            public void set(int value) {
+                sold[i] = value;
+            }
+        };
+    }
+
+    /** Still for sale: another player may have
+     * bought it, Dice 6 may have replaced it. */
+    private boolean isLive(ServerPlayer p, int i) {
+        Offer o = offers.get(i);
+        return !o.sold && ShopOffers.Data.get(
+                        p.serverLevel())
+                .offer(shopKey, o.slot) == o;
+    }
+
+    public List<Offer> offers() {
+        return offers;
+    }
+
+    public boolean isSold(int i) {
+        return sold[i] != 0;
+    }
+
+    private void buy(ServerPlayer p, int i) {
+        if (merchant == null || !stillValid(p) ||
+                !isLive(p, i)) return;
+        ShopPurchase.buy(p, merchant, shopKey,
+                offers.get(i).slot);
+        broadcastChanges();
     }
 
     public Container box() {
@@ -133,6 +230,11 @@ public class ShopSellMenu extends AbstractContainerMenu {
             sell(p);
             return true;
         }
+        if (id >= BUY && id < BUY + offers.size() &&
+                p instanceof ServerPlayer sp) {
+            buy(sp, id - BUY);
+            return true;
+        }
         return false;
     }
 
@@ -140,7 +242,7 @@ public class ShopSellMenu extends AbstractContainerMenu {
         for (int i = 0; i < inv.items.size(); i++) {
             if (i == inv.selected) continue;
             ItemStack s = inv.items.get(i);
-            if (!ShopPrices.accepted(s)) continue;
+            if (!ShopPrices.isLoot(s)) continue;
             // Same rule as shift-click.
             moveItemStackTo(s, 0, SIZE, false);
         }
@@ -168,9 +270,15 @@ public class ShopSellMenu extends AbstractContainerMenu {
         }
         if (gold <= 0) return 0;
         box.setChanged();
-        inv.placeItemBackInInventory(
-                new ItemStack(ShopPrices.CURRENCY,
-                        gold));
+        ItemStack coin = new ItemStack(
+                ShopPrices.CURRENCY);
+        for (int left = gold; left > 0;
+             left -= coin.getMaxStackSize())
+            inv.placeItemBackInInventory(
+                    coin.copyWithCount(Math.min(left,
+                            coin.getMaxStackSize())));
+        if (merchant instanceof MerchantEntity m)
+            m.say("sold", gold);
         p.level().playSound(null, p.blockPosition(),
                 SoundEvents.VILLAGER_YES,
                 SoundSource.NEUTRAL, 1F, 1F);

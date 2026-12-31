@@ -319,8 +319,9 @@ public class RelicGameTests {
         }
         DungeonView view = new DungeonView(DungeonSavedData.get(level), layout, h.absolutePos(BlockPos.ZERO)
                 .offset(-shop.cx() * 16, 0, -shop.cz() * 16));
-        List<Offer> before = new ArrayList<>(ShopOffers.generate(new WorldRandom(1), shop));
-        before.set(11, new Offer(11, Kind.ITEM, p.getMainHandItem().copy(), "", 9));
+        List<Offer> before = new ArrayList<>(ShopOffers.generate(new WorldRandom(1), shop)
+                .subList(0, 13));
+        before.set(12, new Offer(12, Kind.RELIC, p.getMainHandItem().copy(), "", 9));
         before.get(1).sold = true;
         ShopOffers.Data data = ShopOffers.Data.get(level);
         data.put(DungeonShop.key(shop), before);
@@ -330,11 +331,11 @@ public class RelicGameTests {
         h.assertFalse(after.get(0).runeId.equals(before.get(0).runeId), "same Rune");
         h.assertTrue(after.get(0).price == before.get(0).price, "price changed");
         h.assertTrue(level.getEntity(after.get(0).visuals[2]) != null, "new Rune cannot be bought");
-        h.assertTrue(after.get(11).stack.getItem() instanceof RelicItem relic
+        h.assertTrue(after.get(12).stack.getItem() instanceof RelicItem relic
                 && relic != ModItemsRegistry.DICE_6.get(), "Relic did not become another Relic");
-        for (int slot = 1; slot < 11; slot++)
+        for (int slot = 1; slot < 12; slot++)
             h.assertTrue(after.get(slot) == before.get(slot), "touched slot " + slot);
-        for (int slot : new int[]{0, 11})
+        for (int slot : new int[]{0, 12})
             for (UUID id : after.get(slot).visuals) level.getEntity(id).discard();
         leave(p);
         h.succeed();

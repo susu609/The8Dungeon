@@ -6,26 +6,22 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Interaction;
-import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.Half;
-import net.susu609.the8dungeon.datagen.RuneDescriber;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.Vec3;
 import net.susu609.the8dungeon.dungeon.DungeonLayout.Door;
 import net.susu609.the8dungeon.dungeon.DungeonLayout.Room;
 import net.susu609.the8dungeon.dungeon.ShopOffers.Kind;
 import net.susu609.the8dungeon.dungeon.ShopOffers.Offer;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
-import net.susu609.the8dungeon.rune.RuneDefinition;
-import net.susu609.the8dungeon.rune.RuneRegistry;
 import net.susu609.the8dungeon.world.WorldRandom;
 import net.susu609.the8dungeon.world.entity.MerchantEntity;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -33,11 +29,12 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Shop room: layout, blocks, merchant and
- * the displays of its offers.
+ * Shop room: layout, merchant and the
+ * displays of its offers.
  * <p>
  * Source of truth: {@link ShopOffers.Data}.
  * Buying: {@link ShopPurchase}.
+ * Blocks: {@link ShopDecor}.
  * <p>
  * Display, label and hitbox entities only
  * point at an offer through a tag; they
@@ -50,26 +47,32 @@ public final class DungeonShop {
             "susu609_shop";
     static final String SLOT_PREFIX =
             "susu609_shop/";
-    private static final int FLAGS =
-            Block.UPDATE_CLIENTS |
-                    Block.UPDATE_KNOWN_SHAPE;
+    /** Board of a wall sign: middle of its
+     * text and distance from the wall. */
+    private static final double BOARD_Y = 0.42,
+            BOARD_FRONT = 0.16;
+    private static final String PRICE_KEY =
+            "shop.susu609.price";
 
     /** Canonical layout, entrance south.
-     * Row = z, column = x. */
+     * Row = z, column = x. The two rows of
+     * stands (I) are shifted so that their
+     * prices do not line up from the
+     * entrance. */
     static final String[] LAYOUT = {
             "################",
             "#..............#",
-            "#......M.......#",
-            "#....RCCCCR....#",
+            "#W.....M.......#",
+            "#....RLCCLR....#",
+            "#W.............#",
+            "#..........I...#",
+            "#W.............#",
+            "#..........I...#",
+            "#W...........I.#",
+            "#..........I...#",
+            "#............I.#",
             "#..............#",
-            "#.W.W......I.I.#",
-            "#..............#",
-            "#.W.W......I.I.#",
-            "#..............#",
-            "#..........I.I.#",
-            "#..............#",
-            "#..............#",
-            "#..............#",
+            "#............I.#",
             "#..............#",
             "#..............#",
             "#######EE#######"};
@@ -157,7 +160,9 @@ public final class DungeonShop {
                              WorldRandom world) {
         Anchor a = anchor(layout, room, origin);
         if (a == null) return;
-        decorate(level, a);
+        ShopDecor.place(level, a,
+                world.fork("shop_decor")
+                        .at(room.cx(), room.cz()));
         spawnMerchant(level, a);
         List<Offer> offers =
                 ShopOffers.generate(world,
@@ -175,12 +180,11 @@ public final class DungeonShop {
             ServerLevel level, Anchor a,
             String key, Offer o) {
         List<int[]> cells = new ArrayList<>();
-        cells.addAll(cellsOf('R'));
-        cells.addAll(cellsOf('W'));
-        cells.addAll(cellsOf('I'));
+        for (Kind kind : Kind.values())
+            cells.addAll(cellsOf(kind.symbol));
         int[] c = cells.get(o.slot);
         spawnVisuals(level, a.at(c[0], 0, c[1]),
-                key, o);
+                a.side(), key, o);
     }
 
     /**
@@ -232,72 +236,6 @@ public final class DungeonShop {
         return room.cx() + "_" + room.cz();
     }
 
-    private static void decorate(
-            ServerLevel level, Anchor a) {
-        Rotation rot = rotation(a.side());
-        BlockState planks =
-                Blocks.SPRUCE_PLANKS.defaultBlockState();
-        for (int x = 1; x < SIZE - 1; x++)
-            for (int z = 1; z < SIZE - 1; z++)
-                level.setBlock(a.at(x, 0, z), planks,
-                        FLAGS);
-        BlockState counter = Blocks.SPRUCE_STAIRS
-                .defaultBlockState()
-                .setValue(StairBlock.FACING,
-                        Direction.NORTH)
-                .setValue(StairBlock.HALF, Half.TOP)
-                .rotate(rot);
-        BlockState shelf = Blocks.SPRUCE_STAIRS
-                .defaultBlockState()
-                .setValue(StairBlock.FACING,
-                        Direction.WEST)
-                .setValue(StairBlock.HALF, Half.TOP)
-                .rotate(rot);
-        BlockState barrel = Blocks.BARREL
-                .defaultBlockState()
-                .setValue(BarrelBlock.FACING,
-                        Direction.UP);
-        for (int[] c : cellsOf('C'))
-            level.setBlock(a.at(c[0], 1, c[1]),
-                    counter, FLAGS);
-        for (int[] c : cellsOf('R')) {
-            level.setBlock(a.at(c[0], 1, c[1]),
-                    Blocks.CHISELED_STONE_BRICKS
-                            .defaultBlockState(), FLAGS);
-            // Invisible light above the rune.
-            level.setBlock(a.at(c[0], 3, c[1]),
-                    Blocks.LIGHT.defaultBlockState()
-                            .setValue(LightBlock.LEVEL,
-                                    12), FLAGS);
-        }
-        for (int[] c : cellsOf('W'))
-            level.setBlock(a.at(c[0], 1, c[1]),
-                    Blocks.SPRUCE_FENCE
-                            .defaultBlockState(), FLAGS);
-        for (int[] c : cellsOf('I'))
-            level.setBlock(a.at(c[0], 1, c[1]),
-                    c[0] == 11 ? barrel : shelf, FLAGS);
-        // Back wall behind the merchant:
-        // barrels and bookshelves.
-        for (int x = 4; x <= 11; x++)
-            level.setBlock(a.at(x, 1, 1),
-                    x % 2 == 0 ? barrel :
-                            Blocks.BOOKSHELF
-                                    .defaultBlockState(),
-                    FLAGS);
-        // Lanterns on fence posts in the
-        // corners, away from the entrance.
-        for (int[] c : new int[][]{{1, 1},
-                {14, 1}, {1, 9}, {14, 9}}) {
-            level.setBlock(a.at(c[0], 1, c[1]),
-                    Blocks.SPRUCE_FENCE
-                            .defaultBlockState(), FLAGS);
-            level.setBlock(a.at(c[0], 2, c[1]),
-                    Blocks.LANTERN.defaultBlockState(),
-                    FLAGS);
-        }
-    }
-
     private static void spawnMerchant(
             ServerLevel level, Anchor a) {
         MerchantEntity m =
@@ -305,70 +243,135 @@ public final class DungeonShop {
                         .create(level);
         if (m == null) return;
         int[] c = cellsOf('M').get(0);
-        BlockPos p = a.at(c[0], 1, c[1]);
-        // Canonical merchant faces south
-        // (yaw 0) toward the entrance.
-        float yaw = rotation(a.side())
-                .rotate(0, 4) * 90F;
-        m.moveTo(p.getX() + 0.5, p.getY(),
-                p.getZ() + 0.5, yaw, 0F);
+        // Middle of the counter = between two
+        // cells, on the slab behind it.
+        Vec3 at = Vec3.atBottomCenterOf(
+                        a.at(c[0], 1, c[1]))
+                .add(offset(a.side(),
+                        Direction.EAST, 0.5))
+                .add(0, 0.5, 0);
+        float yaw = yaw(a.side(),
+                Direction.SOUTH);
+        m.moveTo(at.x, at.y, at.z, yaw, 0F);
         m.setYHeadRot(yaw);
         m.setYBodyRot(yaw);
         m.addTag(TAG);
         level.addFreshEntity(m);
     }
 
-    /** Item display + label + hitbox above
-     * the block at pos (y = floor). */
+    /** Canonical direction -> yaw / offset
+     * in the world. */
+    private static float yaw(char side,
+                             Direction d) {
+        return rotation(side).rotate(d).toYRot();
+    }
+
+    private static Vec3 offset(char side,
+                               Direction d,
+                               double length) {
+        return Vec3.atLowerCornerOf(rotation(side)
+                .rotate(d).getNormal())
+                .scale(length);
+    }
+
+    /** Side of its stand that carries the price
+     * board (canonical): rack and stands face
+     * the aisle, the counter the entrance. */
+    static Direction boardSide(Kind kind) {
+        return switch (kind) {
+            case WEAPON -> Direction.EAST;
+            case ITEM -> Direction.WEST;
+            case RUNE, RELIC -> Direction.SOUTH;
+        };
+    }
+
+    /** Item display + hitbox on the block at pos
+     * (y = floor), price on the board at its
+     * front. */
     public static void spawnVisuals(ServerLevel level,
                              BlockPos pos,
+                             char side,
                              String key,
                              Offer o) {
-        double x = pos.getX() + 0.5,
-                z = pos.getZ() + 0.5,
-                top = pos.getY() + 2;
-        Display.ItemDisplay item =
-                EntityType.ITEM_DISPLAY.create(level);
-        Display.TextDisplay label =
-                EntityType.TEXT_DISPLAY.create(level);
-        Interaction hit =
-                EntityType.INTERACTION.create(level);
-        if (item == null || label == null ||
-                hit == null) return;
-        // 1.20.1 Display setters are private:
-        // load NBT, same format as /summon.
-        CompoundTag t = item.saveWithoutId(
-                new CompoundTag());
-        t.put("item", o.stack.save(
-                new CompoundTag()));
-        t.putString("billboard", "vertical");
-        t.putString("item_display", "fixed");
-        t.put("transformation", scale(0.6F));
+        if (o.kind == Kind.WEAPON)
+            spawnOnRack(level, pos, side, key, o);
+        else spawnOnStand(level, pos, side, key, o);
+    }
+
+    private static void spawnOnStand(
+            ServerLevel level, BlockPos pos,
+            char side, String key, Offer o) {
+        Vec3 top = Vec3.atBottomCenterOf(pos)
+                .add(0, 2, 0);
+        CompoundTag item = new CompoundTag();
+        item.putString("billboard", "vertical");
+        item.put("transformation", scale(0.6F));
         if (o.kind == Kind.RUNE) {
             CompoundTag light = new CompoundTag();
             light.putInt("sky", 15);
             light.putInt("block", 15);
-            t.put("brightness", light);
+            item.put("brightness", light);
         }
-        item.load(t);
-        item.setPos(x, top + 0.35, z);
+        spawn(level, pos, side, key, o, item,
+                top.add(0, 0.35, 0), 0F, top);
+    }
 
-        CompoundTag l = label.saveWithoutId(
-                new CompoundTag());
-        l.putString("text",
-                Component.Serializer.toJson(
-                        describe(o)));
-        l.putString("billboard", "center");
-        l.put("transformation", scale(0.5F));
-        label.load(l);
-        label.setPos(x, top + 0.8, z);
+    /** A weapon hangs flat on the board of its
+     * bay. */
+    private static void spawnOnRack(
+            ServerLevel level, BlockPos pos,
+            char side, String key, Offer o) {
+        Vec3 bay = Vec3.atBottomCenterOf(pos)
+                .add(0, 2, 0);
+        CompoundTag item = new CompoundTag();
+        item.putString("billboard", "fixed");
+        item.put("transformation", scale(1F));
+        spawn(level, pos, side, key, o, item,
+                bay.add(0, 0.5, 0)
+                        .add(offset(side,
+                                Direction.WEST, 0.2)),
+                yaw(side, Direction.EAST), bay);
+    }
 
-        CompoundTag h = hit.saveWithoutId(
-                new CompoundTag());
-        h.putFloat("width", 0.8F);
-        h.putFloat("height", 0.9F);
-        hit.load(h);
-        hit.setPos(x, top, z);
+    /** The three entities of one offer. */
+    private static void spawn(
+            ServerLevel level, BlockPos pos,
+            char side, String key, Offer o,
+            CompoundTag itemLook, Vec3 itemAt,
+            float itemYaw, Vec3 hitAt) {
+        itemLook.put("item", o.stack.save(
+                new CompoundTag()));
+        itemLook.putString("item_display", "fixed");
+        Entity item = create(level,
+                EntityType.ITEM_DISPLAY, itemLook,
+                itemAt, itemYaw);
+
+        Direction front = boardSide(o.kind);
+        CompoundTag text = boardText(
+                Component.translatable(PRICE_KEY,
+                        o.price));
+        text.putString("billboard", "fixed");
+        text.putInt("background", 0);
+        text.put("transformation", scale(1F));
+        Entity label = create(level,
+                EntityType.TEXT_DISPLAY, text,
+                Vec3.atBottomCenterOf(pos)
+                        .add(0, 1 + BOARD_Y, 0)
+                        .add(offset(side, front,
+                                0.5 + BOARD_FRONT)),
+                yaw(side, front));
+
+        CompoundTag box = new CompoundTag();
+        box.putFloat("width", 0.8F);
+        box.putFloat("height", 0.9F);
+        Entity hit = create(level,
+                EntityType.INTERACTION, box,
+                hitAt, 0F);
+        if (item == null || label == null ||
+                hit == null) return;
+        // Synced to clients, unlike tags:
+        // ShopOfferOverlay reads it.
+        hit.setCustomName(price(o));
         hit.addTag(SLOT_PREFIX + key + "/" +
                 o.slot);
 
@@ -380,9 +383,49 @@ public final class DungeonShop {
         }
     }
 
-    /**
-     * Sold: display, label and hitbox go.
-     */
+    /** 1.20.1 Display setters are private: load
+     * NBT, same format as /summon. */
+    private static @Nullable Entity create(
+            ServerLevel level, EntityType<?> type,
+            CompoundTag look, Vec3 at, float yaw) {
+        Entity e = type.create(level);
+        if (e == null) return null;
+        e.load(e.saveWithoutId(new CompoundTag())
+                .merge(look));
+        e.moveTo(at.x, at.y, at.z, yaw, 0F);
+        return e;
+    }
+
+    private static CompoundTag boardText(
+            Component text) {
+        CompoundTag t = new CompoundTag();
+        t.putString("text",
+                Component.Serializer.toJson(
+                        text.copy().withStyle(
+                                ChatFormatting.BLACK)));
+        return t;
+    }
+
+    /** Item and hitbox go, the board says
+     * "sold". */
+    static void showSold(ServerLevel level,
+                         Offer o) {
+        for (int i : new int[]{0, 2}) {
+            Entity e = o.visuals[i] == null ? null :
+                    level.getEntity(o.visuals[i]);
+            if (e != null) e.discard();
+        }
+        Entity label = o.visuals[1] == null ? null :
+                level.getEntity(o.visuals[1]);
+        if (label != null)
+            label.load(label.saveWithoutId(
+                    new CompoundTag()).merge(
+                    boardText(Component.translatable(
+                            "shop.susu609.sold"))));
+    }
+
+    /** Display, label and hitbox go (another
+     * offer takes the place). */
     static void removeVisuals(ServerLevel level,
                               Offer o) {
         for (UUID id : o.visuals) {
@@ -409,32 +452,46 @@ public final class DungeonShop {
         return l;
     }
 
-    /** Label: name ×count, price,
-     * durability, rune text. */
-    public static Component describe(Offer o) {
-        MutableComponent c = Component.empty()
-                .append(o.stack.getHoverName());
-        if (o.stack.getCount() > 1)
-            c.append(" ×" + o.stack.getCount());
-        c.append(Component.literal("\n" + o.price +
-                        " G")
-                .withStyle(ChatFormatting.GOLD));
-        if (o.stack.isDamageableItem())
-            c.append(Component.literal("\n").append(
-                    Component.translatable(
-                    "shop.susu609.durability",
-                    Math.round(100 *
-                            ShopPrices.durability(
-                                    o.stack))))
-                    .withStyle(ChatFormatting.GRAY));
-        RuneDefinition d =
-                RuneRegistry.get(o.runeId);
+    /** The offers of the shop at this place,
+     * null if there is none. */
+    public static @Nullable Stock stockAt(
+            ServerLevel level, BlockPos pos) {
+        DungeonView view = DungeonView.of(level);
+        Room room = view == null ? null :
+                view.roomAtChunk(pos.getX() >> 4,
+                        pos.getZ() >> 4);
+        if (room == null) return null;
+        List<Offer> offers = ShopOffers.Data
+                .get(level).offers(key(room));
+        return offers == null ? null :
+                new Stock(key(room), offers);
+    }
 
-        if (d != null) {
-            c.append(Component.literal("\n")
-                    .append(RuneDescriber.describe(d))
-                    .withStyle(ChatFormatting.AQUA));
-        }
-        return c;
+    /** Key of a shop and its live offers. */
+    public record Stock(String key,
+                        List<Offer> offers) {
+    }
+
+    /** Name of the hitbox. */
+    static Component price(Offer o) {
+        return Component.translatable(PRICE_KEY,
+                        o.price)
+                .withStyle(ChatFormatting.GOLD);
+    }
+
+    /** Price in the name of a hitbox, 0 if it is
+     * no offer. */
+    public static int priceOf(
+            @Nullable Component name) {
+        if (name == null ||
+                !(name.getContents() instanceof
+                        TranslatableContents t) ||
+                !t.getKey().equals(PRICE_KEY) ||
+                t.getArgs().length != 1) return 0;
+        // A number here, text after the network.
+        Object arg = t.getArgs()[0];
+        String text = arg instanceof Component c ?
+                c.getString() : arg.toString();
+        return NumberUtils.toInt(text);
     }
 }
