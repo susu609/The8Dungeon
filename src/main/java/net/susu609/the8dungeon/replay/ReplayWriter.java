@@ -1,4 +1,4 @@
-package net.susu609.the8dungeon.autoplay;
+package net.susu609.the8dungeon.replay;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -9,6 +9,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.login.ClientboundGameProfilePacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.susu609.the8dungeon.Susu609Mod;
 
@@ -22,11 +23,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Writes the packets a bot receives as a Replay Mod file (.mcpr): a zip with recording.tmcpr, one
+ * Writes the packets a player receives as a
+ * Replay Mod file (.mcpr): a zip with
+ * recording.tmcpr, one
  * record per packet (int milliseconds, int length, packet id and body), plus metaData.json and
  * markers.json. After the first disk error it gives up and the run goes on.
  */
-final class ReplayWriter {
+public final class ReplayWriter {
     private static final int FORMAT_VERSION = 14;   // Minecraft 1.20.1
 
     private final Path file;
@@ -35,7 +38,8 @@ final class ReplayWriter {
     private DataOutputStream out;
     private int lastTime;
 
-    ReplayWriter(Path file, BotPlayer bot) {
+    public ReplayWriter(Path file,
+                        ServerPlayer player) {
         this.file = file;
         try {
             Files.createDirectories(file.getParent());
@@ -46,10 +50,14 @@ final class ReplayWriter {
             giveUp(e);
         }
         // Every recording starts with the end of the login, as for a real client.
-        write(ConnectionProtocol.LOGIN, new ClientboundGameProfilePacket(bot.getGameProfile()), 0);
+        write(ConnectionProtocol.LOGIN,
+                new ClientboundGameProfilePacket(
+                        player.getGameProfile()),
+                0);
     }
 
-    void save(Packet<?> packet, int time) {
+    public void save(Packet<?> packet,
+                     int time) {
         write(ConnectionProtocol.PLAY, packet, time);
     }
 
@@ -71,7 +79,8 @@ final class ReplayWriter {
     }
 
     /** A named point on the time line of the replay. */
-    void mark(String name, int time, Entity at) {
+    public void mark(String name, int time,
+                     Entity at) {
         JsonObject position = new JsonObject();
         position.addProperty("x", at.getX());
         position.addProperty("y", at.getY() + 3);
@@ -88,7 +97,7 @@ final class ReplayWriter {
         markers.add(marker);
     }
 
-    void close(String title) {
+    public void close(String title) {
         if (out == null) return;
         JsonObject meta = new JsonObject();
         meta.addProperty("singleplayer", false);

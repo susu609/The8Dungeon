@@ -1,0 +1,13 @@
+<component name="libraryTable">
+  <library name="artifacts">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/build/moddev/artifacts/forge-1.20.1-47.4.28.jar!/" />
+      <root url="jar://$PROJECT_DIR$/build/moddev/artifacts/forge-1.20.1-47.4.28-merged.jar!/" />
+      <root url="jar://$PROJECT_DIR$/build/moddev/artifacts/forge-1.20.1-47.4.28-sources.jar!/" />
+      <root url="jar://$PROJECT_DIR$/build/moddev/artifacts/intermediateToNamed.zip!/" />
+      <root url="jar://$PROJECT_DIR$/build/moddev/artifacts/client-extra-1.20.1-47.4.28.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

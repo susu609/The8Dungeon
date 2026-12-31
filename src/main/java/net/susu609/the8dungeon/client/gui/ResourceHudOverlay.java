@@ -15,9 +15,9 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
-import net.susu609.the8dungeon.client.ReplayView;
 import net.susu609.the8dungeon.dungeon.DungeonClientState;
 import net.susu609.the8dungeon.network.ClientboundResourcesPacket;
+import net.susu609.the8dungeon.replay.ReplayView;
 
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID, value = Dist.CLIENT)
 public final class ResourceHudOverlay {

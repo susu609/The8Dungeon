@@ -91,5 +91,3 @@ jar {
 apply from: 'mcreator.gradle'
 
 apply from: 'tools/blockly-forge/blockly.gradle'
-
-apply from: 'tools/autoplay/autoplay.gradle'

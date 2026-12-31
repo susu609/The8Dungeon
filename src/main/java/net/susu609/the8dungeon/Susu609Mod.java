@@ -96,8 +96,8 @@ public class Susu609Mod {
                 net.susu609.the8dungeon.client.post.VisualEffects.CONFIG_FILE);
         context.registerConfig(
                 net.minecraftforge.fml.config.ModConfig.Type.CLIENT,
-                net.susu609.the8dungeon.client.ReplayRecording.SPEC,
-                net.susu609.the8dungeon.client.ReplayRecording.CONFIG_FILE);
+                net.susu609.the8dungeon.replay.ReplayRecording.SPEC,
+                net.susu609.the8dungeon.replay.ReplayRecording.CONFIG_FILE);
         // End of user code block mod init
 
     }

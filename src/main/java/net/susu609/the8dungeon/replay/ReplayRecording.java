@@ -1,4 +1,4 @@
-package net.susu609.the8dungeon.client;
+package net.susu609.the8dungeon.replay;
 
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;

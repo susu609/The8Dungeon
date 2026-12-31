@@ -16,9 +16,9 @@ import net.minecraftforge.client.event.ToastAddEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
-import net.susu609.the8dungeon.client.ReplayView;
 import net.susu609.the8dungeon.dungeon.DungeonClientState;
 import net.susu609.the8dungeon.dungeon.DungeonLayout;
+import net.susu609.the8dungeon.replay.ReplayView;
 
 import java.util.HashSet;
 import java.util.Set;
