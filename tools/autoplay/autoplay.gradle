@@ -1,0 +1,70 @@
+// The bot that plays the dungeon by itself. Three tasks, all in the "the8dungeon" group of the
+// Gradle panel; they also take -Pruns=20 -Pseed=1:
+//   autoPlay        plays runs, writes results and history to run/autoplay
+//   autoPlayReplay  the same, and records every run for the Replay Mod
+//   replayViewer    opens the game on the list of those recordings
+def results = project.file('run/autoplay').absolutePath
+def viewerDir = project.file('run/replay-viewer')
+def replays = new File(viewerDir, 'replay_recordings').absolutePath
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+}
+
+// Only this source set sees the Replay Mod, so it is never in the mod jar or in runClient.
+sourceSets {
+    replayviewer {
+        java.srcDirs = ['tools/autoplay/src']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+def viewerMods = obfuscation.createRemappingConfiguration(configurations.replayviewerImplementation)
+dependencies {
+    // ReForgedPlay 0.3.1, the Replay Mod port for Forge 1.20.1
+    add(viewerMods.name, 'curse.maven:reforgedplay-1018692:5637596')
+}
+
+legacyForge {
+    mods {
+        mcreatorViewer {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.replayviewer
+        }
+    }
+    runs {
+        // The viewer class needs the Replay Mod, so every other run must load without it.
+        configureEach { loadedMods = [mods.mcreator] }
+        ['autoPlay', 'autoPlayReplay'].each { name ->
+            create(name) {
+                type = 'gameTestServer'
+                gameDirectory = project.file('run/autoplay-server')
+                systemProperty 'forge.enabledGameTestNamespaces', 'susu609_autoplay'
+                systemProperty 'susu609.autoplay.runs', providers.gradleProperty('runs').getOrElse('5')
+                systemProperty 'susu609.autoplay.seed', providers.gradleProperty('seed').getOrElse('1')
+                systemProperty 'susu609.autoplay.out', results
+                if (name == 'autoPlayReplay') systemProperty 'susu609.autoplay.replays', replays
+            }
+        }
+        replayViewer {
+            client()
+            sourceSet = sourceSets.replayviewer
+            loadedMods = [mods.mcreatorViewer]
+            gameDirectory = viewerDir
+        }
+    }
+}
+
+[autoPlay      : 'The bot plays the dungeon; results and history go to run/autoplay.',
+ autoPlayReplay: 'Like autoPlay, and records every run for the Replay Mod.',
+ replayViewer  : 'Opens the game with the recordings of autoPlayReplay.'].each { name, text ->
+    tasks.register(name) {
+        group = 'the8dungeon'
+        description = text
+        dependsOn "run${name.capitalize()}"
+    }
+}
