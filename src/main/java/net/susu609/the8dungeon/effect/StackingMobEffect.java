@@ -84,12 +84,20 @@ public class StackingMobEffect extends MobEffect {
         return inst == null ? 0 : inst.getAmplifier() + 1;
     }
 
-    /** Adds stacks (capped at maxStacks) and restarts the decay timer. */
+    /**
+     * Adds stacks (capped at maxStacks). The
+     * running decay timer goes on, else fast
+     * hits would put the damage off forever.
+     */
     public static void addStacks(LivingEntity entity,
                                  StackingMobEffect effect, int amount) {
         if (entity.level().isClientSide || amount <= 0) return;
-        setStacks(entity, effect,
-                getStacks(entity, effect) + amount);
+        MobEffectInstance old =
+                entity.getEffect(effect);
+        replace(entity, effect,
+                getStacks(entity, effect) + amount,
+                old == null ? effect.fullTimer()
+                        : old.getDuration());
     }
 
     /**
@@ -99,9 +107,21 @@ public class StackingMobEffect extends MobEffect {
      */
     private static boolean settingStacks;
 
-    /** Sets the stack count; 0 or less removes the effect. */
+    /**
+     * Sets the stack count and restarts the
+     * decay timer; 0 or less removes the
+     * effect.
+     */
     public static void setStacks(LivingEntity entity,
                                  StackingMobEffect effect, int stacks) {
+        replace(entity, effect, stacks,
+                effect.fullTimer());
+    }
+
+    private static void replace(
+            LivingEntity entity,
+            StackingMobEffect effect,
+            int stacks, int timer) {
         if (entity.level().isClientSide) return;
         stacks = Math.min(stacks, effect.maxStacks);
         int before = getStacks(entity, effect);
@@ -113,7 +133,7 @@ public class StackingMobEffect extends MobEffect {
             if (stacks > 0)
                 entity.addEffect(
                         effect.instance(
-                                stacks));
+                                stacks, timer));
         } finally {
             settingStacks = false;
         }
@@ -141,10 +161,14 @@ public class StackingMobEffect extends MobEffect {
                         stacks));
     }
 
-    private MobEffectInstance instance(int stacks) {
-        // +1: the instance is replaced when 1 tick is left (see onLivingTick)
-        return new MobEffectInstance(this, decayTicks +
-                1,
+    private int fullTimer() {
+        // +1: the instance is replaced when 1 tick is left (see decay)
+        return decayTicks + 1;
+    }
+
+    private MobEffectInstance instance(
+            int stacks, int timer) {
+        return new MobEffectInstance(this, timer,
                 stacks - 1, false,
                 vanillaParticles, true);
     }
@@ -229,7 +253,29 @@ public class StackingMobEffect extends MobEffect {
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent e) {
         LivingEntity entity = e.getEntity();
-        if (entity.level().isClientSide) return;
+        if (!entity.level().isClientSide)
+            decay(entity);
+    }
+
+    /**
+     * One tick of the stacks alone, for an
+     * entity that skips this tick
+     * (SlowedTime).
+     */
+    public static void tickPaused(
+            LivingEntity entity) {
+        decay(entity);
+        for (MobEffectInstance inst :
+                List.copyOf(
+                        entity.getActiveEffects())) {
+            if (inst.getEffect() instanceof StackingMobEffect)
+                inst.tick(entity, () -> {
+                });
+        }
+    }
+
+    private static void decay(
+            LivingEntity entity) {
         List<MobEffectInstance> due = null;
         for (MobEffectInstance inst : entity.getActiveEffects()) {
             if (inst.getEffect() instanceof StackingMobEffect

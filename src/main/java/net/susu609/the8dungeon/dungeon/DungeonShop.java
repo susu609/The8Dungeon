@@ -8,6 +8,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -161,18 +162,59 @@ public final class DungeonShop {
         List<Offer> offers =
                 ShopOffers.generate(world,
                         room);
+        String key = key(room);
+        for (Offer o : offers)
+            display(level, a, key, o);
+        ShopOffers.Data.get(level)
+                .put(key, offers);
+    }
+
+    /** Visuals on the block of the offer's
+     * slot. */
+    private static void display(
+            ServerLevel level, Anchor a,
+            String key, Offer o) {
         List<int[]> cells = new ArrayList<>();
         cells.addAll(cellsOf('R'));
         cells.addAll(cellsOf('W'));
         cells.addAll(cellsOf('I'));
-        String key = key(room);
+        int[] c = cells.get(o.slot);
+        spawnVisuals(level, a.at(c[0], 0, c[1]),
+                key, o);
+    }
+
+    /**
+     * Dice 6: every unsold Rune and Relic of
+     * the shop becomes another one, for the
+     * same price. Returns how many; 0 if the
+     * room is no shop.
+     */
+    public static int reroll(ServerPlayer p,
+                             DungeonView view,
+                             Room room) {
+        ServerLevel level = p.serverLevel();
+        ShopOffers.Data data =
+                ShopOffers.Data.get(level);
+        List<Offer> offers =
+                data.offers(key(room));
+        Anchor a = anchor(view.layout(), room,
+                view.origin());
+        if (offers == null || a == null)
+            return 0;
+        List<Offer> next = new ArrayList<>();
+        int rerolled = 0;
         for (Offer o : offers) {
-            int[] c = cells.get(o.slot);
-            spawnVisuals(level, a.at(c[0], 0, c[1]),
-                    key, o);
+            Offer other = o.sold ? null :
+                    ShopOffers.reroll(p, o);
+            next.add(other == null ? o : other);
+            if (other == null) continue;
+            removeVisuals(level, o);
+            display(level, a, key(room), other);
+            rerolled++;
         }
-        ShopOffers.Data.get(level)
-                .put(key, offers);
+        if (rerolled > 0)
+            data.put(key(room), next);
+        return rerolled;
     }
 
     /** Rebuild: remove merchant + visuals

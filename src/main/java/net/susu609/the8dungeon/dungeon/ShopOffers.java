@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -13,6 +14,8 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.susu609.the8dungeon.dungeon.DungeonLayout.Room;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
+import net.susu609.the8dungeon.relic.Dice6;
+import net.susu609.the8dungeon.relic.RelicItem;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 import net.susu609.the8dungeon.rune.RuneRegistry;
 import net.susu609.the8dungeon.world.WorldRandom;
@@ -94,6 +97,34 @@ public final class ShopOffers {
                 RuneItem.of(
                         ModItemsRegistry.RUNE.get(),
                         d.id()), d.id(), price);
+    }
+
+    /**
+     * The offer that takes the place of o
+     * (Dice 6), null if o is neither Rune nor
+     * Relic. A stat Rune stays a stat Rune,
+     * because the price stays.
+     */
+    static @Nullable Offer reroll(
+            ServerPlayer p, Offer o) {
+        RuneDefinition old =
+                RuneRegistry.get(o.runeId);
+        if (old != null) {
+            RuneDefinition d = Dice6.otherRune(p,
+                    o.runeId,
+                    r -> r.effect().isStat() ==
+                            old.effect().isStat());
+            return d == null ? null :
+                    rune(o.slot, d, o.price);
+        }
+        if (!(o.stack.getItem() instanceof
+                RelicItem relic)) return null;
+        RelicItem other =
+                Dice6.otherRelic(p, relic);
+        return other == null ? null :
+                new Offer(o.slot, o.kind,
+                        new ItemStack(other), "",
+                        o.price);
     }
 
     /**

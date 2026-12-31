@@ -11,12 +11,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.susu609.the8dungeon.rune.PlayerRunes;
 import net.susu609.the8dungeon.world.item.RuneItem;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -29,39 +27,11 @@ import java.util.UUID;
 public class PedestalEntity extends PropEntity {
     public static final String DISPLAY_TAG =
             "susu609_rune_display";
-    /**
-     * Base, column and top of PedestalModel,
-     * from the middle of the bottom. Its two
-     * thin rings are left out: the shadow
-     * grid holds 3 boxes per block.
-     */
-    private static final List<AABB> SHAPE =
-            List.of(part(14, 0, 3),
-                    part(8, 3, 13),
-                    part(14, 13, 16));
     private String runeId = "";
     private UUID displayId, hitboxId;
 
     public PedestalEntity(EntityType<? extends PropEntity> type, Level level) {
         super(type, level);
-    }
-
-    /**
-     * In model pixels, 16 to a block.
-     */
-    private static AABB part(int width,
-                             int bottom,
-                             int top) {
-        double side = width / 32.0;
-        return new AABB(-side, bottom / 16.0,
-                -side, side, top / 16.0, side);
-    }
-
-    @Override
-    public List<AABB> shapeBoxes() {
-        return SHAPE.stream()
-                .map(box -> box.move(
-                        position())).toList();
     }
 
     /**
@@ -182,18 +152,31 @@ public class PedestalEntity extends PropEntity {
                     : PickupResult.INVALID;
         }
         if (coop) PlayerRunes.startCooldown(player);
-        for (UUID id : new UUID[]{displayId,
-                hitboxId}) {
-            Entity e = id == null ? null :
-                    sl.getEntity(id);
-            if (e != null) e.discard();
-        }
+        removeVisuals(sl);
         runeId = "";
         displayId = hitboxId = null;
         sl.playSound(null, blockPosition(),
                 SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, 1F, 1.2F);
         return PickupResult.ADDED;
+    }
+
+    /** Another Rune in place of the shown
+     * one (Dice 6). */
+    public void changeRune(ServerLevel level,
+                           String id) {
+        removeVisuals(level);
+        placeRune(level, id);
+    }
+
+    private void removeVisuals(
+            ServerLevel level) {
+        for (UUID id : new UUID[]{displayId,
+                hitboxId}) {
+            Entity e = id == null ? null :
+                    level.getEntity(id);
+            if (e != null) e.discard();
+        }
     }
 
     public String runeId() { return runeId; }

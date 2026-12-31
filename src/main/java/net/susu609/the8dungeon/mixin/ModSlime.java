@@ -3,7 +3,9 @@ package net.susu609.the8dungeon.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.susu609.the8dungeon.dungeon.RoomClear;
 import net.minecraft.world.entity.monster.Slime;
@@ -14,6 +16,7 @@ import net.susu609.the8dungeon.dungeon.RoomTag;
 import net.susu609.the8dungeon.event.DerivedStatHandler;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -22,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Slime hooks.
  * - Pot slimes stay tiny yet hit for 1.
+ * - One contact hit per second per slime.
  * - Contact damage gets the STR bonus once:
  *   slimes hurt through dealDamage, never
  *   through Mob.doHurtTarget (see ModMob).
@@ -32,6 +36,41 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(Slime.class)
 public abstract class ModSlime {
+
+    /**
+     * Ticks between two contact hits of one
+     * slime. Vanilla touches every tick and
+     * relied on hurt immunity, which
+     * mob_attack now bypasses (see the
+     * bypasses_cooldown damage type tag).
+     */
+    @Unique
+    private static final int CONTACT_COOLDOWN =
+            20;
+    @Unique
+    private long susu609$nextContactHit;
+
+    @WrapOperation(method = "dealDamage",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft" +
+                            "/world/entity" +
+                            "/LivingEntity;" +
+                            "hurt(Lnet/minecraft" +
+                            "/world/damagesource" +
+                            "/DamageSource;F)Z"))
+    private boolean susu609$contactHit(
+            LivingEntity target,
+            DamageSource source, float amount,
+            Operation<Boolean> original) {
+        long now = target.level().getGameTime();
+        if (now < susu609$nextContactHit)
+            return false;
+        boolean hurt = original.call(target,
+                source, amount);
+        if (hurt) susu609$nextContactHit =
+                now + CONTACT_COOLDOWN;
+        return hurt;
+    }
 
     @Inject(method = "isDealsDamage",
             at = @At("HEAD"),

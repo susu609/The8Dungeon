@@ -131,7 +131,7 @@ public final class RuneStacks {
      * The room in COMBAT the player stands
      * in, else null.
      */
-    private static @Nullable DungeonLayout.Room combatRoom(
+    public static @Nullable DungeonLayout.Room combatRoom(
             ServerPlayer p) {
         if (!DungeonView.isPlaying(p))
             return null;

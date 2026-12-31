@@ -10,6 +10,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonClientState;
+import net.susu609.the8dungeon.relic.SwiftstepBoots;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
 
 /**
@@ -64,7 +65,9 @@ public final class AttackSlow {
     public static void onInput(
             MovementInputUpdateEvent event) {
         if (left <= 0 || event.getEntity() !=
-                Minecraft.getInstance().player)
+                Minecraft.getInstance().player ||
+                SwiftstepBoots.isActive(
+                        event.getEntity()))
             return;
         event.getInput().forwardImpulse *=
                 factor;

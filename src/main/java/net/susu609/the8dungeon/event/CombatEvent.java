@@ -23,6 +23,7 @@ import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonView;
 import net.susu609.the8dungeon.effect.StackingMobEffect;
 import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
+import net.susu609.the8dungeon.relic.WornWhetstone;
 import net.susu609.the8dungeon.rune.RuneStacks;
 import net.susu609.the8dungeon.stat.EntityResources;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
@@ -216,6 +217,8 @@ public class CombatEvent {
         if (!swing.charged() || !swing.hitIds()
                 .add(target.getId())) return;
         RuneStacks.onValidHit(player, target);
+        WornWhetstone.onChargedHit(player,
+                target);
         applyOnHit(player, target, weapon);
     }
 

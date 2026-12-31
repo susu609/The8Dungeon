@@ -9,6 +9,8 @@ import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.susu609.the8dungeon.relic.RelicCharge;
+import net.susu609.the8dungeon.relic.WornWhetstone;
 import net.susu609.the8dungeon.rune.RuneEffects;
 import net.susu609.the8dungeon.rune.RuneStacks;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
@@ -191,6 +193,9 @@ public final class RoomCombat {
                     p.position())) {
 
                 RuneEffects.onRoomClear(p);
+                RelicCharge.onRoomClear(p);
+                WornWhetstone.onRoomClear(p,
+                        room.id());
             }
         }
         resetRoomRunes(level, view, room);
