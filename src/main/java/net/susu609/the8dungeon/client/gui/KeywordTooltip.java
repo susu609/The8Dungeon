@@ -41,14 +41,10 @@ public final class KeywordTooltip {
      */
     private static final int ITEM_WIDTH = 150,
             KEYWORD_WIDTH = 130;
-    /**
-     * Vanilla frame around the text.
-     */
+    /** Vanilla frame around the text. */
     private static final int FRAME = 4;
-    /**
-     * The boxes are tooltips too; they must
-     * not get boxes of their own.
-     */
+    /** The boxes are tooltips too; they must
+     *  not get boxes of their own. */
     private static boolean drawing;
 
     private KeywordTooltip() {
@@ -82,8 +78,8 @@ public final class KeywordTooltip {
             RenderTooltipEvent.Pre event) {
         if (drawing || !hasKeywords(
                 event.getItemStack())) return;
-        List<Keyword> keywords = keywordsOf(
-                event.getItemStack());
+        List<Keyword> keywords =
+                keywordsOf(event.getItemStack());
         if (keywords.isEmpty()) return;
         int width = 0, height =
                 event.getComponents().size() ==
@@ -91,8 +87,7 @@ public final class KeywordTooltip {
         for (ClientTooltipComponent line :
                 event.getComponents()) {
             width = Math.max(width,
-                    line.getWidth(
-                            event.getFont()));
+                    line.getWidth(event.getFont()));
             height += line.getHeight();
         }
         Vector2ic place =
@@ -161,8 +156,8 @@ public final class KeywordTooltip {
         KeywordColumns.Layout layout =
                 place(graphics, font, boxes,
                         anchor);
-        int left = boxes.size() -
-                layout.boxes().size();
+        int left =
+                boxes.size() - layout.boxes().size();
         if (left > 0 && Screen.hasShiftDown()) {
             boxes = boxes.subList(
                     layout.boxes().size(),
@@ -170,8 +165,7 @@ public final class KeywordTooltip {
             layout =
                     place(graphics, font, boxes,
                             anchor);
-            left = boxes.size() -
-                    layout.boxes().size();
+            left = boxes.size() - layout.boxes().size();
         }
         drawing = true;
         try {
@@ -187,7 +181,7 @@ public final class KeywordTooltip {
                                         left).withStyle(
                                         ChatFormatting.DARK_GRAY)
                                 .getVisualOrderText()),
-                        layout.hint());
+                    layout.hint());
         } finally {
             drawing = false;
         }
@@ -199,8 +193,7 @@ public final class KeywordTooltip {
                 new ArrayList<>(font.split(
                         keyword.title(),
                         KEYWORD_WIDTH));
-        lines.addAll(font.split(
-                keyword.description(),
+        lines.addAll(font.split(keyword.description(),
                 KEYWORD_WIDTH));
         return lines;
     }
@@ -222,8 +215,8 @@ public final class KeywordTooltip {
                 .toList();
         return KeywordColumns.place(
                 graphics.guiWidth(),
-                graphics.guiHeight(), anchor,
-                width, heights);
+                graphics.guiHeight(),
+                anchor, width, heights);
     }
 
     private static void drawBox(
@@ -236,7 +229,6 @@ public final class KeywordTooltip {
                 (screenWidth, screenHeight,
                  mouseX, mouseY, width,
                  height) ->
-                        new Vector2i(x, y), x,
-                y);
+                new Vector2i(x, y), x, y);
     }
 }

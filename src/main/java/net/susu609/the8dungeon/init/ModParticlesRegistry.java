@@ -43,6 +43,17 @@ public class ModParticlesRegistry {
                     () -> new SimpleParticleType(
                             false));
 
+    /**
+     * Flying spark of the Ember Wand. Shown
+     * even with few particles: it is the only
+     * sign of the shot.
+     */
+    public static final RegistryObject<SimpleParticleType>
+            EMBER_BOLT =
+            PARTICLES.register("ember_bolt",
+                    () -> new SimpleParticleType(
+                            true));
+
     public static void register(IEventBus bus) {
         PARTICLES.register(bus);
     }

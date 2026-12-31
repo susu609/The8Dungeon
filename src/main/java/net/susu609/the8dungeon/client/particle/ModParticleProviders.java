@@ -33,5 +33,8 @@ public final class ModParticleProviders {
                 s -> new BurnParticle.Provider(
                         s,
                         BurnParticle.Kind.ASH));
+        e.registerSpriteSet(
+                ModParticlesRegistry.EMBER_BOLT.get(),
+                EmberBoltParticle.Provider::new);
     }
 }

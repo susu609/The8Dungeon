@@ -27,7 +27,16 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.susu609.the8dungeon.dungeon.*;
+import net.susu609.the8dungeon.dungeon.DungeonBuilder;
+import net.susu609.the8dungeon.dungeon.DungeonLayout;
+import net.susu609.the8dungeon.dungeon.DungeonSavedData;
+import net.susu609.the8dungeon.dungeon.DungeonService;
+import net.susu609.the8dungeon.dungeon.DungeonShop;
+import net.susu609.the8dungeon.dungeon.DungeonView;
+import net.susu609.the8dungeon.dungeon.RoomCombat;
+import net.susu609.the8dungeon.dungeon.RoomState;
+import net.susu609.the8dungeon.dungeon.RoomTag;
+import net.susu609.the8dungeon.dungeon.ShopOffers;
 import net.susu609.the8dungeon.dungeon.ShopOffers.Kind;
 import net.susu609.the8dungeon.dungeon.ShopOffers.Offer;
 import net.susu609.the8dungeon.effect.StackingMobEffect;
@@ -35,9 +44,11 @@ import net.susu609.the8dungeon.init.ModAttributesRegistry;
 import net.susu609.the8dungeon.init.ModEntitiesRegistry;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.susu609.the8dungeon.init.ModMobEffectsRegistry;
+import net.susu609.the8dungeon.relic.AimZone;
 import net.susu609.the8dungeon.relic.Dice6;
 import net.susu609.the8dungeon.relic.RelicCharge;
 import net.susu609.the8dungeon.relic.RelicItem;
+import net.susu609.the8dungeon.relic.RelicTargets;
 import net.susu609.the8dungeon.stat.EntityResources;
 import net.susu609.the8dungeon.world.WorldRandom;
 import net.susu609.the8dungeon.world.combat.SlowedTime;
@@ -137,6 +148,46 @@ public class RelicGameTests {
             if (distance < 0.8F || distance > 2.5F) h.fail("zombie ended " + distance + " blocks away");
             h.succeed();
         });
+    }
+
+    /**
+     * The red box shown while aiming and the
+     * refusal on use follow the same rule.
+     */
+    @GameTest(template = "empty",
+            batch = "relic_zone")
+    public static void aimZoneAgreesWithUse(
+            GameTestHelper h) {
+        ServerPlayer p = player(h,
+                ModItemsRegistry.IRON_HOOK.get());
+        AimZone zone =
+                ((RelicItem) p.getMainHandItem()
+                        .getItem()).aimZone();
+        Zombie z = zombie(h, 6.5, 1.5);
+        lookAt(p,
+                z.getBoundingBox().getCenter());
+        p.getAttribute(
+                        ModAttributesRegistry.STR.get())
+                .setBaseValue(5);
+        z.getAttribute(
+                        ModAttributesRegistry.CON.get())
+                .setBaseValue(6);
+        h.assertTrue(RelicTargets.aim(p,
+                                p.getEyePosition(),
+                                p.getLookAngle(), zone.range())
+                        .enemy() == z,
+                "zone misses the enemy");
+        h.assertFalse(
+                zone.canAffect().test(p, z) ||
+                        use(p), "heavy enemy");
+        z.getAttribute(
+                        ModAttributesRegistry.CON.get())
+                .setBaseValue(5);
+        h.assertTrue(
+                zone.canAffect().test(p, z) &&
+                        use(p), "light enemy");
+        leave(p);
+        h.succeed();
     }
 
     @GameTest(template = "empty", batch = "relic_bell")

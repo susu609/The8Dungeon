@@ -17,11 +17,29 @@ public final class KeywordColumns {
      * screen.
      */
     public static final int MARGIN = 4;
-    /**
-     * Height of the "hold Shift" box, one
-     * line of text.
-     */
+    /** Height of the "hold Shift" box, one
+     * line of text. */
     public static final int HINT_HEIGHT = 16;
+
+    /**
+     * Outer edges of the tooltip the boxes
+     * belong to.
+     */
+    public record Anchor(int left, int right,
+                         int top) {
+    }
+
+    public record Box(int x, int y) {
+    }
+
+    /**
+     * boxes: the first ones of the heights.
+     * hint: place of the "hold Shift" box,
+     * null if nothing is left out.
+     */
+    public record Layout(List<Box> boxes,
+                         Box hint) {
+    }
 
     private KeywordColumns() {
     }
@@ -33,8 +51,8 @@ public final class KeywordColumns {
                                List<Integer> heights) {
         int right = (screenWidth - MARGIN -
                 anchor.right()) / (width + GAP);
-        int left = (anchor.left() - MARGIN) /
-                (width + GAP);
+        int left =
+                (anchor.left() - MARGIN) / (width + GAP);
         int room = screenHeight - 2 * MARGIN;
         int needed = pack(heights, room,
                 Integer.MAX_VALUE).size();
@@ -44,8 +62,8 @@ public final class KeywordColumns {
                 pack(heights, room, Math.max(0,
                         toRight ? right :
                                 left));
-        int shown = columns.stream()
-                .mapToInt(List::size).sum();
+        int shown =
+                columns.stream().mapToInt(List::size).sum();
         List<Box> boxes = new ArrayList<>();
         Box hint = null;
         for (int i = 0; i < columns.size();
@@ -67,9 +85,7 @@ public final class KeywordColumns {
                             (width + GAP);
             int y = Math.max(MARGIN,
                     Math.min(anchor.top(),
-                            screenHeight -
-                                    MARGIN -
-                                    height));
+                            screenHeight - MARGIN - height));
             for (int box : columns.get(i)) {
                 boxes.add(new Box(x, y));
                 y += box + GAP;
@@ -98,14 +114,12 @@ public final class KeywordColumns {
                     GAP + HINT_HEIGHT : 0;
             if (columns.isEmpty() ||
                     !fits(columns.get(
-                                    columns.size() - 1),
-                            heights.get(i),
-                            room - reserved)) {
+                            columns.size() - 1), heights.get(i), room - reserved)) {
                 if (last) return columns;
                 columns.add(new ArrayList<>());
             }
-            columns.get(columns.size() - 1)
-                    .add(heights.get(i));
+            columns.get(columns.size() - 1).add(heights.get(
+                    i));
         }
         return columns;
     }
@@ -119,29 +133,6 @@ public final class KeywordColumns {
 
     private static int height(
             List<Integer> column) {
-        return column.stream()
-                .mapToInt(Integer::intValue)
-                .sum() +
-                GAP * (column.size() - 1);
-    }
-
-    /**
-     * Outer edges of the tooltip the boxes
-     * belong to.
-     */
-    public record Anchor(int left, int right,
-                         int top) {
-    }
-
-    public record Box(int x, int y) {
-    }
-
-    /**
-     * boxes: the first ones of the heights.
-     * hint: place of the "hold Shift" box,
-     * null if nothing is left out.
-     */
-    public record Layout(List<Box> boxes,
-                         Box hint) {
+        return column.stream().mapToInt(Integer::intValue).sum() + GAP * (column.size() - 1);
     }
 }

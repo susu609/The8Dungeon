@@ -48,8 +48,16 @@ public enum Keyword {
             DerivedStatHandler.MANA_PER_CHA),
     LCK(Colors.STAT);
 
+    private static final class Colors {
+        private static final int TRIGGER =
+                0xC8A2FF;
+        private static final int STAT =
+                0x8FD3C4;
+    }
+
     private final int color;
     private final Object[] args;
+
     Keyword(int color, Object... args) {
         this.color = color;
         this.args = args;
@@ -76,30 +84,24 @@ public enum Keyword {
      */
     public String nameKey() {
         return (isStat() ? "stat." :
-                "keyword.") + Susu609Mod.MODID +
-                "." + id();
+                "keyword.") + Susu609Mod.MODID + "." + id();
     }
 
     public String descriptionKey() {
         return nameKey() + ".desc";
     }
 
-    /**
-     * The word inside a description. The
+    /** The word inside a description. The
      * insertion marks it, see KeywordText
-     * .keywordsIn.
-     */
+     * .keywordsIn. */
     public MutableComponent label() {
         MutableComponent text = isStat() ?
                 Component.literal(name()) :
-                Component.translatable(
-                        nameKey());
+                Component.translatable(nameKey());
         return text.withStyle(style());
     }
 
-    /**
-     * First line of its own tooltip.
-     */
+    /** First line of its own tooltip. */
     public Component title() {
         if (!isStat()) return label();
         return label().append(" (")
@@ -117,14 +119,6 @@ public enum Keyword {
     private Style style() {
         return Style.EMPTY.withColor(color)
                 .withInsertion(
-                        KeywordText.MARK +
-                                id());
-    }
-
-    private static final class Colors {
-        private static final int TRIGGER =
-                0xC8A2FF;
-        private static final int STAT =
-                0x8FD3C4;
+                        KeywordText.MARK + id());
     }
 }

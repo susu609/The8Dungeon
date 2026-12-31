@@ -10,7 +10,11 @@ import net.susu609.the8dungeon.Susu609Mod;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -59,14 +63,11 @@ public final class KeywordText {
                 .getOrDefault(
                         contents.getKey());
         MutableComponent result =
-                Component.empty()
-                        .withStyle(base);
+                Component.empty().withStyle(base);
         Matcher token = TOKEN.matcher(pattern);
         int from = 0, plain = 0;
         while (token.find()) {
-            result.append(
-                    pattern.substring(from,
-                            token.start()));
+            result.append(pattern.substring(from, token.start()));
             from = token.end();
             if (token.group(1) != null)
                 result.append(
@@ -87,13 +88,11 @@ public final class KeywordText {
                 pattern.substring(from));
     }
 
-    private static Component keyword(
-            String id) {
+    private static Component keyword(String id) {
         Keyword keyword = Keyword.byId(id);
         return keyword == null ?
-                Component.literal(
-                        "[" + id + "]") :
-                keyword.label();
+                Component.literal("[" + id +
+                        "]") : keyword.label();
     }
 
     private static Component argument(
@@ -116,17 +115,14 @@ public final class KeywordText {
                 ChatFormatting.WHITE);
     }
 
-    /**
-     * At most two decimals, with the decimal
-     * point of the language.
-     */
+    /** At most two decimals, with the
+     * decimal point of the language. */
     private static String number(Object value) {
         if (!(value instanceof Number number))
             return String.valueOf(value);
         String digits = new BigDecimal(
                 number.toString()).setScale(2,
-                        RoundingMode.HALF_UP)
-                .stripTrailingZeros()
+                        RoundingMode.HALF_UP).stripTrailingZeros()
                 .toPlainString();
         return digits.replace(".",
                 Language.getInstance()
@@ -154,8 +150,7 @@ public final class KeywordText {
                                 mark.substring(
                                         MARK.length())) :
                                 null;
-                if (keyword != null)
-                    found.add(keyword);
+                if (keyword != null) found.add(keyword);
                 return Optional.empty();
             }, Style.EMPTY);
         return new ArrayList<>(found);

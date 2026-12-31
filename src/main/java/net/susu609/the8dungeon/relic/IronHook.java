@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
 import net.susu609.the8dungeon.world.combat.Stun;
@@ -29,7 +30,9 @@ public final class IronHook {
     public static boolean activate(ServerPlayer player) {
         Mob enemy = RelicTargets.aim(player, RANGE).enemy();
         if (enemy == null) return RelicItem.refuse(player, "no_target");
-        if (isTooHeavy(player, enemy)) return RelicItem.refuse(player, "too_heavy");
+        if (!canPull(player, enemy))
+            return RelicItem.refuse(player,
+                    "too_heavy");
         if (!RelicItem.payStamina(player, STAMINA)) return false;
         RelicParticles.line(player, RelicTargets.middle(enemy), ParticleTypes.CRIT);
         player.level().playSound(null, player.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS,
@@ -39,9 +42,11 @@ public final class IronHook {
         return true;
     }
 
-    private static boolean isTooHeavy(ServerPlayer player, Mob enemy) {
+    public static boolean canPull(Player player,
+                                  Mob enemy) {
         return RelicTargets.stat(enemy, ModAttributesRegistry.CON.get())
-                > RelicTargets.stat(player, ModAttributesRegistry.STR.get());
+                <= RelicTargets.stat(player,
+                ModAttributesRegistry.STR.get());
     }
 
     private static void pull(ServerPlayer player, Mob enemy) {

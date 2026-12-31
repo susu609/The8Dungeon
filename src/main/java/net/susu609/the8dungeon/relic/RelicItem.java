@@ -36,6 +36,10 @@ public class RelicItem extends Item {
     private final int cooldownTicks;
     private final Effect effect;
     private final Object[] descArgs;
+    /**
+     * Null: a click runs the Relic at once.
+     */
+    private AimZone aimZone;
 
     private RelicItem(int uses, int rooms, int cooldownTicks, Effect effect, Object... descArgs) {
         super(new Properties().durability(uses).setNoRepair());
@@ -52,6 +56,20 @@ public class RelicItem extends Item {
 
     public static RelicItem byRooms(int uses, int rooms, Effect effect, Object... descArgs) {
         return new RelicItem(uses, rooms, 0, effect, descArgs);
+    }
+
+    /**
+     * Shows this zone before the Relic runs:
+     * click twice, or hold and let go
+     * (client RelicAiming).
+     */
+    public RelicItem aimed(AimZone zone) {
+        aimZone = zone;
+        return this;
+    }
+
+    public @Nullable AimZone aimZone() {
+        return aimZone;
     }
 
     /** Every registered Relic. */
@@ -121,7 +139,8 @@ public class RelicItem extends Item {
                 ChatFormatting.GRAY));
     }
 
-    private Component rechargeLine(ItemStack stack) {
+    private Component rechargeLine(
+            ItemStack stack) {
         if (rooms == 0)
             return Component.translatable(
                     "relic.susu609" +
@@ -129,8 +148,7 @@ public class RelicItem extends Item {
                     cooldownTicks / 20.0);
         return Component.translatable(
                 "relic.susu609.recharge_rooms",
-                rooms - RelicCharge.roomsLeft(
-                        stack), rooms);
+                rooms - RelicCharge.roomsLeft(stack), rooms);
     }
 
     @Override
