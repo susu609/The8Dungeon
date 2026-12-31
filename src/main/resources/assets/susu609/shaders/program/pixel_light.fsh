@@ -161,6 +161,11 @@ float presence(ivec3 cell, ivec3 lightCell, float path) {
     return clamp(1.0 - (detour - 4.0) / 8.0, 0.0, 1.0);
 }
 
+// Goes to the alpha channel, visual_composite.fsh compares it: 1..6 = the side a face looks to, 0 = no flat face.
+float faceId(vec3 normal, bool flatFace) {
+    return flatFace ? (dot(abs(normal), vec3(1.0, 3.0, 5.0)) + max(normal.x + normal.y + normal.z, 0.0)) / 255.0 : 0.0;
+}
+
 void main() {
     // This target is smaller than the screen: each pixel answers for one exact screen pixel.
     vec2 uv = (floor(gl_FragCoord.xy) * LightScale + 0.5) * oneTexel;
@@ -243,5 +248,5 @@ void main() {
     // A color only shifts the light, it does not make it darker.
     vec3 hue = lit > 0.0 ? mixed / max(dot(mixed, LUMA), 1e-4) : vec3(1.0);
     float tint = COLOR * floor(min(lit * 2.0, 1.0) * LEVELS + 0.5) / LEVELS;
-    fragColor = vec4(mix(vec3(1.0), light * mix(vec3(1.0), hue, tint), Strength) / MAX_LIGHT, 1.0);
+    fragColor = vec4(mix(vec3(1.0), light * mix(vec3(1.0), hue, tint), Strength) / MAX_LIGHT, faceId(normal, flatFace));
 }

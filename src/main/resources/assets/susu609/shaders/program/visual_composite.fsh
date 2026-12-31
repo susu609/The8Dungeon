@@ -27,6 +27,7 @@ const float MAX_LIGHT = 2.4; // both same as in pixel_light.fsh
 const float PIXELS = 8.0;
 const float OFF_FACE = 0.2;  // in screen pixels, more than this is another face
 const float OTHER_FACE = 1e4;
+const float WRONG_SIDE = 5e3;
 
 // The game stretches block textures by 4 pixels of the texture atlas (1024 wide), to hide seams. The light pixels
 // follow, or they would end one screen pixel beside the texture pixels when seen from near.
@@ -56,11 +57,34 @@ vec3 slope(ivec2 here, vec3 center, ivec2 offset) {
     return center - worldAt(here - offset);
 }
 
+bool isFlat(vec3 normal) {
+    return max(abs(normal.x), max(abs(normal.y), abs(normal.z))) > 0.985;
+}
+
+// Same numbers as in pixel_light.fsh.
+int faceId(vec3 normal) {
+    return isFlat(normal) ? int(dot(abs(normal), vec3(1.0, 3.0, 5.0)) + max(normal.x + normal.y + normal.z, 0.0) + 0.5) : 0;
+}
+
+vec3 faceNormal(int face) {
+    vec3 normal = vec3(0.0);
+    normal[(face - 1) / 2] = (face & 1) == 0 ? 1.0 : -1.0;
+    return normal;
+}
+
 // How badly the light of another place fits here, 0 = same light pixel.
-// Two faces can meet inside one light pixel, but their light has nothing in common.
-float mismatch(vec3 there, vec3 own, vec3 normal, vec3 toSurface, float offFace) {
+// Two faces can meet inside one light pixel, but their light has nothing in common. A place in the inner corner
+// lies on both faces, so the position alone cannot tell them apart: the light brings along the face it was made for.
+float mismatch(vec3 there, float sampleFace, vec3 own, vec3 normal, int ownFace, float offFace) {
+    int face = int(sampleFace * 255.0 + 0.5);
+    float cost = face == ownFace ? 0.0 : WRONG_SIDE;
+    // That face is certain, the own one is only a guess where it is one screen pixel wide.
+    if (face >= 1 && face <= 6) normal = faceNormal(face);
+    if (abs(dot(there - own, normal)) > offFace) cost += OTHER_FACE;
+    // Off the face by the same step as in pixel_light.fsh, so both agree where a light pixel ends.
+    vec3 toSurface = CameraOffset + normal * 0.02;
     vec3 away = floor(onTexture(there + toSurface) * PIXELS) - floor(onTexture(own + toSurface) * PIXELS);
-    return min(dot(away, away), 1e3) + (abs(dot(there - own, normal)) > offFace ? OTHER_FACE : 0.0);
+    return cost + min(dot(away, away), 1e3);
 }
 
 // Light was calculated for every second or fourth pixel. Of the 4 around this one, take the one on the same face
@@ -74,38 +98,40 @@ vec3 pixelLight() {
     ivec2 closest = rest * 2 / scale; // tried first, it is usually the right one
     ivec2 last = textureSize(LightSampler, 0) - 1;
     ivec2 near[4];
-    vec3 lights[4];
+    vec4 lights[4];
     for (int i = 0; i < 4; i++) {
         near[i] = min(base + sign(rest) * abs(closest - ivec2(i & 1, i >> 1)), last);
-        lights[i] = texelFetch(LightSampler, near[i], 0).rgb;
+        lights[i] = texelFetch(LightSampler, near[i], 0);
     }
     // Most of the screen: without a difference there is nothing to choose, and no position to calculate.
-    if (lights[0] == lights[1] && lights[0] == lights[2] && lights[0] == lights[3]) return lights[0] * MAX_LIGHT;
+    if (lights[0].rgb == lights[1].rgb && lights[0].rgb == lights[2].rgb && lights[0].rgb == lights[3].rgb)
+        return lights[0].rgb * MAX_LIGHT;
 
     vec3 own = worldAt(here);
     vec3 across = slope(here, own, ivec2(1, 0));
     vec3 up = slope(here, own, ivec2(0, 1));
     vec3 normal = normalize(cross(across, up));
     if (dot(normal, own) > 0.0) normal = -normal;
-    // Off the face by the same step as in pixel_light.fsh, so both agree where a light pixel ends.
-    vec3 toSurface = CameraOffset + normal * 0.02;
+    if (isFlat(normal)) normal = round(normal);
+    int face = faceId(normal);
     float offFace = OFF_FACE * min(length(across), length(up));
     float best = 1e9;
-    vec3 light = lights[0];
+    vec3 light = lights[0].rgb;
     for (int i = 0; i < 4 && best >= 0.5; i++) {
-        float cost = mismatch(worldAt(near[i] * scale), own, normal, toSurface, offFace);
+        float cost = mismatch(worldAt(near[i] * scale), lights[i].a, own, normal, face, offFace);
         if (cost < best) {
             best = cost;
-            light = lights[i];
+            light = lights[i].rgb;
         }
     }
-    // The tip of a corner: all 4 are on other faces, so look one step further.
-    for (int i = 0; i < 16 && best >= OTHER_FACE; i++) {
+    // The tip of a corner or of a light pixel: none of the 4 fits, so look one step further.
+    for (int i = 0; i < 16 && best >= 0.5; i++) {
         ivec2 far = clamp(base + ivec2(i & 3, i >> 2) - 1, ivec2(0), last);
-        float cost = mismatch(worldAt(far * scale), own, normal, toSurface, offFace);
+        vec4 found = texelFetch(LightSampler, far, 0);
+        float cost = mismatch(worldAt(far * scale), found.a, own, normal, face, offFace);
         if (cost < best) {
             best = cost;
-            light = texelFetch(LightSampler, far, 0).rgb;
+            light = found.rgb;
         }
     }
     return light * MAX_LIGHT;
