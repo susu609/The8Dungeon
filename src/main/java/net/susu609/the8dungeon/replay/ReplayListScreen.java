@@ -59,13 +59,6 @@ public final class ReplayListScreen
         this.parent = parent;
     }
 
-    private static Component recordLabel() {
-        return Component.translatable(KEY +
-                (ReplayRecording.ENABLED.get() ?
-                        "record_on" :
-                        "record_off"));
-    }
-
     @Override
     protected void init() {
         panelWidth =
@@ -95,6 +88,13 @@ public final class ReplayListScreen
                         .build());
     }
 
+    private static Component recordLabel() {
+        return Component.translatable(KEY +
+                (ReplayRecording.ENABLED.get() ?
+                        "record_on" :
+                        "record_off"));
+    }
+
     private void toggleRecording(
             Button button) {
         ReplayRecording.ENABLED.set(
@@ -105,8 +105,7 @@ public final class ReplayListScreen
 
     private void addActionButtons() {
         int inner = panelWidth - PAD * 2;
-        int y = top + panelHeight - PAD -
-                BUTTON;
+        int y = top + panelHeight - PAD - BUTTON;
         int half = (inner - GAP) / 2;
         addAction("folder", left + PAD, y, half,
                 this::openFolder);
@@ -293,8 +292,7 @@ public final class ReplayListScreen
                             (down ? 1 : -1);
             select(entries.get(
                     Mth.clamp(index, 0,
-                            entries.size() -
-                                    1)));
+                            entries.size() - 1)));
             return true;
         }
         return super.keyPressed(key, scanCode,
@@ -439,8 +437,7 @@ public final class ReplayListScreen
         g.drawString(font,
                 CharacterTheme.fit(font,
                         entry.name(), w - 18 -
-                                font.width(
-                                        clock)),
+                                font.width(clock)),
                 x + 6, y + 4, color, false);
         g.drawString(font, dates.format(
                         new Date(entry.date())), x + 6,

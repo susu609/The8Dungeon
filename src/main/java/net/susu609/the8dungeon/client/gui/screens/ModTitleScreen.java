@@ -4,11 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.ImageButton;
-import net.minecraft.client.gui.components.PlainTextButton;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.*;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -23,13 +19,13 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraftforge.client.gui.ModListScreen;
 import net.minecraftforge.client.gui.TitleScreenModUpdateIndicator;
@@ -37,6 +33,8 @@ import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.character.CharacterCreation;
 import net.susu609.the8dungeon.client.PendingCharacter;
 import net.susu609.the8dungeon.client.gui.ScreenUtil;
+import net.susu609.the8dungeon.replay.ReplayListScreen;
+import net.susu609.the8dungeon.replay.ReplayView;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
@@ -47,7 +45,8 @@ import java.util.function.Function;
  * Màn hình tiêu đề riêng của The8Dungeons, kế thừa TitleScreen của vanilla.
  * Menu nằm ở "panel bên trái":
  * <ul>
- *   <li>Cột nút chính: New Game, Continue, Mods, Options.</li>
+ *   <li>Cột nút chính: New Game, Continue,
+ *   Replay, Mods, Options.</li>
  *   <li>Hàng dưới: icon ngôn ngữ, icon trợ năng, nút Quit.</li>
  *   <li>Dòng bản quyền ở góc dưới bên phải.</li>
  * </ul>
@@ -60,9 +59,11 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
 
     // --- Cột nút chính ---
     /**
-     * Số nút trong cột nút chính (New Game, Continue, Mods, Options).
+     * Số nút trong cột nút chính (New Game,
+     * Continue, Replay, Mods, Options).
      */
-    private static final int MAIN_BUTTON_COUNT = 4;
+    private static final int MAIN_BUTTON_COUNT =
+            5;
 
     // --- Nền đá ---
     private static final int TILE = 16;                 // kích thước gốc của một texture block (px)
@@ -219,11 +220,22 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
         Button continueButton = addMainButton(1, Component.translatable("screen.susu609.title.continue"), b -> onContinue());
         continueButton.active = mc.getLevelSource().levelExists(WORLD_NAME);
 
+        addReplayButton(2);
+
         // [Forge] Nút Mods: giữ kết quả để gắn chấm cập nhật.
-        Button modButton = addMainButton(2, Component.translatable("fml.menu.mods"), b -> ScreenUtil.open(new ModListScreen(this)));
+        Button modButton = addMainButton(3,
+                Component.translatable(
+                        "fml.menu.mods"),
+                b -> ScreenUtil.open(
+                        new ModListScreen(
+                                this)));
         this.modUpdateNotification = TitleScreenModUpdateIndicator.init(this, modButton);
 
-        addMainButton(3, Component.translatable("menu.options"), b -> ScreenUtil.open(new OptionsScreen(this, mc.options)));
+        addMainButton(4, Component.translatable(
+                        "menu.options"),
+                b -> ScreenUtil.open(
+                        new OptionsScreen(this,
+                                mc.options)));
 
         // Bước 4: hàng dưới [ngôn ngữ] [trợ năng] [Quit]
         int iconSize = 20;
@@ -449,7 +461,12 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
         int buttonGap = 4;      // khoảng hở giữa hai nút
         int buttonRows = MAIN_BUTTON_COUNT;
         int groupHeight = buttonRows * buttonHeight + (buttonRows - 1) * buttonGap;
-        int buttonTop = Math.round(height * 0.61f) - groupHeight / 2;  // nhóm nút quanh mốc 61%
+        int buttonTop =
+                Math.round(height * 0.58f) -
+                        groupHeight /
+                                2;  // nhóm
+        // nút quanh mốc 58%, vừa màn hình
+        // cao 240
 
         return new Layout(panelWidth, buttonX, buttonWidth, buttonTop, buttonHeight, buttonGap);
     }
@@ -460,6 +477,29 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
     private Button addMainButton(int row, Component label, Button.OnPress action) {
         int y = layout.buttonTop() + row * (layout.buttonHeight() + layout.buttonGap());
         return addRenderableWidget(Button.builder(label, action).bounds(layout.buttonX(), y, layout.buttonWidth(), layout.buttonHeight()).build());
+    }
+
+    /**
+     * Opens the recordings. Gray without
+     * Replay Mod, and the tooltip says what
+     * is missing.
+     */
+    private void addReplayButton(int row) {
+        Button button = addMainButton(row,
+                Component.translatable(
+                        "screen.susu609.title" +
+                                ".replay"),
+                b -> ScreenUtil.open(
+                        new ReplayListScreen(
+                                this)));
+        button.active =
+                ReplayView.isInstalled();
+        if (!button.active)
+            button.setTooltip(Tooltip.create(
+                    Component.translatable(
+                            "screen.susu609" +
+                                    ".title" +
+                                    ".replay_missing")));
     }
 
     /**
@@ -474,7 +514,9 @@ public class ModTitleScreen extends TitleScreen implements TitleScreenInterface 
         int y0 = titleTop() - PANEL_PAD;
 
         // Cạnh dưới: đáy hàng icon, cộng đệm
-        // Hàng icon nằm ngay sau 4 nút chính, giống công thức iconY trong init()
+        // Hàng icon nằm ngay sau cột nút
+        // chính, giống công thức iconY trong
+        // init()
         int iconY = layout.buttonTop() + MAIN_BUTTON_COUNT * (layout.buttonHeight() + layout.buttonGap());
         int y1 = iconY + ICON_SIZE + PANEL_PAD;
 

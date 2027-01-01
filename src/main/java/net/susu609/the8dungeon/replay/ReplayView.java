@@ -3,6 +3,7 @@ package net.susu609.the8dungeon.replay;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
@@ -16,6 +17,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.client.gui.screens.ModTitleScreen;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
@@ -48,22 +50,19 @@ public final class ReplayView {
      * replaced.
      */
     private static Object replaced;
-    /**
-     * The player asked for the controls of
-     * Replay Mod, until this replay is closed.
-     */
+    /** The player asked for the controls of
+     * Replay Mod, until this replay is
+     * closed. */
     private static boolean ownControls;
-    /**
-     * A replay starts at the player; free,
+    /** A replay starts at the player; free,
      * the camera would start in the dark
-     * outside the rooms.
-     */
+     * outside the rooms. */
     private static boolean needsPlayer;
 
     private ReplayView() {
     }
 
-    static boolean isInstalled() {
+    public static boolean isInstalled() {
         return ModList.get().isLoaded(REPLAY_MOD_ID);
     }
 
@@ -76,13 +75,32 @@ public final class ReplayView {
     /** LOWEST: runs after InventoryScreenHook has swapped the screen. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onOpen(ScreenEvent.Opening event) {
-        if (isActive() && isBlocked(event.getNewScreen()))
+        if (isActive() &&
+                isBlocked(event.getNewScreen()))
             event.setCanceled(true);
         else if (isInstalled() &&
                 ReplayModBridge.isReplayList(
                         event.getNewScreen()))
             event.setNewScreen(
-                    new ReplayListScreen(event.getCurrentScreen()));
+                    new ReplayListScreen(
+                            event.getCurrentScreen()));
+    }
+
+    /**
+     * The title screen of the mod has its
+     * own Replay button, so the icon of
+     * Replay Mod is hidden.
+     * Replay Mod adds it after the init
+     * event, so this runs before drawing.
+     */
+    @SubscribeEvent
+    public static void onDraw(
+            ScreenEvent.Render.Pre event) {
+        if (!(event.getScreen() instanceof ModTitleScreen screen) ||
+                !isInstalled()) return;
+        for (GuiEventListener widget :
+                screen.children())
+            ReplayModBridge.hideOwnButton(widget);
     }
 
     /** The title screen must still open when the replay is closed. */
@@ -97,10 +115,8 @@ public final class ReplayView {
                         REPLAY_PACKAGE);
     }
 
-    /**
-     * Per frame: a paused replay has no
-     * client ticks.
-     */
+    /** Per frame: a paused replay has no
+     * client ticks. */
     @SubscribeEvent
     public static void onFrame(
             TickEvent.RenderTickEvent event) {
@@ -118,8 +134,7 @@ public final class ReplayView {
                 !ReplayModBridge.followPlayer();
     }
 
-    private static void onSessionChanged(
-            Object session) {
+    private static void onSessionChanged(Object session) {
         replaced = session;
         ownControls = false;
         needsPlayer = session != null;
@@ -133,8 +148,7 @@ public final class ReplayView {
     }
 
     @SubscribeEvent
-    public static void onKey(
-            InputEvent.Key event) {
+    public static void onKey(InputEvent.Key event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getAction() !=
                 GLFW.GLFW_PRESS ||
@@ -143,8 +157,7 @@ public final class ReplayView {
         if (mc.options.keyChat.matches(
                 event.getKey(),
                 event.getScanCode()))
-            mc.setScreen(
-                    new ReplayControlScreen());
+            mc.setScreen(new ReplayControlScreen());
     }
 
     private static boolean hasControls() {
@@ -159,11 +172,9 @@ public final class ReplayView {
     }
 
     @SubscribeEvent
-    public static void onHud(
-            RenderGuiEvent.Post event) {
+    public static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || !hasControls())
-            return;
+        if (mc.screen != null || !hasControls()) return;
         drawHint(event.getGuiGraphics(), mc);
     }
 

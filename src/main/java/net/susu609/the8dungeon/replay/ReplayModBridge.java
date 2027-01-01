@@ -7,9 +7,11 @@ import com.replaymod.replay.ReplayModReplay;
 import com.replaymod.replay.ReplaySender;
 import com.replaymod.replay.camera.CameraEntity;
 import com.replaymod.replay.gui.screen.GuiReplayViewer;
+import com.replaymod.replay.handler.GuiHandler;
 import com.replaymod.replaystudio.data.Marker;
 import de.johni0702.minecraft.gui.container.GuiScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -27,12 +29,24 @@ import java.util.Set;
  * Replay Mod its imports do not exist.
  */
 final class ReplayModBridge {
-    private ReplayModBridge() {
-    }
-
     static boolean isReplayList(Screen screen) {
         return GuiScreen.from(
                 screen) instanceof GuiReplayViewer;
+    }
+
+    private ReplayModBridge() {
+    }
+
+    static void hideOwnButton(
+            GuiEventListener widget) {
+        if (widget instanceof GuiHandler.InjectedButton button)
+            button.visible = false;
+    }
+
+    /** The replay being watched, or null.
+     * Only to tell two replays apart. */
+    static Object session() {
+        return handler();
     }
 
     static Path folder() throws IOException {
@@ -61,12 +75,16 @@ final class ReplayModBridge {
                 file.toFile());
     }
 
-    /**
-     * The replay being watched, or null.
-     * Only to tell two replays apart.
-     */
-    static Object session() {
-        return handler();
+    /** Shows or hides the controls of Replay
+     *  Mod itself. */
+    static void showOwnControls(boolean show) {
+        var overlay = handler().getOverlay();
+        overlay.setMouseVisible(
+                false);   // before hiding: a
+        // hidden overlay cannot close its
+        // screen
+        overlay.setVisible(show);
+        overlay.setMouseVisible(show);
     }
 
     private static ReplayHandler handler() {
@@ -77,18 +95,9 @@ final class ReplayModBridge {
         return handler().getReplaySender();
     }
 
-    /**
-     * Shows or hides the controls of Replay
-     * Mod itself.
-     */
-    static void showOwnControls(boolean show) {
-        var overlay = handler().getOverlay();
-        overlay.setMouseVisible(
-                false);   // before hiding: a
-        // hidden overlay cannot close its
-        // screen
-        overlay.setVisible(show);
-        overlay.setMouseVisible(show);
+    /** 0 pauses. */
+    static void setSpeed(double speed) {
+        sender().setReplaySpeed(speed);
     }
 
     static int time() {
@@ -105,22 +114,12 @@ final class ReplayModBridge {
         return sender().paused();
     }
 
-    /**
-     * 0 pauses.
-     */
-    static void setSpeed(double speed) {
-        sender().setReplaySpeed(speed);
-    }
-
-    /**
-     * Going back, or far ahead, loads the
+    /** Going back, or far ahead, loads the
      * world again: Replay Mod closes the
-     * screen and pauses.
-     */
+     * screen and pauses. */
     static void jump(int time) {
         handler().doJump(Math.max(0,
-                        Math.min(duration(),
-                                time)),
+                Math.min(duration(), time)),
                 true);
     }
 
@@ -139,15 +138,32 @@ final class ReplayModBridge {
             ReplayView.LOGGER.warn(
                     "Could not read the " +
                             "markers of this " +
-                            "replay",
-                    e);
+                            "replay", e);
         }
         return marks;
     }
 
     static boolean isFreeCamera() {
-        return handler().getSpectatedUUID() ==
-                null;
+        return handler().getSpectatedUUID() == null;
+    }
+
+    private static Entity recordedPlayer() {
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            int id = handler().getReplayFile()
+                    .getMetaData().getSelfId();
+            if (mc.level.getEntity(
+                    id) instanceof Player player &&
+                    !(player instanceof CameraEntity)) return player;
+        } catch (IOException e) {
+            ReplayView.LOGGER.warn(
+                    "Could not read who " +
+                            "recorded this " +
+                            "replay", e);
+        }
+        for (Player player : mc.level.players())
+            if (!(player instanceof CameraEntity)) return player;
+        return null;
     }
 
     static void freeCamera() {
@@ -165,28 +181,6 @@ final class ReplayModBridge {
         if (target == null) return false;
         handler().spectateEntity(target);
         return true;
-    }
-
-    private static Entity recordedPlayer() {
-        Minecraft mc = Minecraft.getInstance();
-        try {
-            int id = handler().getReplayFile()
-                    .getMetaData().getSelfId();
-            if (mc.level.getEntity(
-                    id) instanceof Player player &&
-                    !(player instanceof CameraEntity))
-                return player;
-        } catch (IOException e) {
-            ReplayView.LOGGER.warn(
-                    "Could not read who " +
-                            "recorded this " +
-                            "replay",
-                    e);
-        }
-        for (Player player : mc.level.players())
-            if (!(player instanceof CameraEntity))
-                return player;
-        return null;
     }
 
     /**

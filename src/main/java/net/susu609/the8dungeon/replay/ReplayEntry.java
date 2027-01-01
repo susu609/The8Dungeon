@@ -45,7 +45,8 @@ record ReplayEntry(Path file, String name,
                     ReplayView.LOGGER.warn(
                             "Could not read " +
                                     "the " +
-                                    "replay {}",
+                                    "replay " +
+                                    "{}",
                             file, e);
                 }
             }
@@ -84,19 +85,15 @@ record ReplayEntry(Path file, String name,
                                 file),
                         json.get("date")
                                 .getAsLong(),
-                        json.get("duration")
-                                .getAsInt());
+                        json.get("duration").getAsInt());
             }
         }
     }
 
-    /**
-     * 83000 becomes 1:23.
-     */
+    /** 83000 becomes 1:23. */
     static String clock(int millis) {
         int seconds = millis / 1000;
         return seconds / 60 + ":" +
-                (seconds % 60 < 10 ? "0" : "") +
-                seconds % 60;
+                (seconds % 60 < 10 ? "0" : "") + seconds % 60;
     }
 }

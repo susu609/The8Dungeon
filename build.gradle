@@ -8,7 +8,7 @@ base.archivesName = "modid"
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-// Only the replayClient run loads the Replay Mod: it crashes servers and GameTests, and is never in the jar.
+// Only the client run loads the Replay Mod: it crashes servers and GameTests, and is never in the jar.
 sourceSets {
     replayclient {
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
@@ -21,6 +21,7 @@ legacyForge {
     runs {
         client {
             client()
+            sourceSet = sourceSets.replayclient   // with the Replay Mod, to record and watch runs
 
             def mcreatorJvmOptions = System.getenv('MCREATOR_JVM_OPTIONS')
             if (mcreatorJvmOptions) {
@@ -28,11 +29,6 @@ legacyForge {
                     jvmArgument(arg)
                 }
             }
-        }
-        // The normal client with the Replay Mod (ReForgedPlay), to record and watch runs.
-        replayClient {
-            client()
-            sourceSet = sourceSets.replayclient
         }
         // Isolated development client for manual Wiki image generation.
         wikiClient {

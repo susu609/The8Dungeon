@@ -43,8 +43,8 @@ final class ReplayControlScreen extends Screen {
     private static double speed = 1;
     private static Object speedOwner;
 
-    private List<ReplayModBridge.Mark> marks =
-            List.of();
+    private List<ReplayModBridge.Mark> marks
+            = List.of();
     private Button play, camera;
     private int panelTop, clockX;
     private boolean dragging;
@@ -63,12 +63,6 @@ final class ReplayControlScreen extends Screen {
 
     // --- Widgets ---
 
-    private static void setSpeed(double value) {
-        speed = value;
-        if (!ReplayModBridge.isPaused())
-            ReplayModBridge.setSpeed(value);
-    }
-
     @Override
     protected void init() {
         marks = ReplayModBridge.marks();
@@ -78,22 +72,10 @@ final class ReplayControlScreen extends Screen {
         addTopButtons();
     }
 
-    private void addTransport() {
-        int y = panelTop + 7;
-        int x = 4 + PAD;
-        x = addButton("back", x, y, 28,
-                b -> jump(
-                        ReplayModBridge.time() -
-                                STEP_MS)).getX() +
-                28 + GAP;
-        play = addButton("play", x, y, 44,
-                b -> togglePlay());
-        x += 44 + GAP;
-        addButton("forward", x, y, 28,
-                b -> jump(
-                        ReplayModBridge.time() +
-                                STEP_MS));
-        clockX = x + 28 + GAP * 2;
+    private static void setSpeed(double value) {
+        speed = value;
+        if (!ReplayModBridge.isPaused())
+            ReplayModBridge.setSpeed(value);
     }
 
     private void addSpeeds() {
@@ -130,19 +112,24 @@ final class ReplayControlScreen extends Screen {
                         KEY + "camera_hint")));
     }
 
-    // --- Actions ---
-
-    private Button addButton(String key, int x,
-                             int y, int w,
-                             Button.OnPress action) {
-        return addRenderableWidget(
-                Button.builder(
-                                Component.translatable(
-                                        KEY + key),
-                                action)
-                        .bounds(x, y, w, BUTTON)
-                        .build());
+    private void addTransport() {
+        int y = panelTop + 7;
+        int x = 4 + PAD;
+        x = addButton("back", x, y, 28,
+                b -> jump(
+                        ReplayModBridge.time() -
+                                STEP_MS)).getX() +
+                28 + GAP;
+        play = addButton("play", x, y, 44,
+                b -> togglePlay());
+        x += 44 + GAP;
+        addButton("forward", x, y, 28,
+                b -> jump(
+                        ReplayModBridge.time() + STEP_MS));
+        clockX = x + 28 + GAP * 2;
     }
+
+    // --- Actions ---
 
     private void togglePlay() {
         if (!ReplayModBridge.isPaused()) {
@@ -168,19 +155,28 @@ final class ReplayControlScreen extends Screen {
         // closes the screen
     }
 
+    private Button addButton(String key, int x,
+                             int y, int w,
+                             Button.OnPress action) {
+        return addRenderableWidget(
+                Button.builder(
+                                Component.translatable(
+                                        KEY + key),
+                                action)
+                        .bounds(x, y, w,
+                                BUTTON).build());
+    }
+
     private void toggleCamera() {
         if (ReplayModBridge.isFreeCamera())
             ReplayModBridge.followPlayer();
         else ReplayModBridge.freeCamera();
     }
 
-    /**
-     * Replay Mod ends the replay when a
-     * title screen opens.
-     */
+    /** Replay Mod ends the replay when a
+     * title screen opens. */
     private void exit() {
-        minecraft.setScreen(
-                new ModTitleScreen());
+        minecraft.setScreen(new ModTitleScreen());
     }
 
     // --- Input ---
@@ -214,10 +210,8 @@ final class ReplayControlScreen extends Screen {
                         mouseY, button, dx, dy);
     }
 
-    /**
-     * Jumps once, on release: every jump
-     * back loads the world again.
-     */
+    /** Jumps once, on release: every jump
+     * back loads the world again. */
     @Override
     public boolean mouseReleased(double mouseX,
                                  double mouseY,
@@ -241,8 +235,7 @@ final class ReplayControlScreen extends Screen {
                     jump(ReplayModBridge.time() -
                             STEP_MS);
             case GLFW.GLFW_KEY_RIGHT ->
-                    jump(ReplayModBridge.time() +
-                            STEP_MS);
+                    jump(ReplayModBridge.time() + STEP_MS);
             default -> {
                 return super.keyPressed(key,
                         scanCode, modifiers);
@@ -279,8 +272,7 @@ final class ReplayControlScreen extends Screen {
                 (x - trackLeft()) /
                         (trackWidth() - 1), 0,
                 1);
-        return (int) (part *
-                ReplayModBridge.duration());
+        return (int) (part * ReplayModBridge.duration());
     }
 
     private int trackX(int time) {
@@ -327,8 +319,8 @@ final class ReplayControlScreen extends Screen {
         super.render(g, mouseX, mouseY,
                 partialTick);
         if (isOnTrack(mouseX, mouseY))
-            renderTrackTooltip(g, mouseX,
-                    mouseY);
+            renderTrackTooltip(g,
+                    mouseX, mouseY);
     }
 
     private void renderTrack(GuiGraphics g,
@@ -363,8 +355,8 @@ final class ReplayControlScreen extends Screen {
     private void renderTrackTooltip(
             GuiGraphics g, int mouseX,
             int mouseY) {
-        String text = ReplayEntry.clock(
-                timeAt(mouseX));
+        String text =
+                ReplayEntry.clock(timeAt(mouseX));
         for (ReplayModBridge.Mark mark : marks)
             if (!mark.name().isEmpty() &&
                     Math.abs(
@@ -375,8 +367,8 @@ final class ReplayControlScreen extends Screen {
                         mark.time()) + "  " +
                         mark.name();
         g.renderTooltip(font,
-                Component.literal(text), mouseX,
-                mouseY);
+                Component.literal(text),
+                mouseX, mouseY);
     }
 
     @Override
@@ -397,11 +389,7 @@ final class ReplayControlScreen extends Screen {
             super(x, y, w, BUTTON,
                     Component.literal(
                             (value % 1 == 0 ?
-                                    "" +
-                                            (int) value :
-                                    "" +
-                                            value) +
-                                    "x"));
+                                    "" + (int) value : "" + value) + "x"));
             this.value = value;
         }
 
@@ -436,9 +424,7 @@ final class ReplayControlScreen extends Screen {
                                     getMessage())) /
                             2, getY() + 6,
                     on ?
-                            CharacterTheme.TEXT_LIGHT :
-                            CharacterTheme.TEXT,
-                    false);
+                            CharacterTheme.TEXT_LIGHT : CharacterTheme.TEXT, false);
         }
 
         @Override

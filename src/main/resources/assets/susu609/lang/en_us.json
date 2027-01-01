@@ -271,6 +271,8 @@
   "screen.susu609.shop.receive": "Get: %s G",
   "screen.susu609.title.new_game": "New Game",
   "screen.susu609.title.continue": "Continue",
+  "screen.susu609.title.replay": "Replay",
+  "screen.susu609.title.replay_missing": "Needs the Replay Mod (ReForgedPlay)",
   "screen.susu609.title.restart": "Start over?",
   "screen.susu609.title.restart_warning": "The current world will be permanently deleted.",
   "screen.susu609.run_over.title": "Run Over",
