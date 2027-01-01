@@ -8,6 +8,13 @@ base.archivesName = "modid"
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+// Only the replayClient run loads the Replay Mod: it crashes servers and GameTests, and is never in the jar.
+sourceSets {
+    replayclient {
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
 legacyForge {
     version = "1.20.1-47.4.28"
 
@@ -21,6 +28,11 @@ legacyForge {
                     jvmArgument(arg)
                 }
             }
+        }
+        // The normal client with the Replay Mod (ReForgedPlay), to record and watch runs.
+        replayClient {
+            client()
+            sourceSet = sourceSets.replayclient
         }
         // Isolated development client for manual Wiki image generation.
         wikiClient {
@@ -72,7 +84,19 @@ mixin {
     }
 }
 
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+}
+def replayMods = obfuscation.createRemappingConfiguration(configurations.replayclientImplementation)
+
 dependencies {
+    // ReForgedPlay 0.3.1, the Replay Mod port for Forge 1.20.1
+    add(replayMods.name, 'curse.maven:reforgedplay-1018692:5637596')
+    // The replay screens of the mod call it; the game also runs without it.
+    modCompileOnly 'curse.maven:reforgedplay-1018692:5637596'
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.0"))
     implementation(jarJar("io.github.llamalad7:mixinextras-forge:0.5.0"))
     // Claude API cho Clawd (xem ghi chú về thư viện phụ)
