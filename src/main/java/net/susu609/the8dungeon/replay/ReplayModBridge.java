@@ -13,8 +13,8 @@ import de.johni0702.minecraft.gui.container.GuiScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -29,6 +29,11 @@ import java.util.Set;
  * Replay Mod its imports do not exist.
  */
 final class ReplayModBridge {
+    private static final int NO_ID = -1;
+
+    private static int recorder = NO_ID;
+    private static ReplayHandler recorderOwner;
+
     static boolean isReplayList(Screen screen) {
         return GuiScreen.from(
                 screen) instanceof GuiReplayViewer;
@@ -147,23 +152,43 @@ final class ReplayModBridge {
         return handler().getSpectatedUUID() == null;
     }
 
-    private static Entity recordedPlayer() {
+    /**
+     * The player who recorded, or any player
+     * if they are not there; null while the
+     * world loads.
+     */
+    static Player recordedPlayer() {
         Minecraft mc = Minecraft.getInstance();
-        try {
-            int id = handler().getReplayFile()
-                    .getMetaData().getSelfId();
-            if (mc.level.getEntity(
-                    id) instanceof Player player &&
-                    !(player instanceof CameraEntity)) return player;
-        } catch (IOException e) {
-            ReplayView.LOGGER.warn(
-                    "Could not read who " +
-                            "recorded this " +
-                            "replay", e);
-        }
+        if (mc.level == null) return null;
+        if (mc.level.getEntity(
+                recorderId()) instanceof Player player &&
+                !(player instanceof CameraEntity))
+            return player;
         for (Player player : mc.level.players())
             if (!(player instanceof CameraEntity)) return player;
         return null;
+    }
+
+    /**
+     * Read from the file once per replay:
+     * the camera asks every frame.
+     */
+    private static int recorderId() {
+        if (recorderOwner == handler())
+            return recorder;
+        recorderOwner = handler();
+        try {
+            recorder = handler().getReplayFile()
+                    .getMetaData().getSelfId();
+        } catch (IOException e) {
+            recorder = NO_ID;
+            ReplayView.LOGGER.warn(
+                    "Could not read who " +
+                            "recorded this " +
+                            "replay",
+                    e);
+        }
+        return recorder;
     }
 
     static void freeCamera() {
@@ -171,16 +196,33 @@ final class ReplayModBridge {
     }
 
     /**
-     * Looks through the eyes of the player
-     * who recorded, or of any player if they
-     * are not loaded.
-     * False while no player is there.
+     * Looks through the eyes of the recorded
+     * player. False if there is none.
      */
-    static boolean followPlayer() {
-        Entity target = recordedPlayer();
-        if (target == null) return false;
-        handler().spectateEntity(target);
+    static boolean lookThroughPlayer() {
+        Player player = recordedPlayer();
+        if (player == null) return false;
+        handler().spectateEntity(player);
         return true;
+    }
+
+    /**
+     * Position of the eyes.
+     */
+    static void placeCamera(Vec3 eyes,
+                            float yaw,
+                            float pitch) {
+        CameraEntity camera =
+                handler().getCameraEntity();
+        if (camera == null) return;
+        camera.setCameraPosition(eyes.x,
+                eyes.y - camera.getEyeHeight(),
+                eyes.z);
+        camera.setCameraRotation(yaw, pitch, 0);
+    }
+
+    static double speed() {
+        return sender().getReplaySpeed();
     }
 
     /**

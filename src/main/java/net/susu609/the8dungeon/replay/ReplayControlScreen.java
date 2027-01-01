@@ -15,13 +15,13 @@ import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The controls while a recording is watched:
  * play, jump, speed, camera and a time line.
- * It needs the mouse, so it closes while the
- * camera flies and opens again with the chat
- * key.
+ * It needs the mouse, so a click on the scene
+ * closes it and the chat key opens it again.
  */
 final class ReplayControlScreen extends Screen {
     private static final String KEY =
@@ -106,7 +106,7 @@ final class ReplayControlScreen extends Screen {
                 advanced - GAP - 4);
         camera = addButton("camera_free",
                 advanced - GAP - w, 4, w,
-                b -> toggleCamera());
+                b -> ReplayCamera.next());
         camera.setTooltip(Tooltip.create(
                 Component.translatable(
                         KEY + "camera_hint")));
@@ -167,12 +167,6 @@ final class ReplayControlScreen extends Screen {
                                 BUTTON).build());
     }
 
-    private void toggleCamera() {
-        if (ReplayModBridge.isFreeCamera())
-            ReplayModBridge.followPlayer();
-        else ReplayModBridge.freeCamera();
-    }
-
     /** Replay Mod ends the replay when a
      * title screen opens. */
     private void exit() {
@@ -191,9 +185,10 @@ final class ReplayControlScreen extends Screen {
             dragging = true;
             dragTime = timeAt(mouseX);
         } else if (mouseY < panelTop &&
-                mouseY > BUTTON + 8 &&
-                ReplayModBridge.isFreeCamera()) {
-            minecraft.setScreen(null);   // fly
+                mouseY > BUTTON + 8) {
+            minecraft.setScreen(
+                    null);   // to fly, or to
+            // see the whole scene
         }
         return true;
     }
@@ -302,10 +297,11 @@ final class ReplayControlScreen extends Screen {
                                 "pause")));
         camera.setMessage(
                 Component.translatable(KEY
-                        +
-                        (ReplayModBridge.isFreeCamera() ?
-                                "camera_free" :
-                                "camera_player")));
+                        + "camera_"
+                        + ReplayCamera.mode()
+                        .name()
+                        .toLowerCase(
+                                Locale.ROOT)));
         CharacterTheme.panel(g, 4, panelTop,
                 width - 8, PANEL_HEIGHT);
         g.drawString(font,

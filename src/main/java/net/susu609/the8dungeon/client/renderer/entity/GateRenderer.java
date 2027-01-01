@@ -4,11 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.susu609.the8dungeon.client.model.GateModel;
+import net.susu609.the8dungeon.replay.ReplayView;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import org.jetbrains.annotations.NotNull;
 
@@ -22,6 +24,17 @@ public class GateRenderer extends EntityRenderer<GateEntity> {
         super(ctx);
         this.shadowRadius = 0F;
         this.model = new GateModel<>(ctx.bakeLayer(GateModel.LAYER_LOCATION));            // (a)
+    }
+
+    @Override
+    public boolean shouldRender(
+            @NotNull GateEntity gate,
+            @NotNull Frustum frustum, double x,
+            double y, double z) {
+        return !ReplayView.isCameraInGate(
+                gate) &&
+                super.shouldRender(gate,
+                        frustum, x, y, z);
     }
 
     @Override

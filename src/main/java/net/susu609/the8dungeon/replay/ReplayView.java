@@ -8,16 +8,17 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.event.*;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.client.gui.screens.ModTitleScreen;
+import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
@@ -54,10 +55,6 @@ public final class ReplayView {
      * Replay Mod, until this replay is
      * closed. */
     private static boolean ownControls;
-    /** A replay starts at the player; free,
-     * the camera would start in the dark
-     * outside the rooms. */
-    private static boolean needsPlayer;
 
     private ReplayView() {
     }
@@ -130,19 +127,21 @@ public final class ReplayView {
         // loading
         if (session != replaced)
             onSessionChanged(session);
-        if (needsPlayer) needsPlayer =
-                !ReplayModBridge.followPlayer();
+        if (session != null)
+            ReplayCamera.onFrame(
+                    event.renderTickTime);
     }
 
     private static void onSessionChanged(Object session) {
         replaced = session;
         ownControls = false;
-        needsPlayer = session != null;
         if (session != null) openControls();
     }
 
     private static void openControls() {
         ReplayModBridge.showOwnControls(false);
+        ReplayCamera.set(
+                ReplayCamera.Mode.BEHIND);
         Minecraft.getInstance().setScreen(
                 new ReplayControlScreen());
     }
@@ -167,8 +166,63 @@ public final class ReplayView {
 
     static void useOwnControls() {
         ownControls = true;
+        ReplayCamera.set(
+                ReplayCamera.Mode.FREE);
         Minecraft.getInstance().setScreen(null);
         ReplayModBridge.showOwnControls(true);
+    }
+
+    @SubscribeEvent
+    public static void onRenderPlayer(
+            RenderPlayerEvent.Pre event) {
+        if (isBehindPlayer() &&
+                ReplayCamera.isInsidePlayer(
+                        event.getEntity()))
+            event.setCanceled(true);
+    }
+
+    /**
+     * The name would hang in the middle of
+     * the picture.
+     */
+    @SubscribeEvent
+    public static void onNameTag(
+            RenderNameTagEvent event) {
+        if (isBehindPlayer() &&
+                event.getEntity() ==
+                        ReplayModBridge.recordedPlayer())
+            event.setResult(Event.Result.DENY);
+    }
+
+    /**
+     * The camera aims at nothing, yet
+     * vanilla draws a crosshair over every
+     * mob it points at.
+     */
+    @SubscribeEvent
+    public static void onOverlay(
+            RenderGuiOverlayEvent.Pre event) {
+        if (isBehindPlayer() &&
+                event.getOverlay() ==
+                        VanillaGuiOverlay.CROSSHAIR.type())
+            event.setCanceled(true);
+    }
+
+    /**
+     * True while the replay camera goes
+     * through this gate; drawing it would
+     * fill the picture.
+     */
+    public static boolean isCameraInGate(
+            GateEntity gate) {
+        return isBehindPlayer() &&
+                ReplayCamera.isInGate(gate);
+    }
+
+    private static boolean isBehindPlayer() {
+        return replaced != null && isActive() &&
+                ReplayCamera.mode() ==
+                        ReplayCamera.Mode.BEHIND;
     }
 
     @SubscribeEvent
