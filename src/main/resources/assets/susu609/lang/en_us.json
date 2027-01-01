@@ -328,5 +328,11 @@
   "screen.susu609.replay.control.advanced": "Replay Mod",
   "screen.susu609.replay.control.advanced_hint": "Use the controls of Replay Mod until this replay is closed",
   "screen.susu609.replay.control.exit": "Exit",
-  "screen.susu609.replay.control.show": "T: show controls   Esc: menu"
+  "screen.susu609.replay.control.view_player": "Show: Stats",
+  "screen.susu609.replay.control.view_scene": "Show: Scene",
+  "screen.susu609.replay.control.view_hint": "Tab: change between the scene and the stats, Runes and open screen of the player",
+  "screen.susu609.replay.player.open": "Open: %s",
+  "screen.susu609.replay.player.closed": "No screen open. Items now:",
+  "screen.susu609.replay.player.old": "This recording has no items or screens",
+  "screen.susu609.replay.control.show": "T: show controls   Tab: stats   Esc: menu"
 }

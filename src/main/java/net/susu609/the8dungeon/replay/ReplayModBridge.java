@@ -2,6 +2,7 @@ package net.susu609.the8dungeon.replay;
 
 import com.replaymod.core.ReplayMod;
 import com.replaymod.core.utils.Utils;
+import com.replaymod.recording.ReplayModRecording;
 import com.replaymod.replay.ReplayHandler;
 import com.replaymod.replay.ReplayModReplay;
 import com.replaymod.replay.ReplaySender;
@@ -13,6 +14,7 @@ import de.johni0702.minecraft.gui.container.GuiScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -219,6 +221,21 @@ final class ReplayModBridge {
                 eyes.y - camera.getEyeHeight(),
                 eyes.z);
         camera.setCameraRotation(yaw, pitch, 0);
+    }
+
+    /**
+     * The recording that runs now, or null.
+     * Only to tell two recordings apart.
+     */
+    static Object recording() {
+        return ReplayModRecording.instance.getConnectionEventHandler()
+                .getPacketListener();
+    }
+
+    static void record(Packet<?> packet) {
+        ReplayModRecording.instance.getConnectionEventHandler()
+                .getPacketListener()
+                .save(packet);
     }
 
     static double speed() {

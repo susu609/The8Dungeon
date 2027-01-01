@@ -5,6 +5,8 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.susu609.the8dungeon.network.ClientboundReplayGuiPacket;
+import net.susu609.the8dungeon.replay.ReplayGuiLog;
 import net.susu609.the8dungeon.replay.ReplayWriter;
 
 import java.nio.file.Path;
@@ -21,6 +23,8 @@ final class BotRecorder {
 
     private final BotPlayer bot;
     private final ReplayWriter writer;
+    private final ReplayGuiLog gui =
+            new ReplayGuiLog(this::save);
     private final Map<EquipmentSlot, ItemStack> shown = new EnumMap<>(EquipmentSlot.class);
     private int ticks;
 
@@ -47,6 +51,8 @@ final class BotRecorder {
     }
 
     private void showMovement() {
+        gui.update(bot.getInventory(),
+                ClientboundReplayGuiPacket.Gui.CLOSED);
         save(new ClientboundTeleportEntityPacket(bot));
         save(new ClientboundRotateHeadPacket(bot, (byte) (bot.getYHeadRot() * 256F / 360F)));
         for (EquipmentSlot slot : EquipmentSlot.values()) {

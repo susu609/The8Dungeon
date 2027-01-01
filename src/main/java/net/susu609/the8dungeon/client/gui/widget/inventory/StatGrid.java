@@ -5,7 +5,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -14,10 +13,11 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.susu609.the8dungeon.Susu609Mod;
-import net.susu609.the8dungeon.keyword.Keyword;
 import net.susu609.the8dungeon.client.gui.widget.GlowInk;
 import net.susu609.the8dungeon.init.ModAttributesRegistry;
+import net.susu609.the8dungeon.keyword.Keyword;
 import net.susu609.the8dungeon.network.ClientboundResourcesPacket;
 import net.susu609.the8dungeon.world.combat.CombatDamage;
 import org.jetbrains.annotations.Nullable;
@@ -60,6 +60,10 @@ public final class StatGrid {
     private static final int PADDING = 3;
     private static final int MAIN_HEIGHT = 31;
     /**
+     * Height of renderAll.
+     */
+    public static final int ALL_HEIGHT = 111;
+    /**
      * Widest main number, so that 100 beside
      * 100 stays readable.
      */
@@ -93,7 +97,7 @@ public final class StatGrid {
                     pool("health", 8,
                             p -> Math.ceil(
                                     p.getHealth()),
-                            LocalPlayer::getMaxHealth),
+                            Player::getMaxHealth),
                     pool("mana", 10,
                             p -> resources().mana(),
                             p -> resources().maxMana()),
@@ -102,7 +106,7 @@ public final class StatGrid {
                             p -> resources().maxStamina()),
                     result("armor", 23,
                             Unit.PLAIN,
-                            LocalPlayer::getArmorValue),
+                            Player::getArmorValue),
                     result("damage", 16,
                             Unit.PLAIN,
                             StatGrid::meleeDamage),
@@ -139,8 +143,8 @@ public final class StatGrid {
 
     private static Stat pool(String id,
                              int icon,
-                             ToDoubleFunction<LocalPlayer> value,
-                             ToDoubleFunction<LocalPlayer> maximum) {
+                             ToDoubleFunction<Player> value,
+                             ToDoubleFunction<Player> maximum) {
         return new Stat(id, icon, Unit.PLAIN,
                 p -> Math.rint(
                         value.applyAsDouble(p)),
@@ -152,7 +156,7 @@ public final class StatGrid {
     private static Stat result(String id,
                                int icon,
                                Unit unit,
-                               ToDoubleFunction<LocalPlayer> value) {
+                               ToDoubleFunction<Player> value) {
         return new Stat(id, icon, unit, value,
                 null);
     }
@@ -168,7 +172,7 @@ public final class StatGrid {
      * empty if there is none.
      */
     public static List<Component> render(
-            GuiGraphics g, LocalPlayer player,
+            GuiGraphics g, Player player,
             int x, int y, int w,
             int firstRow, int mouseX,
             int mouseY) {
@@ -205,6 +209,45 @@ public final class StatGrid {
                 tooltip(hovered, player);
     }
 
+    /**
+     * Every stat at once, without
+     * scrolling: the other stats in two
+     * columns. Returns the tooltip like
+     * render.
+     */
+    public static List<Component> renderAll(
+            GuiGraphics g, Player player,
+            int x, int y, int w, int mouseX,
+            int mouseY) {
+        Stat hovered = null;
+        int cell = w / MAIN.size();
+        for (int i = 0; i < MAIN.size(); i++) {
+            int cellX = x + i * cell;
+            renderMain(g, player, MAIN.get(i),
+                    cellX, y);
+            if (hover(g, cellX, y, SLOT,
+                    MAIN_HEIGHT, mouseX,
+                    mouseY))
+                hovered = MAIN.get(i);
+        }
+        int column = w / 2;
+        for (int i = 0; i < ROWS.size(); i++) {
+            Stat stat = ROWS.get(i);
+            int left = x + i % 2 * column;
+            int top = y + MAIN_HEIGHT +
+                    i / 2 * ICON;
+            renderRow(g, stat,
+                    rowText(player, stat,
+                            column - TEXT_X),
+                    left, top, column);
+            if (hover(g, left, top, column,
+                    ICON, mouseX, mouseY))
+                hovered = stat;
+        }
+        return hovered == null ? List.of() :
+                tooltip(hovered, player);
+    }
+
     // ---------------- drawing ----------------
 
     private static boolean hover(GuiGraphics g,
@@ -223,7 +266,7 @@ public final class StatGrid {
      * The number is centered below the icon.
      */
     private static void renderMain(
-            GuiGraphics g, LocalPlayer player,
+            GuiGraphics g, Player player,
             Stat stat, int x, int y) {
         String text = compact(stat.value()
                 .applyAsDouble(player));
@@ -289,7 +332,7 @@ public final class StatGrid {
     }
 
     private static List<Component> tooltip(
-            Stat stat, LocalPlayer player) {
+            Stat stat, Player player) {
         String key =
                 "stat." + Susu609Mod.MODID +
                         ".";
@@ -327,7 +370,7 @@ public final class StatGrid {
      * .23M/2M when there is not.
      */
     private static String rowText(
-            LocalPlayer player, Stat stat,
+            Player player, Stat stat,
             int w) {
         double value = stat.value()
                 .applyAsDouble(player);
@@ -405,7 +448,7 @@ public final class StatGrid {
      * then scaled by STR.
      */
     private static double meleeDamage(
-            LocalPlayer player) {
+            Player player) {
         AttributeInstance damage =
                 new AttributeInstance(
                         Attributes.ATTACK_DAMAGE,
@@ -459,7 +502,7 @@ public final class StatGrid {
      */
     private record Stat(String id, int icon,
                         Unit unit,
-                        ToDoubleFunction<LocalPlayer> value,
-                        @Nullable ToDoubleFunction<LocalPlayer> maximum) {
+                        ToDoubleFunction<Player> value,
+                        @Nullable ToDoubleFunction<Player> maximum) {
     }
 }

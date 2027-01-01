@@ -328,5 +328,11 @@
   "screen.susu609.replay.control.advanced": "Replay Mod",
   "screen.susu609.replay.control.advanced_hint": "Dùng thanh điều khiển của Replay Mod tới khi đóng bản ghi này",
   "screen.susu609.replay.control.exit": "Thoát",
-  "screen.susu609.replay.control.show": "T: hiện thanh điều khiển   Esc: menu"
+  "screen.susu609.replay.control.view_player": "Xem: Chỉ số",
+  "screen.susu609.replay.control.view_scene": "Xem: Cảnh",
+  "screen.susu609.replay.control.view_hint": "Tab: đổi giữa cảnh và chỉ số, Rune, GUI người chơi đang mở",
+  "screen.susu609.replay.player.open": "Đang mở: %s",
+  "screen.susu609.replay.player.closed": "Không mở GUI. Túi đồ lúc này:",
+  "screen.susu609.replay.player.old": "Bản ghi này chưa lưu túi đồ và GUI",
+  "screen.susu609.replay.control.show": "T: hiện thanh điều khiển   Tab: chỉ số   Esc: menu"
 }

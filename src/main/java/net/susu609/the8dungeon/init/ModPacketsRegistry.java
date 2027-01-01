@@ -82,5 +82,13 @@ public final class ModPacketsRegistry {
                 ServerboundEventChoicePacket::new,
                 ServerboundEventChoicePacket::handle,
                 NetworkDirection.PLAY_TO_SERVER);
+        // Recordings keep the ids, so new
+        // packets go to the end.
+        Susu609Mod.addNetworkMessage(
+                ClientboundReplayGuiPacket.class,
+                ClientboundReplayGuiPacket::encode,
+                ClientboundReplayGuiPacket::new,
+                ClientboundReplayGuiPacket::handle,
+                NetworkDirection.PLAY_TO_CLIENT);
     }
 }

@@ -40,7 +40,7 @@ public class Susu609Mod {
     // ===== MẠNG (NETWORK): gửi dữ liệu giữa client và server =====
     private static final String
             PROTOCOL_VERSION =
-            "5." + DungeonLayout.VERSION;
+            "6." + DungeonLayout.VERSION;
             // Client và server phải cùng
     // phiên bản mới kết nối được
 

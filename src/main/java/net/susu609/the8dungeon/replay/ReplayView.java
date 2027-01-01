@@ -18,6 +18,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.client.gui.screens.ModTitleScreen;
+import net.susu609.the8dungeon.network.ClientboundReplayGuiPacket;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -73,8 +74,12 @@ public final class ReplayView {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onOpen(ScreenEvent.Opening event) {
         if (isActive() &&
-                isBlocked(event.getNewScreen()))
+                isBlocked(
+                        event.getNewScreen())) {
+            ReplayOpenGui.keep(
+                    event.getNewScreen());
             event.setCanceled(true);
+        }
         else if (isInstalled() &&
                 ReplayModBridge.isReplayList(
                         event.getNewScreen()))
@@ -135,6 +140,10 @@ public final class ReplayView {
     private static void onSessionChanged(Object session) {
         replaced = session;
         ownControls = false;
+        ReplayPlayerView.hide();
+        ReplayOpenGui.clear();
+        if (session == null)
+            ClientboundReplayGuiPacket.clear();
         if (session != null) openControls();
     }
 
@@ -157,6 +166,9 @@ public final class ReplayView {
                 event.getKey(),
                 event.getScanCode()))
             mc.setScreen(new ReplayControlScreen());
+        else if (event.getKey() ==
+                GLFW.GLFW_KEY_TAB)
+            ReplayPlayerView.toggle();
     }
 
     private static boolean hasControls() {
@@ -166,6 +178,7 @@ public final class ReplayView {
 
     static void useOwnControls() {
         ownControls = true;
+        ReplayPlayerView.hide();
         ReplayCamera.set(
                 ReplayCamera.Mode.FREE);
         Minecraft.getInstance().setScreen(null);
@@ -206,6 +219,14 @@ public final class ReplayView {
                 event.getOverlay() ==
                         VanillaGuiOverlay.CROSSHAIR.type())
             event.setCanceled(true);
+        // Tab changes the picture instead of
+        // listing players, and nothing may
+        // lie over the second picture.
+        if (hasControls() &&
+                (ReplayPlayerView.isShown() ||
+                        event.getOverlay() ==
+                                VanillaGuiOverlay.PLAYER_LIST.type()))
+            event.setCanceled(true);
     }
 
     /**
@@ -229,6 +250,13 @@ public final class ReplayView {
     public static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen != null || !hasControls()) return;
+        if (ReplayPlayerView.isShown())
+            ReplayPlayerView.render(
+                    event.getGuiGraphics(), 4,
+                    event.getGuiGraphics()
+                            .guiHeight() - 20,
+                    -1, -1,
+                    event.getPartialTick());
         drawHint(event.getGuiGraphics(), mc);
     }
 

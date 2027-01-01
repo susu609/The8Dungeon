@@ -1,43 +1,30 @@
 package net.susu609.the8dungeon.autoplay;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.susu609.the8dungeon.dungeon.DungeonBuilder;
-import net.susu609.the8dungeon.dungeon.DungeonLayout;
+import net.susu609.the8dungeon.dungeon.*;
 import net.susu609.the8dungeon.dungeon.DungeonLayout.Role;
 import net.susu609.the8dungeon.dungeon.DungeonLayout.Room;
-import net.susu609.the8dungeon.dungeon.DungeonSavedData;
-import net.susu609.the8dungeon.dungeon.DungeonService;
-import net.susu609.the8dungeon.dungeon.DungeonSync;
-import net.susu609.the8dungeon.dungeon.DungeonView;
-import net.susu609.the8dungeon.dungeon.RoomState;
-import net.susu609.the8dungeon.dungeon.RoomTag;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * One auto play session: the same bot plays the dungeon of seed, seed + 1, ... one after another.
@@ -168,9 +155,47 @@ public final class AutoPlay {
         dead = false;
         lastRoom = -1;
         report = new RunReport();
+        if (replayFile() != null)
+            waitForLight(layout);
         bot = BotPlayer.join(server, profile, start, replayFile());
         holdWatchers(start);
         note("START", "seed " + seed() + ", bot " + profile.id() + ", " + layout.rooms().size() + " rooms");
+    }
+
+    /**
+     * Chunks are recorded as they are when
+     * the bot joins: without this, the
+     * torches light nothing.
+     */
+    private void waitForLight(
+            DungeonLayout layout) {
+        ThreadedLevelLightEngine light =
+                level.getChunkSource()
+                        .getLightEngine();
+        BlockPos origin =
+                DungeonBuilder.fixedOrigin(
+                        layout.params());
+        List<CompletableFuture<?>> lit =
+                new ArrayList<>();
+        for (int x = 0;
+             x < layout.params().gridW(); x++)
+            for (int z = 0;
+                 z < layout.params().gridD();
+                 z++)
+                lit.add(light.lightChunk(
+                        level.getChunkAt(
+                                origin.offset(
+                                        x * 16,
+                                        0, z *
+                                                16)),
+                        true));
+        server.managedBlock(() -> {
+            light.tryScheduleUpdate();   //
+            // the server does this once per
+            // tick, but it is waiting here
+            return lit.stream().allMatch(
+                    CompletableFuture::isDone);
+        });
     }
 
     private long seed() {

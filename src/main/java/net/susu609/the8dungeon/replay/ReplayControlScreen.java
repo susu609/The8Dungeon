@@ -33,6 +33,7 @@ final class ReplayControlScreen extends Screen {
     private static final int PANEL_HEIGHT = 56;
     private static final int PAD = 8;
     private static final int GAP = 3;
+    private static final int VIEW_WIDTH = 120;
     private static final int BUTTON = 20;
     private static final int TRACK_HEIGHT = 12;
 
@@ -45,7 +46,7 @@ final class ReplayControlScreen extends Screen {
 
     private List<ReplayModBridge.Mark> marks
             = List.of();
-    private Button play, camera;
+    private Button play, camera, view;
     private int panelTop, clockX;
     private boolean dragging;
     private int dragTime;
@@ -110,6 +111,13 @@ final class ReplayControlScreen extends Screen {
         camera.setTooltip(Tooltip.create(
                 Component.translatable(
                         KEY + "camera_hint")));
+        view = addButton("view_player", 4, 4,
+                Math.min(VIEW_WIDTH, advanced -
+                        GAP * 2 - w - 4),
+                b -> ReplayPlayerView.toggle());
+        view.setTooltip(Tooltip.create(
+                Component.translatable(
+                        KEY + "view_hint")));
     }
 
     private void addTransport() {
@@ -224,6 +232,8 @@ final class ReplayControlScreen extends Screen {
                               int scanCode,
                               int modifiers) {
         switch (key) {
+            case GLFW.GLFW_KEY_TAB ->
+                    ReplayPlayerView.toggle();
             case GLFW.GLFW_KEY_SPACE ->
                     togglePlay();
             case GLFW.GLFW_KEY_LEFT ->
@@ -302,6 +312,16 @@ final class ReplayControlScreen extends Screen {
                         .name()
                         .toLowerCase(
                                 Locale.ROOT)));
+        view.setMessage(Component.translatable(
+                KEY +
+                        (ReplayPlayerView.isShown() ?
+                                "view_scene" :
+                                "view_player")));
+        if (ReplayPlayerView.isShown())
+            ReplayPlayerView.render(g,
+                    BUTTON + 8, panelTop - 4,
+                    mouseX, mouseY,
+                    partialTick);
         CharacterTheme.panel(g, 4, panelTop,
                 width - 8, PANEL_HEIGHT);
         g.drawString(font,

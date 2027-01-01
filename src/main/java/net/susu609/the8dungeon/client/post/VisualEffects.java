@@ -1,6 +1,7 @@
 package net.susu609.the8dungeon.client.post;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -15,6 +16,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.client.light.GlowRegistry;
+import net.susu609.the8dungeon.replay.ReplayView;
 import org.lwjgl.glfw.GLFW;
 
 import javax.annotation.Nullable;
@@ -54,6 +56,8 @@ public final class VisualEffects {
      * the last frames.
      */
     private static double lastMillis;
+    private static final int TICK_MILLIS = 50;
+    private static long lastReplayTick;
 
     static {
         ForgeConfigSpec.Builder b =
@@ -218,9 +222,32 @@ public final class VisualEffects {
     @SubscribeEvent
     public static void onClientTick(
             TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END)
+        if (event.phase ==
+                TickEvent.Phase.END &&
+                !ReplayView.isActive())
+            tick(Minecraft.getInstance());
+    }
+
+    /**
+     * A paused replay has no client ticks,
+     * yet the camera moves and the world
+     * changes when jumping. So a replay uses
+     * the clock instead.
+     */
+    @SubscribeEvent
+    public static void onFrame(
+            TickEvent.RenderTickEvent event) {
+        if (event.phase !=
+                TickEvent.Phase.START ||
+                !ReplayView.isActive()) return;
+        long now = Util.getMillis();
+        if (now - lastReplayTick < TICK_MILLIS)
             return;
-        Minecraft mc = Minecraft.getInstance();
+        lastReplayTick = now;
+        tick(Minecraft.getInstance());
+    }
+
+    private static void tick(Minecraft mc) {
         while (ModEvents.MODE_KEY.consumeClick())
             nextMode(mc);
         VisualQuality quality = quality();

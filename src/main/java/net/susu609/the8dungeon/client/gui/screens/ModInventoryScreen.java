@@ -8,6 +8,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.susu609.the8dungeon.Susu609Mod;
@@ -90,6 +91,14 @@ public final class ModInventoryScreen extends
     private static Tab tab = Tab.STATS;
     private final LocalPlayer player;
     /**
+     * Who stands in the portrait.
+     */
+    private LivingEntity portrait;
+    /**
+     * A replay has the stats elsewhere.
+     */
+    private boolean withBook = true;
+    /**
      * Hidden rows above the first visible
      * one of the open tab.
      */
@@ -107,6 +116,26 @@ public final class ModInventoryScreen extends
                 Component.translatable(
                         "container.inventory"));
         this.player = player;
+        this.portrait = player;
+    }
+
+    /**
+     * To look at in a replay: the items of
+     * the viewer, the body of the recorded
+     * player.
+     */
+    public static ModInventoryScreen ofReplay(
+            LocalPlayer viewer,
+            LivingEntity recorded) {
+        ModInventoryScreen screen =
+                new ModInventoryScreen(viewer);
+        screen.portrait = recorded;
+        screen.withBook = false;
+        return screen;
+    }
+
+    private boolean isBookOpen() {
+        return withBook && bookOpen;
     }
 
     private static Component tabName(Tab tab) {
@@ -120,13 +149,13 @@ public final class ModInventoryScreen extends
     @Override
     protected void init() {
         super.init();
-        if (bookOpen && !coversInventory())
+        if (isBookOpen() && !coversInventory())
             leftPos = 177 +
                     (width - imageWidth - 200) /
                             2;
         menu.placeAll(OFFHAND_X, OFFHAND_Y,
                 !coversInventory());
-        if (!coversInventory())
+        if (withBook && !coversInventory())
             addRenderableWidget(new ImageButton(
                     leftPos + BUTTON_X,
                     topPos + BUTTON_Y,
@@ -153,7 +182,7 @@ public final class ModInventoryScreen extends
      * place of the inventory, as in vanilla.
      */
     private boolean coversInventory() {
-        return bookOpen && width < WIDE_ENOUGH;
+        return isBookOpen() && width < WIDE_ENOUGH;
     }
 
     private void toggleBook() {
@@ -189,7 +218,7 @@ public final class ModInventoryScreen extends
         statTooltip = List.of();
         if (!coversInventory())
             renderInventory(g, mouseX, mouseY);
-        if (bookOpen)
+        if (isBookOpen())
             renderBook(g, mouseX, mouseY);
     }
 
@@ -290,9 +319,11 @@ public final class ModInventoryScreen extends
         int feet = topPos + PLAYER_FEET;
         InventoryScreen.renderEntityInInventoryFollowsMouse(
                 g, x, feet, PLAYER_SCALE,
-                x - mouseX,
-                feet - PLAYER_EYES - mouseY,
-                player);
+                withBook ? x - mouseX : 0,
+                withBook ? feet -
+                        PLAYER_EYES - mouseY :
+                        0,
+                portrait);
     }
 
     private int bookX() {
