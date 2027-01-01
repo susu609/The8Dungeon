@@ -9,7 +9,7 @@ Tài liệu này quy định cách AI và cộng tác viên kiểm tra source, p
 - **Minecraft:** Java Edition 1.20.1
 - **Forge:** 47.4.10 trở lên (mức cấu hình cụ thể phải kiểm tra trong source hiện tại).
 - **Mappings:** Official mappings cho Minecraft 1.20.1.
-- **Base package:** `net.susu609.sudungeon`.
+- **Base package:** `net.susu609.the8dungeon`.
 - **Mod ID:** `susu609`.
 
 Không mặc định chuyển sang repository `The8Dungeon_2027s`.

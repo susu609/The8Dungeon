@@ -1,15 +1,15 @@
 package net.susu609.the8dungeon.dungeon;
 
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.GameType;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
 /**
  * Dựng dungeon một lần khi server khởi động xong (world mới).
  * Lúc này vùng spawn đã nạp sẵn, chưa có người chơi, nên ánh sáng kịp tính trước khi ai đó vào.
@@ -46,6 +46,14 @@ public final class DungeonAutoBuild {
     private static void setupGameRules(MinecraftServer server) {
         server.getGameRules()
                 .getRule(GameRules.RULE_NATURAL_REGENERATION)
+                .set(false, server);
+
+        // Only the mobs of the rooms: no
+        // phantoms, patrols or other natural
+        // spawns.
+        server.getGameRules()
+                .getRule(
+                        GameRules.RULE_DOMOBSPAWNING)
                 .set(false, server);
 
         server.setDefaultGameType(GameType.SURVIVAL);

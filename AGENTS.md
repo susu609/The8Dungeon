@@ -8,7 +8,7 @@ https://github.com/susu609/The8Dungeon.
 - Minecraft Java Edition 1.20.1
 - Minecraft Forge 47.4.10+ (verify the actual version in `build.gradle`)
 - Official mappings 1.20.1
-- Base Java package: `net.susu609.sudungeon`
+- Base Java package: `net.susu609.the8dungeon`
 - Mod ID: `susu609`
 
 ## Language Policy
@@ -20,6 +20,9 @@ https://github.com/susu609/The8Dungeon.
 ## Mandatory Rules
 
 **Before analyzing source code, read [docs/agents/repo-reading.md](docs/agents/repo-reading.md) and follow the source priority order defined therein.**
+
+**Before writing or changing Java, read [docs/agents/code-templates.md](docs/agents/code-templates.md) and start new
+classes from its templates.**
 
 - Use the current default branch of `susu609/The8Dungeon` (currently `main`) unless the user specifies a branch or commit.
 - Prioritize local files and newer diffs or patches over GitHub source code.

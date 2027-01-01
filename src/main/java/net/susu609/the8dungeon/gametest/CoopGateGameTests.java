@@ -7,12 +7,15 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -209,6 +212,85 @@ public class CoopGateGameTests {
                 existing.get(i).setOpen(open.get(i));
             }
         }
+        h.succeed();
+    }
+
+    /**
+     * Vanilla discards a creeper that blows
+     * up: no death event, yet the room must
+     * open.
+     */
+    @GameTest(template = "empty",
+            batch = "creeper_clear")
+    public static void lastCreeperExplodingClearsRoom(
+            GameTestHelper h) {
+        var level = h.getLevel();
+        var view = DungeonView.of(level);
+        if (view == null)
+            throw new IllegalStateException(
+                    "Dungeon required");
+        var room = view.layout().start();
+        var data = view.data();
+        var original = data.state(room.id());
+        Vec3 pos = DungeonBuilder.roomCenter(
+                view.origin(), room);
+        level.getChunk(
+                (int) Math.floor(pos.x) >> 4,
+                (int) Math.floor(pos.z) >> 4);
+        try {
+            data.setState(room.id(),
+                    RoomState.COMBAT);
+            roomCreeper(level, room,
+                    pos).discard();
+            h.assertTrue(
+                    data.state(room.id()) ==
+                            RoomState.COMBAT,
+                    "a removed creeper " +
+                            "cleared the room");
+            Creeper creeper =
+                    roomCreeper(level, room,
+                            pos);
+            creeper.ignite();
+            for (int i = 0;
+                 i < 40 && !creeper.isRemoved();
+                 i++)
+                creeper.tick();
+            h.assertTrue(creeper.isRemoved(),
+                    "creeper did not explode");
+            h.assertTrue(
+                    data.state(room.id()) ==
+                            RoomState.CLEARED,
+                    "exploded creeper kept " +
+                            "the room locked");
+        } finally {
+            data.setState(room.id(), original);
+        }
+        h.succeed();
+    }
+
+    private static Creeper roomCreeper(
+            ServerLevel level,
+            DungeonLayout.Room room, Vec3 pos) {
+        Creeper creeper =
+                EntityType.CREEPER.create(
+                        level);
+        creeper.addTag(RoomTag.of(room));
+        creeper.setNoAi(true);
+        creeper.moveTo(pos);
+        level.addFreshEntity(creeper);
+        return creeper;
+    }
+
+    @GameTest(template = "empty",
+            batch = "creeper_clear")
+    public static void naturalSpawningIsOff(
+            GameTestHelper h) {
+        h.assertTrue(
+                !h.getLevel().getGameRules()
+                        .getBoolean(
+                                GameRules.RULE_DOMOBSPAWNING),
+                "natural mobs can spawn in " +
+                        "the dungeon");
         h.succeed();
     }
 }

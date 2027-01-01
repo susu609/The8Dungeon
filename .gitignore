@@ -6,4 +6,6 @@
 /.gradle/
 site/
 __pycache__/
-/.idea/modules/Users.CKIRUser.IdeaProjects.The8Dungeon.main.iml
+# IDEA writes these again on every Gradle sync, with names that differ per PC
+/.idea/modules.xml
+/.idea/modules/

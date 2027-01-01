@@ -91,3 +91,6 @@ jar {
 apply from: 'mcreator.gradle'
 
 apply from: 'tools/blockly-forge/blockly.gradle'
+
+// Headless GUI screenshots, only with -PguiPreview (see tools/gui-preview/README.md).
+if (project.hasProperty('guiPreview')) apply from: 'tools/gui-preview/gui-preview.gradle'
