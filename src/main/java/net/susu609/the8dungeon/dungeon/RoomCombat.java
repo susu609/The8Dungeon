@@ -205,6 +205,7 @@ public final class RoomCombat {
         RoomRewards.onRoomCleared(level, view,
                 room);   // once per room,
         // persisted
+        BossReward.start(level, view, room);
         for (GateEntity g : gates(level, DungeonBuilder.roomBox(view.origin(), room))) {
             if (neighborState(view, room, g) == RoomState.COMBAT) {
                 g.setLocked(true);

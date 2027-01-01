@@ -10,6 +10,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.dungeon.BossReward;
 
 /**
  * Chuột PHẢI (main hand) vào Interaction
@@ -64,7 +65,9 @@ public final class RunePickupHandler {
                         hit.getBoundingBox()
                                 .inflate(1.5)))
             if (ped.ownsHitbox(hit.getUUID())) {
-                ped.takeRune(p);
+                if (ped.relic().isEmpty())
+                    ped.takeRune(p);
+                else BossReward.take(p, ped);
                 return;
             }
         hit.discard();   // hitbox mồ côi (bệ

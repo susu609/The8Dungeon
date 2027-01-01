@@ -31,6 +31,11 @@ public class GraveKnight extends Zombie implements Charger {
     public static final float SCALE = 1.1F;
     private static final EntityDataAccessor<Boolean> DATA_CHARGING =
             SynchedEntityData.defineId(GraveKnight.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean>
+            DATA_COUNTERING =
+            SynchedEntityData.defineId(
+                    GraveKnight.class,
+                    EntityDataSerializers.BOOLEAN);
     private static final int MERCY_TICKS = 40;
     private DashGoal<GraveKnight> dash;
     private int noMeleeUntil;
@@ -126,6 +131,8 @@ public class GraveKnight extends Zombie implements Charger {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_CHARGING, false);
+        this.entityData.define(DATA_COUNTERING,
+                false);
     }
 
     @Override
@@ -136,6 +143,22 @@ public class GraveKnight extends Zombie implements Charger {
     @Override
     public void setCharging(boolean b) {
         entityData.set(DATA_CHARGING, b);
+    }
+
+    /**
+     * Hit while winding up: the dash comes
+     * sooner.
+     */
+    @Override
+    public boolean isCountering() {
+        return entityData.get(DATA_COUNTERING);
+    }
+
+    @Override
+    public void setCountering(
+            boolean countering) {
+        entityData.set(DATA_COUNTERING,
+                countering);
     }
 
     @Override

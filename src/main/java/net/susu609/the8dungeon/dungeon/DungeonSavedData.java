@@ -43,6 +43,24 @@ public final class DungeonSavedData extends SavedData {
     private boolean runOver;
     /** Death message of the last player, kept for the run over screen after a reload. */
     private Component runOverCause = CommonComponents.EMPTY;
+    /**
+     * The run ended by leaving through the
+     * exit, not by dying.
+     */
+    private boolean won;
+    /**
+     * Overworld game time at the start of
+     * the run.
+     */
+    private long startedAt;
+    /**
+     * Length of a won run in ticks.
+     */
+    private int runTicks;
+    /**
+     * Room mobs that died during the run.
+     */
+    private int kills;
 
     public DungeonSavedData() {
     }
@@ -64,7 +82,13 @@ public final class DungeonSavedData extends SavedData {
         data.runOver = tag.getBoolean("run_over");
         Component cause = tag.contains("run_over_cause")
                 ? Component.Serializer.fromJson(tag.getString("run_over_cause")) : null;
-        if (cause != null) data.runOverCause = cause;
+        if (cause != null)
+            data.runOverCause = cause;
+        data.won = tag.getBoolean("won");
+        data.startedAt =
+                tag.getLong("started_at");
+        data.runTicks = tag.getInt("run_ticks");
+        data.kills = tag.getInt("kills");
         loadLegacyStates(data, tag);
         loadStates(data, tag.getCompound("rooms"));
         for (int id : tag.getIntArray(
@@ -130,7 +154,11 @@ public final class DungeonSavedData extends SavedData {
         this.present = true;
         this.seed = seed;
         this.runOver = false;
-        this.runOverCause = CommonComponents.EMPTY;
+        this.runOverCause =
+                CommonComponents.EMPTY;
+        this.won = false;
+        this.startedAt = 0;
+        this.runTicks = this.kills = 0;
         states.clear();
         rewardDone.clear();
         rewardPending.clear();
@@ -169,6 +197,41 @@ public final class DungeonSavedData extends SavedData {
         runOver = true;
         runOverCause = cause;
         setDirty();
+    }
+
+    public void startClock(long gameTime) {
+        startedAt = gameTime;
+        setDirty();
+    }
+
+    /**
+     * Idempotent, and never turns a lost run
+     * into a won one.
+     */
+    public void winRun(long gameTime) {
+        if (runOver) return;
+        endRun(CommonComponents.EMPTY);
+        won = true;
+        runTicks = (int) Math.max(0,
+                gameTime - startedAt);
+    }
+
+    public boolean won() {
+        return won;
+    }
+
+    public int runTicks() {
+        return runTicks;
+    }
+
+    public void countKill() {
+        if (runOver) return;
+        kills++;
+        setDirty();
+    }
+
+    public int kills() {
+        return kills;
     }
 
     public long seed() {
@@ -219,7 +282,13 @@ public final class DungeonSavedData extends SavedData {
         tag.putInt("floor", floor);
         tag.putInt("layout_version", layoutVersion);
         tag.putBoolean("run_over", runOver);
-        if (runOver) tag.putString("run_over_cause", Component.Serializer.toJson(runOverCause));
+        if (runOver) tag.putString("run_over_cause",
+                Component.Serializer.toJson(
+                        runOverCause));
+        tag.putBoolean("won", won);
+        tag.putLong("started_at", startedAt);
+        tag.putInt("run_ticks", runTicks);
+        tag.putInt("kills", kills);
         CompoundTag rooms = new CompoundTag();
         states.forEach((id, state) -> rooms.putString(String.valueOf(id), state.name()));
         tag.put("rooms", rooms);

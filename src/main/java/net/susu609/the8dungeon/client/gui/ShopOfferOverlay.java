@@ -1,8 +1,11 @@
 package net.susu609.the8dungeon.client.gui;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
@@ -20,8 +23,15 @@ import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonShop;
 import net.susu609.the8dungeon.dungeon.ShopPurchase;
+import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
 
-/** Full details of the shop offer under the crosshair, as item + shop tooltips. In the room only prices are shown. */
+import java.util.List;
+
+/**
+ * Full details of the shop offer or boss
+ * Relic under the crosshair, as item + shop
+ * tooltips. In the room only prices are shown.
+ */
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ShopOfferOverlay {
     /** Blocks. Farther than the buying reach, so a player can browse without walking up to every item. */
@@ -45,8 +55,19 @@ public final class ShopOfferOverlay {
         ItemStack stack = shownItem(offer);
         if (stack.isEmpty()) return;
         int price = DungeonShop.priceOf(offer.getCustomName());
-        ShopTooltip.draw(graphics, stack, ShopTooltip.buying(price, ShopPurchase.gold(mc.player.getInventory()), false,
-                "shop.susu609.tip.right_click"), width / 2, height / 2 + BELOW);
+        List<Component> side = price == 0
+                ?
+                List.of(Component.translatable(
+                                PedestalEntity.RELIC_KEY)
+                        .withStyle(
+                                ChatFormatting.GREEN))
+                : ShopTooltip.buying(price,
+                ShopPurchase.gold(
+                        mc.player.getInventory()),
+                false,
+                "shop.susu609.tip.right_click");
+        ShopTooltip.draw(graphics, stack, side,
+                width / 2, height / 2 + BELOW);
     }
 
     /** The offer in the line of sight, null if a block or another entity is in front of it. */
@@ -58,7 +79,19 @@ public final class ShopOfferOverlay {
                 player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
                 entity -> !entity.isSpectator() && entity.isPickable(), eye.distanceToSqr(end));
         return hit != null && hit.getEntity() instanceof Interaction offer
-                && DungeonShop.priceOf(offer.getCustomName()) > 0 ? offer : null;
+                && (DungeonShop.priceOf(
+                offer.getCustomName()) > 0 ||
+                isRelicChoice(offer)) ? offer :
+                null;
+    }
+
+    private static boolean isRelicChoice(
+            Entity hitbox) {
+        return hitbox.getCustomName() != null
+                && hitbox.getCustomName()
+                .getContents() instanceof TranslatableContents name
+                && name.getKey()
+                .equals(PedestalEntity.RELIC_KEY);
     }
 
     /** The displayed item inside the hitbox. Tags stay on the server, so it is found by place. */

@@ -39,7 +39,8 @@ public class Susu609Mod {
     public static final String MODID = "susu609"; // Phải giống trong @Mod và mods.toml
     // ===== MẠNG (NETWORK): gửi dữ liệu giữa client và server =====
     private static final String
-            PROTOCOL_VERSION = "4." + DungeonLayout.VERSION;
+            PROTOCOL_VERSION =
+            "5." + DungeonLayout.VERSION;
             // Client và server phải cùng
     // phiên bản mới kết nối được
 

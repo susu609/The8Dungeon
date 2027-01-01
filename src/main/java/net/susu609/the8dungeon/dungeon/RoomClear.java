@@ -24,6 +24,9 @@ public final class RoomClear {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onMobDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
+        if (RoomTag.isRoomMob(mob))
+            DungeonSavedData.get(level)
+                    .countKill();
         // Completion is checked after the split, not while the parent is dying.
         if (mob instanceof Slime slime && slime.getSize() > 1) return;
         tryClear(level, mob);

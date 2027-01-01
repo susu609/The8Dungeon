@@ -6,16 +6,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
-import net.susu609.the8dungeon.dungeon.DungeonBuilder;
-import net.susu609.the8dungeon.dungeon.DungeonLayout;
-import net.susu609.the8dungeon.dungeon.DungeonShop;
-import net.susu609.the8dungeon.dungeon.DungeonView;
+import net.susu609.the8dungeon.dungeon.*;
 import net.susu609.the8dungeon.rune.PlayerRunes;
 import net.susu609.the8dungeon.rune.RuneDefinition;
 import net.susu609.the8dungeon.rune.RuneRegistry;
 import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -41,15 +41,65 @@ public final class Dice6 {
         return true;
     }
 
-    /** Pedestals in the box that now show another Rune. */
-    public static int rerollPedestals(ServerPlayer player, AABB box) {
-        int rerolled = 0;
+    /**
+     * Pedestals in the box that now show
+     * another Rune or Relic.
+     */
+    public static int rerollPedestals(ServerPlayer player,
+                                      AABB box) {
+        int rerolled =
+                rerollBossRelics(player, box);
         for (PedestalEntity pedestal : player.level().getEntitiesOfClass(PedestalEntity.class, box,
                 p -> !p.runeId().isEmpty())) {
             RuneDefinition next = otherRune(player, pedestal.runeId(), rune -> true);
             if (next == null) continue;
             pedestal.changeRune(player.serverLevel(), next.id());
             puff(player.serverLevel(), pedestal);
+            rerolled++;
+        }
+        return rerolled;
+    }
+
+    /**
+     * The new Relics differ from each other,
+     * from the old ones, and from what the
+     * player owns.
+     */
+    private static int rerollBossRelics(
+            ServerPlayer player, AABB box) {
+        List<PedestalEntity> pedestals =
+                player.level()
+                        .getEntitiesOfClass(
+                                PedestalEntity.class,
+                                box,
+                                p -> !p.relic()
+                                        .isEmpty());
+        List<Item> taken = new ArrayList<>(
+                pedestals.stream()
+                        .map(p -> p.relic()
+                                .getItem())
+                        .toList());
+        int rerolled = 0;
+        for (PedestalEntity pedestal :
+                pedestals) {
+            RelicItem next =
+                    pick(player.getRandom(),
+                            RelicItem.all()
+                                    .stream()
+                                    .filter(relic ->
+                                            !taken.contains(
+                                                    relic) &&
+                                                    !BossReward.owns(
+                                                            player,
+                                                            relic))
+                                    .toList());
+            if (next == null) break;
+            taken.add(next);
+            pedestal.placeRelic(
+                    player.serverLevel(),
+                    new ItemStack(next));
+            puff(player.serverLevel(),
+                    pedestal);
             rerolled++;
         }
         return rerolled;

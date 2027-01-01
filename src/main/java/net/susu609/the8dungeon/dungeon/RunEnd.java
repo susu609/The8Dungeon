@@ -1,5 +1,6 @@
 package net.susu609.the8dungeon.dungeon;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -10,7 +11,10 @@ import net.susu609.the8dungeon.Susu609Mod;
 import java.util.Collection;
 
 /**
- * Ends the run when the last living player dies; an earlier death only makes that player fall.
+ * Ends the run when the last living player
+ * dies, or when the party leaves through the
+ * exit (BossExit).
+ * An earlier death only makes that player fall.
  */
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID)
 public final class RunEnd {
@@ -35,6 +39,22 @@ public final class RunEnd {
         }
         data.endRun(dead.getCombatTracker().getDeathMessage());
         online.forEach(DungeonSync::sendRunOver);
+    }
+
+    /**
+     * The whole party left through the exit
+     * of the boss room.
+     */
+    static void win(ServerLevel level) {
+        DungeonSavedData data =
+                DungeonSavedData.get(level);
+        if (data.runOver()) return;
+        data.winRun(
+                level.getServer().overworld()
+                        .getGameTime());
+        level.getServer().getPlayerList()
+                .getPlayers().forEach(
+                        DungeonSync::sendRunOver);
     }
 
     /**

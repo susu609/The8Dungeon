@@ -90,6 +90,10 @@ public final class DungeonSync {
         DungeonView view = DungeonView.of(player.server.overworld());
         // Creative players are not part of the run and keep control of the world.
         if (view == null || !view.data().runOver() || player.isCreative()) return;
-        Susu609Mod.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player), ClientboundRunOverPacket.of(view));
+        Susu609Mod.PACKET_HANDLER.send(
+                PacketDistributor.PLAYER.with(
+                        () -> player),
+                ClientboundRunOverPacket.of(
+                        view, player));
     }
 }

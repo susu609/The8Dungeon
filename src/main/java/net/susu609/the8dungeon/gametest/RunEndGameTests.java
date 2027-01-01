@@ -169,7 +169,11 @@ public class RunEndGameTests {
         data.endRun(Component.literal("cause"));
 
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        ClientboundRunOverPacket.encode(ClientboundRunOverPacket.of(view), buf);
+        ClientboundRunOverPacket.encode(
+                ClientboundRunOverPacket.of(
+                        view,
+                        h.makeMockPlayer()),
+                buf);
         ClientboundRunOverPacket packet = new ClientboundRunOverPacket(buf);
         h.assertTrue(packet.floor() == 1 && packet.cleared() == 1 && packet.total() == ids.length,
                 "the start room and the unfinished room must not count");

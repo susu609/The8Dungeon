@@ -8,6 +8,14 @@ public interface Charger {
 
     void setCharging(boolean charging);
 
+    boolean isCountering();
+
+    /**
+     * Bị đánh trong lúc gồng: sắp lao sớm.
+     * Client đọc để diễn cử động cảnh báo.
+     */
+    void setCountering(boolean countering);
+
     default void onDashHit() {
     }      // mặc định không làm gì; boss nào cần thì override
 

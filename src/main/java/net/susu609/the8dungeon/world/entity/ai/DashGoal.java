@@ -2,6 +2,8 @@ package net.susu609.the8dungeon.world.entity.ai;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -15,6 +17,7 @@ import java.util.EnumSet;
  * <p>
  * Dòng thời gian, t đếm TĂNG từ 0 mỗi tick:
  * <pre>
+ *   Bị đánh lúc gồng (ĐÒN PHẢN): cắt ngắn NGẮM còn counterAim, KHOÁ còn counterLock.
  *   0 ──── aim ──── aim+lock ──── +dash ──── +recover
  *   NGẮM     │  KHOÁ    │    LAO     │   NGHỈ    │ xong → stop() → cooldown
  *   xoay theo│ đứng sững│ chạy thẳng │ đứng thở  │
@@ -23,10 +26,15 @@ import java.util.EnumSet;
  * Cờ MOVE + LOOK: trong suốt 4 pha, goal đi bộ / tấn công thường KHÔNG chen vào được.
  */
 public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
+    private static final float TURN_SPEED = 30F;
+            // độ mỗi tick khi NGẮM
     private final T mob;
     private final DashSettings s;
     private int cooldown;   // tick còn phải chờ trước lần dash sau (đếm lùi trong canUse)
     private int t;          // tick đã trôi qua kể từ start()
+    private int lockAt, dashAt, restAt;
+            // lúc bắt đầu KHOÁ, LAO, NGHỈ;
+            // đòn phản kéo chúng lại gần
     private Vec3 dir;       // hướng lao, chỉ trục ngang (y = 0), độ dài 1
 
     public DashGoal(T mob, DashSettings settings) {
@@ -62,6 +70,7 @@ public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
     @Override
     public void start() {
         t = 0;
+        schedule(s.aim(), s.lock());
         dir = mob.getLookAngle()      // hướng boss đang nhìn, độ dài 1, có cả trục y (nhìn lên/xuống)
                 .multiply(1, 0, 1)    // bỏ trục y → không lao lên trời hay cắm xuống đất
                 .normalize();         // bỏ y xong thì độ dài < 1 → đưa về lại 1
@@ -75,7 +84,7 @@ public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
      */
     @Override
     public boolean canContinueToUse() {
-        return t < s.aim() + s.lock() + s.dash() + s.recover();
+        return t < restAt + s.recover();
     }
 
     /**
@@ -83,6 +92,7 @@ public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
      */
     @Override
     public void stop() {
+        mob.setCountering(false);
         mob.setCharging(false);                         // luôn hạ tay, kể cả khi bị ngắt giữa pha NGẮM
         cooldown = s.cooldown();
     }
@@ -92,20 +102,19 @@ public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
     @Override
     public void tick() {
         t++;
-        int lockAt = s.aim(), dashAt = lockAt + s.lock(), restAt = dashAt + s.dash();
         LivingEntity target = mob.getTarget();
 
         if (t <= lockAt) {                                       // NGẮM: còn xoay theo người chơi
             stand();
             if (target != null) {
                 mob.getLookControl().setLookAt(target, 30F, 30F);
-                dir = target.position().subtract(mob.position()).multiply(1, 0, 1).normalize();
+                aimAt(target);
             }
             smoke();
         } else if (t <= dashAt) {                                // KHOÁ: hướng đã chốt, đứng sững
             stand();
-            mob.setYRot(yawOf(dir));                             // thân + đầu nhìn đúng hướng sẽ lao
-            mob.setYHeadRot(yawOf(dir));
+            face(yawOf(
+                    dir));                                    // thân + đầu nhìn đúng hướng sẽ lao
             smoke();
         } else if (t <= restAt) {                                // LAO: không bẻ lái
             if (mob.horizontalCollision) {
@@ -113,6 +122,7 @@ public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
                 stand();
                 return;
             }   // đâm tường: sang pha NGHỈ ngay
+            mob.setCountering(false);
             mob.setCharging(false);                              // hạ tay khi bắt đầu chạy
             mob.setDeltaMovement(dir.x * s.speed(), mob.getDeltaMovement().y, dir.z * s.speed());
             hitAround();
@@ -141,21 +151,62 @@ public class DashGoal<T extends PathfinderMob & Charger> extends Goal {
             if (hit.hurt(mob.damageSources().mobAttack(mob), s.damage())) {
                 hit.knockback(1.2, -dir.x, -dir.z);
                 mob.onDashHit();
-                t = s.aim() + s.lock() + s.dash();
+                t = restAt;
                 return;   // thoát vòng lặp, tránh gọi lại khi trúng nhiều mục tiêu
             }
         }
     }
 
     /**
-     * Bị đánh trong lúc NGẮM/KHOÁ: chốt hướng ngay và nhảy sang pha LAO ở tick sau.
+     * Bị đánh trong lúc NGẮM: lao sớm hơn,
+     * nhưng vẫn báo trước. Còn ngắm theo mục
+     * tiêu thêm
+     * counterAim, rồi KHOÁ trong counterLock
+     * . Đã KHOÁ thì hướng giữ nguyên, không
+     * ngắm lại.
      */
     public void provoke() {
-        int dashAt = s.aim() + s.lock();
-        if (t <= 0 || t > dashAt) return;                 // chỉ khi đang gồng
-        LivingEntity target = mob.getTarget();
-        if (target != null) dir = target.position().subtract(mob.position()).multiply(1, 0, 1).normalize();
-        t = dashAt;                                       // tick() tiếp theo t++ → vào nhánh LAO
+        if (t <= 0 || t >= lockAt ||
+                mob.isCountering())
+            return;   // chỉ khi còn đang
+        // ngắm, một lần
+        int aimEnd = Math.min(lockAt,
+                t + s.counterAim());
+        schedule(aimEnd, s.counterLock());
+        mob.setCountering(
+                true);                          // client thấy → rùng mình (GraveKnightModel)
+        mob.playSound(
+                SoundEvents.ARMOR_EQUIP_CHAIN,
+                1.5F, 0.7F);
+    }
+
+    private void schedule(int lockAt,
+                          int lock) {
+        this.lockAt = lockAt;
+        dashAt = lockAt + lock;
+        restAt = dashAt + s.dash();
+    }
+
+    /**
+     * Hướng lao và thân quay theo mục tiêu,
+     * để người chơi thấy nó đang nhắm vào đâu.
+     */
+    private void aimAt(LivingEntity target) {
+        Vec3 to = target.position()
+                .subtract(mob.position())
+                .multiply(1, 0, 1);
+        if (to.lengthSqr() < 1.0E-4)
+            return;              // đứng
+        // chồng lên nhau: giữ hướng cũ
+        dir = to.normalize();
+        face(Mth.approachDegrees(mob.getYRot(),
+                yawOf(dir), TURN_SPEED));
+    }
+
+    private void face(float yaw) {
+        mob.setYRot(yaw);
+        mob.setYHeadRot(yaw);
+        mob.setYBodyRot(yaw);
     }
 
     /**

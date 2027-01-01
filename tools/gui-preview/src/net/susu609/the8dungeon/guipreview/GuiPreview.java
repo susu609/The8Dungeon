@@ -18,7 +18,13 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.client.gui.screens.CharacterScreen;
+import net.susu609.the8dungeon.client.gui.screens.RunOverScreen;
 import net.susu609.the8dungeon.client.gui.screens.ShopSellScreen;
+import net.susu609.the8dungeon.network.ClientboundRunOverPacket;
+import net.susu609.the8dungeon.relic.RelicItem;
+import net.susu609.the8dungeon.rune.ClientRuneState;
+import net.susu609.the8dungeon.rune.RuneDefinition;
+import net.susu609.the8dungeon.rune.RuneRegistry;
 import net.susu609.the8dungeon.world.inventory.ShopSellMenu;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,6 +78,20 @@ public final class GuiPreview {
     private static Screen character() {
         return new CharacterScreen(null, c -> {
         });
+    }
+
+    private static Screen runOver(boolean won) {
+        ClientRuneState.runes = RuneRegistry.all().stream()
+                .limit(5).map(RuneDefinition::id).toList();
+        return new RunOverScreen(won
+                ? new ClientboundRunOverPacket(
+                Component.empty(), 1, 7, 8, true,
+                17 * 60 * 20 + 840, 23,
+                RelicItem.all().stream().limit(3)
+                        .map(ItemStack::new).toList())
+                : new ClientboundRunOverPacket(
+                Component.literal("Steve was slain by Grave Knight"),
+                1, 6, 8));
     }
 
     private static ShopSellScreen shop(boolean empty) {
@@ -136,6 +156,10 @@ public final class GuiPreview {
         SHOTS.add(new Shot("character-traits",
                 GuiPreview::character,
                 s -> pressTab(s, 2), null));
+        SHOTS.add(new Shot("run-won",
+                () -> runOver(true), none, null));
+        SHOTS.add(new Shot("run-lost",
+                () -> runOver(false), none, null));
         SHOTS.add(new Shot("shop-sell",
                 () -> shop(false),
                 GuiPreview::moveAll, null));

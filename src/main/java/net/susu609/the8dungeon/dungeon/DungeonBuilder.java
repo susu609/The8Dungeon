@@ -377,6 +377,7 @@ public final class DungeonBuilder {
         // the old offers (new dungeon = new
         // merchandise).
         DungeonShop.clear(level, area);
+        BossRewardData.get(level).clear();
     }
 
     /**

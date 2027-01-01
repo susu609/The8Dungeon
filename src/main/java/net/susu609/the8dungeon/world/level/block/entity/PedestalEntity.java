@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.susu609.the8dungeon.rune.PlayerRunes;
@@ -27,7 +28,17 @@ import java.util.UUID;
 public class PedestalEntity extends PropEntity {
     public static final String DISPLAY_TAG =
             "susu609_rune_display";
+    /**
+     * Name of the hitbox of a Relic.
+     */
+    public static final String RELIC_KEY =
+            "boss.susu609.reward.choose";
     private String runeId = "";
+    /**
+     * A Relic of the boss; never together
+     * with a Rune.
+     */
+    private ItemStack relic = ItemStack.EMPTY;
     private UUID displayId, hitboxId;
 
     public PedestalEntity(EntityType<? extends PropEntity> type, Level level) {
@@ -42,6 +53,45 @@ public class PedestalEntity extends PropEntity {
     public void placeRune(ServerLevel level,
                           String id) {
         this.runeId = id;
+        show(level, RuneItem.of(
+                ModItemsRegistry.RUNE.get(),
+                id));
+    }
+
+    /**
+     * The boss reward: BossReward decides
+     * who may take it.
+     */
+    public void placeRelic(ServerLevel level,
+                           ItemStack stack) {
+        removeVisuals(level);
+        relic = stack.copy();
+        show(level, relic);
+        // Synced to clients, unlike tags:
+        // ShopOfferOverlay reads it.
+        Entity hit = hitboxId == null ? null :
+                level.getEntity(hitboxId);
+        if (hit != null) hit.setCustomName(
+                Component.translatable(
+                        RELIC_KEY));
+    }
+
+    public void clearRelic(ServerLevel level) {
+        removeVisuals(level);
+        relic = ItemStack.EMPTY;
+        displayId = hitboxId = null;
+    }
+
+    public ItemStack relic() {
+        return relic;
+    }
+
+    /**
+     * Item above the pedestal and the hitbox
+     * around it.
+     */
+    private void show(ServerLevel level,
+                      ItemStack stack) {
         Display.ItemDisplay d =
                 EntityType.ITEM_DISPLAY.create(level);
         if (d == null) return;
@@ -50,9 +100,8 @@ public class PedestalEntity extends PropEntity {
         // định dạng lệnh /summon.
         CompoundTag tag = d.saveWithoutId(
                 new CompoundTag());
-        tag.put("item", RuneItem.of(
-                        ModItemsRegistry.RUNE.get(), id)
-                .save(new CompoundTag()));
+        tag.put("item",
+                stack.save(new CompoundTag()));
         tag.putString("billboard", "vertical");
         tag.putString("item_display", "fixed");
         CompoundTag light =
@@ -190,6 +239,8 @@ public class PedestalEntity extends PropEntity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Rune", runeId);
+        if (!relic.isEmpty()) tag.put("Relic",
+                relic.save(new CompoundTag()));
         if (displayId != null)
             tag.putUUID("RuneDisplay",
                     displayId);
@@ -201,6 +252,8 @@ public class PedestalEntity extends PropEntity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         runeId = tag.getString("Rune");
+        relic = ItemStack.of(
+                tag.getCompound("Relic"));
         displayId = tag.hasUUID("RuneDisplay") ?
                 tag.getUUID("RuneDisplay") :
                 null;

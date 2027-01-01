@@ -29,6 +29,7 @@ public final class DungeonService {
         DungeonBuilder.build(level, layout, DungeonBuilder.fixedOrigin(params), world);
         DungeonSavedData data = DungeonSavedData.get(level);
         data.set(seed, floor);
+        data.startClock(level.getGameTime());
         data.setState(layout.start().id(), RoomState.CLEARED);   // phòng vào: coi như đã khám phá
         level.setDefaultSpawnPos(BlockPos.containing(startPos(layout)), 0F);   // chết thì hồi sinh trong phòng vào
         cached = layout;
