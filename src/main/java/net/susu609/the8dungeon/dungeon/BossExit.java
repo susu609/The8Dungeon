@@ -8,10 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.WallTorchBlock;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -33,6 +30,7 @@ import java.util.List;
  */
 public final class BossExit {
     private static final int STEPS = 4;
+    private static final int GATEWAY_HEIGHT = 4;
     /**
      * Blocks below the floor surface that
      * count as having left: two steps down.
@@ -116,6 +114,16 @@ public final class BossExit {
     }
 
     /**
+     * The stairwell and the gateway around it.
+     */
+    private static AABB builtArea(
+            DungeonView view,
+            DungeonLayout.Room room) {
+        return area(view, room).inflate(1, 0,
+                1);
+    }
+
+    /**
      * Nobody may fall in because the floor
      * opened under them.
      */
@@ -127,7 +135,8 @@ public final class BossExit {
                 .noneMatch(
                         p -> p.getBoundingBox()
                                 .intersects(
-                                        area(view,
+                                        builtArea(
+                                                view,
                                                 room)));
     }
 
@@ -138,6 +147,7 @@ public final class BossExit {
         for (int step = 0; step < STEPS; step++)
             carveStep(level, view, room, step);
         placeEnd(level, view, room);
+        placeGateway(level, view, room);
         Vec3 at = fromCenter(view, room,
                 stepAhead(view, room, 1), 0);
         level.playSound(null, at.x, at.y, at.z,
@@ -158,7 +168,7 @@ public final class BossExit {
         for (ItemEntity item :
                 level.getEntitiesOfClass(
                 ItemEntity.class,
-                area(view, room)))
+                        builtArea(view, room)))
             item.teleportTo(safe.x, safe.y,
                     safe.z);
     }
@@ -207,6 +217,48 @@ public final class BossExit {
             level.setBlock(
                     floor.below(step + 1),
                     bricks, FLAGS);
+        }
+    }
+
+    /**
+     * Over the first step, higher than the
+     * pedestals: the stairs are a hole in the
+     * floor and cannot be seen from the door.
+     */
+    private static void placeGateway(
+            ServerLevel level, DungeonView view,
+            DungeonLayout.Room room) {
+        for (double right = -1.5; right <= 1.5;
+             right++) {
+            BlockPos floor =
+                    BlockPos.containing(
+                                    fromCenter(view,
+                                            room,
+                                            stepAhead(
+                                                    view,
+                                                    room,
+                                                    0),
+                                            right))
+                            .below();
+            boolean side = Math.abs(right) > 1;
+            for (int up = 1;
+                 side && up < GATEWAY_HEIGHT;
+                 up++)
+                level.setBlock(floor.above(up),
+                        Blocks.STONE_BRICKS.defaultBlockState(),
+                        FLAGS);
+            level.setBlock(
+                    floor.above(GATEWAY_HEIGHT),
+                    Blocks.CHISELED_STONE_BRICKS.defaultBlockState(),
+                    FLAGS);
+            if (!side) level.setBlock(
+                    floor.above(
+                            GATEWAY_HEIGHT - 1),
+                    Blocks.LANTERN.defaultBlockState()
+                            .setValue(
+                                    LanternBlock.HANGING,
+                                    true),
+                    FLAGS);
         }
     }
 

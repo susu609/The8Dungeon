@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,hinge=left": {
+      "model": "susu609:block/library_lintel_left"
+    },
+    "facing=north,hinge=right": {
+      "model": "susu609:block/library_lintel_right"
+    },
+    "facing=east,hinge=left": {
+      "model": "susu609:block/library_lintel_left",
+      "y": 90
+    },
+    "facing=east,hinge=right": {
+      "model": "susu609:block/library_lintel_right",
+      "y": 90
+    },
+    "facing=south,hinge=left": {
+      "model": "susu609:block/library_lintel_left",
+      "y": 180
+    },
+    "facing=south,hinge=right": {
+      "model": "susu609:block/library_lintel_right",
+      "y": 180
+    },
+    "facing=west,hinge=left": {
+      "model": "susu609:block/library_lintel_left",
+      "y": 270
+    },
+    "facing=west,hinge=right": {
+      "model": "susu609:block/library_lintel_right",
+      "y": 270
+    }
+  }
+}

@@ -17,16 +17,13 @@ import net.susu609.the8dungeon.init.ModItemsRegistry;
 import net.susu609.the8dungeon.keyword.Keyword;
 import net.susu609.the8dungeon.keyword.KeywordColumns;
 import net.susu609.the8dungeon.keyword.KeywordText;
+import net.susu609.the8dungeon.keyword.PanelPlace;
 import net.susu609.the8dungeon.world.item.RuneItem;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -183,6 +180,69 @@ public class KeywordGameTests {
                         layout.hint() != null,
                 "7 boxes in one column: " +
                         layout);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty",
+            batch = "keyword")
+    public static void offerPanelNeverCoversTheItem(
+            GameTestHelper h) {
+        int width = 300, height = 190;
+        for (int[] screen : new int[][]{
+                {320, 240}, {480, 270},
+                {640, 360}, {1920, 1080}})
+            for (float half : new float[]{9, 30,
+                    70})
+                for (float x = half;
+                     x < screen[0] - half;
+                     x += 13)
+                    for (float y = 0;
+                         y < screen[1];
+                         y += 17) {
+                        PanelPlace p =
+                                PanelPlace.beside(
+                                        screen[0],
+                                        screen[1],
+                                        new PanelPlace.Item(
+                                                x -
+                                                        half,
+                                                y -
+                                                        half,
+                                                x +
+                                                        half,
+                                                y +
+                                                        half),
+                                        width,
+                                        height,
+                                        0.8F);
+                        float right = p.x() +
+                                width *
+                                        p.scale();
+                        h.assertTrue(
+                                p.scale() > 0 &&
+                                        (p.x() >=
+                                                x +
+                                                        half ||
+                                                right <=
+                                                        x -
+                                                                half),
+                                "covers the item: " +
+                                        p);
+                        h.assertTrue(
+                                p.x() > 3.9 &&
+                                        right <
+                                                screen[0] -
+                                                        3.9 &&
+                                        p.y() >
+                                                3.9 &&
+                                        p.y() +
+                                                height *
+                                                        p.scale() <
+                                                screen[1] -
+                                                        3.9,
+                                "off screen: " +
+                                        p);
+                    }
         h.succeed();
     }
 

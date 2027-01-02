@@ -1,6 +1,7 @@
 package net.susu609.the8dungeon.init;
 
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.StandingAndWallBlockItem;
@@ -10,16 +11,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.susu609.the8dungeon.Susu609Mod;
-import net.susu609.the8dungeon.relic.AimZone;
-import net.susu609.the8dungeon.relic.CrackedHourglass;
-import net.susu609.the8dungeon.relic.Dice6;
-import net.susu609.the8dungeon.relic.EmberWand;
-import net.susu609.the8dungeon.relic.IronHook;
-import net.susu609.the8dungeon.relic.PocketMirror;
-import net.susu609.the8dungeon.relic.RelicItem;
-import net.susu609.the8dungeon.relic.RustyBell;
-import net.susu609.the8dungeon.relic.SwiftstepBoots;
-import net.susu609.the8dungeon.relic.WornWhetstone;
+import net.susu609.the8dungeon.relic.*;
 import net.susu609.the8dungeon.world.combat.SlowedTime;
 
 /** Toàn bộ đăng ký item của mod nằm ở đây. */
@@ -32,6 +24,24 @@ public final class ModItemsRegistry {
     public static final RegistryObject<Item> TORCH_OFF = ITEMS.register("torch_off",
             () -> new StandingAndWallBlockItem(ModBlocksRegistry.TORCH_OFF.get(),
                     ModBlocksRegistry.WALL_TORCH_OFF.get(), new Item.Properties(), Direction.DOWN));
+
+    public static final RegistryObject<Item>
+            DRESSED_STONE =
+            ITEMS.register("dressed_stone",
+                    () -> new BlockItem(
+                            ModBlocksRegistry.DRESSED_STONE.get(),
+                            new Item.Properties()));
+
+    static {
+        ModBlocksRegistry.LINTELS.values()
+                .forEach(
+                        lintel -> ITEMS.register(
+                                lintel.getId()
+                                        .getPath(),
+                                () -> new BlockItem(
+                                        lintel.get(),
+                                        new Item.Properties())));
+    }
 
     // Một item cho mọi Rune; Rune cụ thể nằm
     // trong NBT (xem RuneItem).

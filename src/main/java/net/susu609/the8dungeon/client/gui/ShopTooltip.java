@@ -62,16 +62,26 @@ public final class ShopTooltip {
                             top - FRAME));
     }
 
-    /** For something the shop sells. actionKey: how to buy it here. */
-    public static List<Component> buying(int price, int gold, boolean sold, String actionKey) {
+    /**
+     * What something the shop sells costs.
+     */
+    public static List<Component> buying(
+            int price, int gold, boolean sold) {
         if (sold) return List.of(Component.translatable("shop.susu609.sold").withStyle(ChatFormatting.GRAY));
-        Component action = gold < price
-                ? Component.translatable("shop.susu609.tip.missing", price - gold).withStyle(ChatFormatting.RED)
-                : Component.translatable(actionKey).withStyle(ChatFormatting.GREEN);
-        return List.of(
+        List<Component> lines =
+                new ArrayList<>(List.of(
                 Component.translatable("shop.susu609.tip.price", price).withStyle(ChatFormatting.GOLD),
-                Component.translatable("screen.susu609.shop.have", gold).withStyle(ChatFormatting.GRAY),
-                action);
+                Component.translatable(
+                        "screen.susu609.shop" +
+                                ".have",
+                        gold).withStyle(
+                        ChatFormatting.GRAY)));
+        if (gold < price)
+            lines.add(Component.translatable(
+                    "shop.susu609.tip.missing",
+                    price - gold).withStyle(
+                    ChatFormatting.RED));
+        return lines;
     }
 
     /** For something the player owns. */
@@ -91,7 +101,8 @@ public final class ShopTooltip {
     }
 
     /** The item's own tooltip, with count and condition. */
-    private static List<Component> itemLines(Minecraft mc, ItemStack stack) {
+    static List<Component> itemLines(
+            Minecraft mc, ItemStack stack) {
         List<Component> lines = new ArrayList<>(stack.getTooltipLines(mc.player, TooltipFlag.NORMAL));
         if (stack.getCount() > 1) lines.set(0, lines.get(0).copy().append(" ×" + stack.getCount()));
         // The durability bar is enough for a
@@ -102,21 +113,28 @@ public final class ShopTooltip {
         return lines;
     }
 
-    private static List<FormattedCharSequence> wrap(Font font, List<Component> lines, int width) {
+    static List<FormattedCharSequence> wrap(
+            Font font, List<Component> lines,
+            int width) {
         return lines.stream().flatMap(line -> line.getString().isEmpty()
                 ? Stream.of(FormattedCharSequence.EMPTY) : font.split(line, width).stream()).toList();
     }
 
-    private static int width(Font font, List<FormattedCharSequence> lines) {
+    static int width(Font font,
+                     List<FormattedCharSequence> lines) {
         return lines.stream().mapToInt(font::width).max().orElse(0);
     }
 
     /** Same as vanilla: 10 px per line, 2 more below the first. */
-    private static int height(List<FormattedCharSequence> lines) {
-        return lines.size() == 1 ? 8 : 2 + lines.size() * 10;
+    static int height(List<FormattedCharSequence> lines) {
+        return lines.size() == 1 ? 8 : 2 + lines.size() *
+                10;
     }
 
-    private static void drawAt(GuiGraphics graphics, Font font, List<FormattedCharSequence> lines, int x, int y) {
+    static void drawAt(GuiGraphics graphics,
+                       Font font,
+                       List<FormattedCharSequence> lines,
+                       int x, int y) {
         graphics.renderTooltip(font, lines, (screenWidth, screenHeight, mouseX, mouseY, width, height) ->
                 new Vector2i(x, y), x, y);
     }

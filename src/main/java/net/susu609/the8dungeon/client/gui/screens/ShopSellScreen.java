@@ -14,19 +14,17 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.susu609.the8dungeon.Susu609Mod;
+import net.susu609.the8dungeon.client.gui.OfferPanel;
 import net.susu609.the8dungeon.client.gui.ShopTooltip;
 import net.susu609.the8dungeon.dungeon.ShopOffers;
 import net.susu609.the8dungeon.dungeon.ShopOffers.Offer;
 import net.susu609.the8dungeon.dungeon.ShopPrices;
 import net.susu609.the8dungeon.init.ModMenusRegistry;
+import net.susu609.the8dungeon.keyword.PanelPlace;
 import net.susu609.the8dungeon.world.inventory.ShopSellMenu;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Goods of the shop in slots on the left
@@ -220,6 +218,22 @@ public class ShopSellScreen
                         my >= top + GOODS_H);
     }
 
+    /** Item tooltip + what the shop pays. */
+    @Override
+    protected void renderTooltip(
+            @NotNull GuiGraphics g, int mx, int my) {
+        if (!menu.getCarried().isEmpty()) return;
+        if (hoveredSlot != null &&
+                hoveredSlot.hasItem())
+            ShopTooltip.draw(g, hoveredSlot.getItem(),
+                    ShopTooltip.selling(
+                            hoveredSlot.getItem()),
+                    mx, my);
+        for (OfferSlot slot : goods)
+            if (slot.isHovered())
+                slot.renderTip(g);
+    }
+
     /** One offer in a slot. Click = buy; off when
      * sold, red when too expensive. */
     private final class OfferSlot
@@ -264,14 +278,16 @@ public class ShopSellScreen
                         0);
         }
 
-        private void renderTip(GuiGraphics g, int mx,
-                               int my) {
-            ShopTooltip.draw(g, offer().stack,
+        private void renderTip(GuiGraphics g) {
+            OfferPanel.draw(g, offer().stack,
                     ShopTooltip.buying(offer().price,
                             playerGold(),
-                            menu.isSold(index),
-                            "shop.susu609.tip.click"),
-                    mx, my);
+                            menu.isSold(index)),
+                    new PanelPlace.Item(getX(),
+                            getY(),
+                            getX() + width,
+                            getY() + height),
+                    1F);
         }
 
         @Override
@@ -279,22 +295,6 @@ public class ShopSellScreen
                 @NotNull NarrationElementOutput out) {
             defaultButtonNarrationText(out);
         }
-    }
-
-    /** Item tooltip + what the shop pays. */
-    @Override
-    protected void renderTooltip(
-            @NotNull GuiGraphics g, int mx, int my) {
-        if (!menu.getCarried().isEmpty()) return;
-        if (hoveredSlot != null &&
-                hoveredSlot.hasItem())
-            ShopTooltip.draw(g, hoveredSlot.getItem(),
-                    ShopTooltip.selling(
-                            hoveredSlot.getItem()),
-                    mx, my);
-        for (OfferSlot slot : goods)
-            if (slot.isHovered())
-                slot.renderTip(g, mx, my);
     }
 
     /** Mirrors the server's ALL rule. */

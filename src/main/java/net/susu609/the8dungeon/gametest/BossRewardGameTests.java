@@ -10,6 +10,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -348,6 +349,9 @@ public class BossRewardGameTests {
                                         .equals(s.data()
                                                 .relics()),
                         "lost after reload");
+                Item secondRelic =
+                        offered.get(1).relic()
+                                .getItem();
                 h.assertTrue(BossReward.take(
                                 s.party().get(0),
                                 offered.get(0)),
@@ -362,9 +366,15 @@ public class BossRewardGameTests {
                                 "for the " +
                                 "second " +
                                 "player");
-                h.assertTrue(BossReward.take(
+                // On the pedestal itself,
+                // not on
+                // the Relic above it.
+                offered.get(1).interact(
+                        s.party().get(1),
+                        InteractionHand.MAIN_HAND);
+                h.assertTrue(BossReward.owns(
                                 s.party().get(1),
-                                offered.get(1)) &&
+                                secondRelic) &&
                                 s.offered().isEmpty(),
                         "all chosen: the rest" +
                                 " must vanish");

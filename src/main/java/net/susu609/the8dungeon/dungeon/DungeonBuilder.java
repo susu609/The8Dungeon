@@ -48,8 +48,10 @@ public final class DungeonBuilder {
     private static final int CELL = RoomPreset.CELL;
     private static final int HEIGHT = RoomPreset.INTERIOR_HEIGHT;
     private static final int DOOR_HEIGHT = 3;
-    private static final int WALL_A = 15, WALL_B = 16;     // hai lớp tường của cửa
-    private static final int DOOR_LO = 7, DOOR_HI = 8;     // hai block của lỗ cửa
+    static final int WALL_A = 15, WALL_B = 16;
+            // hai lớp tường của cửa
+    static final int DOOR_LO = 7, DOOR_HI = 8;
+            // hai block của lỗ cửa
     private static final double PLAYER_HALF =
             0.3;
             // half of the player's hitbox width
@@ -331,8 +333,20 @@ public final class DungeonBuilder {
         // tường cạnh lỗ (local 6 và 9) vẫn
         // là gạch nên đuốc có chỗ bám.
         for (Door door : layout.doors()) {
+            boolean sign =
+                    SignedDoor.hasSign(layout,
+                            door);
             placeDoorTorches(level, world, door,
-                    origin);
+                    origin, sign ?
+                            SignedDoor.TORCH_GAP :
+                            0,
+                    sign ?
+                            SignedDoor.TORCH_RISE :
+                            0);
+            if (sign)
+                SignedDoor.decorate(level,
+                        layout,
+                        door, origin);
         }
         for (Door door : layout.doors()) {
             placeDoorGate(level, door, origin);
@@ -630,10 +644,16 @@ public final class DungeonBuilder {
             }
     }
 
-    private static void placeDoorTorches(ServerLevel level, WorldRandom world, Door door, BlockPos origin) {
+    private static void placeDoorTorches(
+            ServerLevel level,
+            WorldRandom world, Door door,
+            BlockPos origin, int gap,
+            int rise) {
         BlockPos base = doorBase(door, origin);
-        int y = origin.getY() + 2;
-        for (int side : new int[]{TORCH_SIDE_LO, TORCH_SIDE_HI}) {
+        int y = origin.getY() + 2 + rise;
+        for (int side : new int[]{
+                TORCH_SIDE_LO - gap,
+                TORCH_SIDE_HI + gap}) {
             if (door.east()) {
                 placeTorch(level, world, new BlockPos(base.getX() + TORCH_IN_A, y, base.getZ() + side), Direction.WEST);
                 placeTorch(level, world, new BlockPos(base.getX() + TORCH_IN_B, y, base.getZ() + side), Direction.EAST);

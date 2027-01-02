@@ -187,7 +187,7 @@ public final class KeywordTooltip {
         }
     }
 
-    private static List<FormattedCharSequence> text(
+    static List<FormattedCharSequence> text(
             Font font, Keyword keyword) {
         List<FormattedCharSequence> lines =
                 new ArrayList<>(font.split(

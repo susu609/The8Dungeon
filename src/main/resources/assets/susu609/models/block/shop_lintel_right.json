@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "susu609:block/shop_lintel_right",
+    "side": "susu609:block/dressed_stone",
+    "top": "susu609:block/dressed_stone"
+  }
+}

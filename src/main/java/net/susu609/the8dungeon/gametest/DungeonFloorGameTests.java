@@ -4,11 +4,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WallTorchBlock;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.susu609.the8dungeon.dungeon.*;
+import net.susu609.the8dungeon.init.ModBlocksRegistry;
 import net.susu609.the8dungeon.world.WorldRandom;
+import net.susu609.the8dungeon.world.level.block.SignLintelBlock;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 
 import java.util.EnumMap;
@@ -103,6 +107,7 @@ public class DungeonFloorGameTests {
                 origin.getZ() + layout.params().gridD() * 16);
         h.assertTrue(level.getEntitiesOfClass(GateEntity.class, area).size() == layout.doors().size(),
                 "Floor 2 gate count differs from layout");
+        checkSigns(h, layout, origin);
         boolean longRoom = false;
         for (DungeonLayout.Room room : layout.rooms()) {
             BlockPos center = BlockPos.containing(DungeonBuilder.roomCenter(origin, room));
@@ -114,5 +119,157 @@ public class DungeonFloorGameTests {
         }
         h.assertTrue(longRoom, "Fixture must include a 16x32 room");
         h.succeed();
+    }
+
+    /**
+     * They hang outside the zone that
+     * obstacles and plants leave free at a
+     * door.
+     */
+    @GameTest(batch = "floor_layout",
+            template = "empty",
+            timeoutTicks = 600)
+    public static void signedDoorsKeepTheirTorches(
+            GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos origin = new BlockPos(
+                h.absolutePos(BlockPos.ZERO)
+                        .getX() & ~15, 0,
+                (h.absolutePos(BlockPos.ZERO)
+                        .getZ() & ~15) + 12288);
+        for (long seed = 1; seed <= 8; seed++) {
+            DungeonLayout layout =
+                    DungeonLayout.generate(seed,
+                            1);
+            DungeonBuilder.build(level, layout,
+                    origin,
+                    DungeonLayout.floorRandom(
+                            seed, 1));
+            AABB area = new AABB(
+                    origin).expandTowards(
+                    layout.params().gridW() *
+                            16,
+                    DungeonBuilder.totalHeight(),
+                    layout.params().gridD() *
+                            16);
+            for (GateEntity gate :
+                    level.getEntitiesOfClass(
+                    GateEntity.class, area)) {
+                var around =
+                        BlockPos.betweenClosedStream(
+                                        gate.getBoundingBox()
+                                                .inflate(
+                                                        3,
+                                                        1,
+                                                        3))
+                                .map(BlockPos::immutable)
+                                .toList();
+                if (around.stream().noneMatch(
+                        p -> isWholeSign(level,
+                                p))) continue;
+                long torches =
+                        around.stream().filter(
+                                        p -> level.getBlockState(
+                                                        p)
+                                                .getBlock() instanceof WallTorchBlock)
+                                .count();
+                h.assertTrue(torches == 4,
+                        "Seed " + seed + ": " +
+                                torches +
+                                " torches at " +
+                                "a door with " +
+                                "a sign");
+            }
+        }
+        h.succeed();
+    }
+
+    /**
+     * Every door of a special room shows
+     * that room's sign, and only on the
+     * other side.
+     */
+    private static void checkSigns(
+            GameTestHelper h,
+            DungeonLayout layout,
+            BlockPos origin) {
+        var level = h.getLevel();
+        BlockPos lintels = origin.above(4);
+        long expected = 0, signs = 0, stones =
+                0;
+        for (DungeonLayout.Room room :
+                layout.rooms())
+            if (ModBlocksRegistry.LINTELS.containsKey(
+                    layout.roleOf(room)))
+                expected += layout.exitsOf(room)
+                        .size();
+        for (BlockPos p :
+                BlockPos.betweenClosed(
+                lintels,
+                lintels.offset(layout.params()
+                                .gridW() * 16
+                        , 0,
+                        layout.params()
+                                .gridD() *
+                                16))) {
+            if (level.getBlockState(p)
+                    .is(ModBlocksRegistry.DRESSED_STONE.get()))
+                stones++;
+            if (!isWholeSign(level, p))
+                continue;
+            signs++;
+            var state = level.getBlockState(p);
+            BlockPos behind = p.relative(
+                            state.getValue(
+                                            SignLintelBlock.FACING)
+                                    .getOpposite())
+                    .subtract(origin);
+            var role = layout.roleOf(
+                    layout.roomAt(
+                            behind.getX() >> 4,
+                            behind.getZ() >>
+                                    4));
+            h.assertTrue(
+                    ModBlocksRegistry.LINTELS.containsKey(
+                            role)
+                            && state.is(
+                            ModBlocksRegistry.LINTELS.get(
+                                            role)
+                                    .get()),
+                    "Wrong sign on the door " +
+                            "of a " +
+                            role);
+        }
+        h.assertTrue(expected > 0 &&
+                        signs == expected &&
+                        stones == 2 * signs,
+                "Doors with a sign: " + signs +
+                        ", expected " +
+                        expected);
+    }
+
+    /**
+     * The left half at pos, the right half
+     * beside it, both seen from the room.
+     */
+    private static boolean isWholeSign(
+            net.minecraft.server.level.ServerLevel level,
+            BlockPos pos) {
+        var left = level.getBlockState(pos);
+        if (!(left.getBlock() instanceof SignLintelBlock)
+                || left.getValue(
+                SignLintelBlock.SIDE) !=
+                DoorHingeSide.LEFT)
+            return false;
+        var facing = left.getValue(
+                SignLintelBlock.FACING);
+        return level.getBlockState(
+                pos.relative(facing)).isAir()
+                && level.getBlockState(
+                pos.relative(
+                        facing.getCounterClockWise()))
+                == left.setValue(
+                SignLintelBlock.SIDE,
+                DoorHingeSide.RIGHT);
     }
 }

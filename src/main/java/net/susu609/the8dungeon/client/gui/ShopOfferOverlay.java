@@ -1,11 +1,11 @@
 package net.susu609.the8dungeon.client.gui;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
@@ -23,6 +23,8 @@ import net.minecraftforge.fml.common.Mod;
 import net.susu609.the8dungeon.Susu609Mod;
 import net.susu609.the8dungeon.dungeon.DungeonShop;
 import net.susu609.the8dungeon.dungeon.ShopPurchase;
+import net.susu609.the8dungeon.keyword.PanelPlace;
+import net.susu609.the8dungeon.world.item.RuneItem;
 import net.susu609.the8dungeon.world.level.block.entity.PedestalEntity;
 
 import java.util.List;
@@ -30,14 +32,27 @@ import java.util.List;
 /**
  * Full details of the shop offer or boss
  * Relic under the crosshair, as item + shop
- * tooltips. In the room only prices are shown.
+ * tooltips that hang next to it in the room.
  */
 @Mod.EventBusSubscriber(modid = Susu609Mod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ShopOfferOverlay {
     /** Blocks. Farther than the buying reach, so a player can browse without walking up to every item. */
     private static final double LOOK_RANGE = 6;
-    /** Puts the top of the tooltips at the height of the crosshair. */
-    private static final int BELOW = 12;
+    /**
+     * Size of a tooltip pixel in blocks, like a
+     * sign that hangs next to the item.
+     */
+    private static final float PIXEL = 0.006F;
+    /**
+     * Smallest size of a tooltip pixel in real
+     * pixels: smaller text is not readable.
+     */
+    private static final float READABLE = 1.5F;
+    private static final float LARGEST = 0.8F;
+    /**
+     * Half the size of a shown item.
+     */
+    private static final float ITEM = 0.45F;
 
     private ShopOfferOverlay() {
     }
@@ -54,20 +69,57 @@ public final class ShopOfferOverlay {
         if (offer == null) return;
         ItemStack stack = shownItem(offer);
         if (stack.isEmpty()) return;
+        boolean shown = isOffer(offer);
+        if (!shown &&
+                !(stack.getItem() instanceof RuneItem))
+            return;
+        // Only where a click reaches it.
+        if (mc.hitResult instanceof EntityHitResult)
+            InteractHint.draw(graphics,
+                    mc.font);
+        // A found Rune is not explained here.
+        if (!shown) return;
         int price = DungeonShop.priceOf(offer.getCustomName());
         List<Component> side = price == 0
-                ?
-                List.of(Component.translatable(
-                                PedestalEntity.RELIC_KEY)
-                        .withStyle(
-                                ChatFormatting.GREEN))
-                : ShopTooltip.buying(price,
+                ? List.of() :
+                ShopTooltip.buying(price,
                 ShopPurchase.gold(
                         mc.player.getInventory()),
-                false,
-                "shop.susu609.tip.right_click");
-        ShopTooltip.draw(graphics, stack, side,
-                width / 2, height / 2 + BELOW);
+                false);
+        draw(graphics, offer, stack, side,
+                (float) mc.getWindow()
+                        .getGuiScale());
+    }
+
+    /**
+     * Next to the item in the world, larger
+     * when the player is near.
+     */
+    private static void draw(
+            GuiGraphics graphics, Entity offer,
+            ItemStack stack,
+            List<Component> cost,
+            float guiScale) {
+        WorldToScreen.Spot spot =
+                WorldToScreen.find(graphics,
+                        offer.getBoundingBox()
+                                .getCenter());
+        if (spot == null) return;
+        float half = ITEM * spot.perBlock();
+        float smallest =
+                Math.min(1,
+                        READABLE / guiScale);
+        OfferPanel.draw(graphics, stack, cost,
+                new PanelPlace.Item(
+                        spot.x() - half,
+                        spot.y() - half,
+                        spot.x() + half,
+                        spot.y() + half),
+                Mth.clamp(
+                        PIXEL * spot.perBlock(),
+                        smallest,
+                        Math.max(smallest,
+                                LARGEST)));
     }
 
     /** The offer in the line of sight, null if a block or another entity is in front of it. */
@@ -77,12 +129,26 @@ public final class ShopOfferOverlay {
         Vec3 end = block.getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end,
                 player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
-                entity -> !entity.isSpectator() && entity.isPickable(), eye.distanceToSqr(end));
-        return hit != null && hit.getEntity() instanceof Interaction offer
-                && (DungeonShop.priceOf(
-                offer.getCustomName()) > 0 ||
-                isRelicChoice(offer)) ? offer :
-                null;
+                entity -> !entity.isSpectator() && entity.isPickable(), eye.distanceToSqr(
+                        end));
+        if (hit == null) return null;
+        Entity target =
+                hit.getEntity() instanceof PedestalEntity pedestal
+                        ?
+                        pedestal.shownHitbox() :
+                        hit.getEntity();
+        return target instanceof Interaction offer ?
+                offer : null;
+    }
+
+    /**
+     * Has a price or is a Relic of the boss.
+     */
+    private static boolean isOffer(
+            Entity hitbox) {
+        return DungeonShop.priceOf(
+                hitbox.getCustomName()) > 0 ||
+                isRelicChoice(hitbox);
     }
 
     private static boolean isRelicChoice(
