@@ -15,7 +15,8 @@ import net.susu609.the8dungeon.dungeon.RoomState;
 @PrefixGameTestTemplate(false)
 public class LayoutVersionGameTests {
     /** Layouts of VERSION. After a wanted change: raise VERSION, then put the new number here. */
-    private static final int FINGERPRINT = 956143174;
+    private static final int FINGERPRINT =
+            1627710016;
 
     @GameTest(template = "empty")
     public static void changedLayoutNeedsNewVersion(GameTestHelper h) {

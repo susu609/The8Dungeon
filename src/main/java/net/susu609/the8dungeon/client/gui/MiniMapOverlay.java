@@ -346,7 +346,14 @@ public final class MiniMapOverlay {
 
             int iconU = iconU(layout.roleOf(room));
             if (iconU >= 0) {
-                g.blit(ICONS, sx, sy, 8, 8, iconU, V_ICON, 16, 16, TEX, TEX);
+                // giữa phòng, kể cả phòng
+                // dài 2 ô
+                g.blit(ICONS, sx +
+                                (w - 1) * CELL_PX / 2,
+                        sy + (h - 1) * CELL_PX /
+                                2, 8, 8, iconU,
+                        V_ICON, 16, 16, TEX,
+                        TEX);
             }
         }
     }

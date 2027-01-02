@@ -15,9 +15,7 @@ import net.susu609.the8dungeon.world.WorldRandom;
 import net.susu609.the8dungeon.world.level.block.SignLintelBlock;
 import net.susu609.the8dungeon.world.level.block.entity.GateEntity;
 
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @GameTestHolder("susu609")
 @PrefixGameTestTemplate(false)
@@ -55,6 +53,136 @@ public class DungeonFloorGameTests {
             }
             h.assertTrue(count.getOrDefault(DungeonLayout.Role.MYSTERY, 0) == 2, "Mystery count: " + seed);
         }
+        h.succeed();
+    }
+
+    @GameTest(batch = "floor_layout",
+            template = "empty")
+    public static void bossRoomIsLongDeadEnd(
+            GameTestHelper h) {
+        for (int floor = 1; floor <= 2; floor++)
+            for (long seed = 0; seed < 512;
+                 seed++) {
+                DungeonLayout layout =
+                        DungeonLayout.generate(
+                                seed, floor);
+                for (DungeonLayout.Room room
+                        : layout.rooms()) {
+                    boolean boss =
+                            layout.roleOf(
+                                    room) ==
+                                    DungeonLayout.Role.BOSS;
+                    int cells = room.cellsX() *
+                            room.cellsZ();
+                    String at =
+                            " floor " + floor +
+                                    " seed " +
+                                    seed;
+                    if (boss) h.assertTrue(
+                            cells == 2 &&
+                                    layout.degree(
+                                            room.id()) ==
+                                            1
+                                    &&
+                                    layout.distanceFromStart(
+                                            room) >=
+                                            2,
+                            "Bad boss room:" +
+                                    at);
+                    else if (floor == 1)
+                        h.assertTrue(cells == 1,
+                                "Long room that is not the boss:" +
+                                        at);
+                }
+            }
+        h.succeed();
+    }
+
+    /**
+     * Door on the short and on the long
+     * wall, room along X and along Z.
+     */
+    @GameTest(batch = "floor_layout",
+            template = "empty",
+            timeoutTicks = 600)
+    public static void bossRoomIsLitOnBothLongWalls(
+            GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos origin = new BlockPos(
+                h.absolutePos(BlockPos.ZERO)
+                        .getX() & ~15, 0,
+                (h.absolutePos(BlockPos.ZERO)
+                        .getZ() & ~15) + 16384);
+        Set<String> shapes = new HashSet<>();
+        for (long seed = 0;
+             seed < 200 && shapes.size() < 4;
+             seed++) {
+            DungeonLayout layout =
+                    DungeonLayout.generate(seed,
+                            1);
+            DungeonLayout.Room boss =
+                    layout.rooms().stream()
+                            .filter(r ->
+                                    layout.roleOf(
+                                            r) ==
+                                            DungeonLayout.Role.BOSS)
+                            .findFirst()
+                            .orElseThrow();
+            char side =
+                    layout.exitsOf(boss).get(0)
+                            .side();
+            boolean alongX = boss.cellsX() == 2;
+            boolean shortDoor = alongX ==
+                    (side == 'E' ||
+                            side == 'W');
+            if (!shapes.add(
+                    alongX + "/" + shortDoor))
+                continue;
+            DungeonBuilder.build(level, layout,
+                    origin,
+                    DungeonLayout.floorRandom(
+                            seed, 1));
+            int torches = 0;
+            for (BlockPos pos :
+                    BlockPos.betweenClosed(
+                    DungeonBuilder.roomCorner(
+                                    origin,
+                                    boss)
+                            .offset(1, 1, 1),
+                    DungeonBuilder.roomCorner(
+                                    origin,
+                                    boss)
+                            .offset(boss.cellsX() *
+                                            16 - 2, 4,
+                                    boss.cellsZ() *
+                                            16 -
+                                            2))) {
+                var state = level.getBlockState(
+                        pos);
+                if (!state.is(
+                        Blocks.WALL_TORCH) &&
+                        !state.is(
+                                ModBlocksRegistry.WALL_TORCH_OFF.get()))
+                    continue;
+                torches++;
+                h.assertTrue(
+                        state.canSurvive(level,
+                                pos),
+                        "Torch without a " +
+                                "wall, seed " +
+                                seed);
+            }
+            // 4 on the long walls + 2 at the
+            // door, which takes the place of
+            // one on a long wall
+            h.assertTrue(torches ==
+                            (shortDoor ? 6 : 5),
+                    "Torches: " + torches +
+                            ", seed " + seed);
+        }
+        h.assertTrue(shapes.size() == 4,
+                "Shapes not covered: " +
+                        shapes);
         h.succeed();
     }
 

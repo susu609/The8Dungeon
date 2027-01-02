@@ -10,7 +10,9 @@ import java.util.*;
  * <p>
  * Quy trình (cùng seed thì cùng kết quả):
  * Pha 1: mọc cây phòng từ phòng vào, cho đến khi đủ số phòng.
- * Pha 2: ensureDeadEnds, thêm phòng cụt (có thể kèm phòng cầu nối) cho đủ số tối thiểu.
+ * Pha 2: ensureBossRoom, gắn phòng boss 1x2;
+ * rồi ensureDeadEnds, thêm phòng cụt (có thể
+ * kèm phòng cầu nối) cho đủ số tối thiểu.
  * Pha 3: gán vai trò (phòng vào, phòng boss).
  * Nếu một bước không làm được thì bỏ cả lần thử và sinh lại với "attempt" kế tiếp.
  */
@@ -20,7 +22,7 @@ public final class DungeonLayout {
      * Raise this whenever the same seed gives another layout, or rooms are built in another place.
      * Worlds store it, and it is part of Susu609Mod.PROTOCOL_VERSION.
      */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     public static final int DEAD_END_SPECIALS = 4;
     public static final int TOTAL_SPECIALS = 6;
@@ -33,7 +35,9 @@ public final class DungeonLayout {
     private final int[][] grid;                       // grid[z][x] = id phòng chiếm ô đó, -1 nếu trống
     private final Set<Integer> tagged = new HashSet<>();   // phòng đã nhận nhánh cụt hoặc là cầu nối
     private Role[] roles;                             // vai trò của từng phòng, theo id
-    // TODO (boss 1x2, bước 2): thêm trường `private int bossId = -1;` để nhớ phòng boss (tạo ở pha 2, trước assignRoles).
+    private int bossId = -1;
+            // phòng boss, tạo ở pha 2
+            // (ensureBossRoom)
     private int[] dist;                               // số cửa phải đi qua từ phòng vào tới từng phòng
 
     private DungeonLayout(DungeonParams params) {
@@ -79,8 +83,9 @@ public final class DungeonLayout {
         }
         if (l.rooms.size() < p.minRooms()) return null;   // không đủ phòng tối thiểu thì bỏ lần thử này
 
-        // TODO (boss 1x2, bước 4): gọi hàm tạo phòng boss TRƯỚC ensureDeadEnds để phòng cụt boss được tính vào minDeadEnds.
-        //       Hàm trả false (không chỗ nào vừa) thì `return null` để generate() thử lại với attempt kế tiếp.
+        // Phòng boss TRƯỚC ensureDeadEnds,
+        // để nó được tính vào minDeadEnds.
+        if (!l.ensureBossRoom(r)) return null;
         if (!l.ensureDeadEnds(r)) return null;
         l.assignRoles(r);
         return l;
@@ -148,7 +153,7 @@ public final class DungeonLayout {
     }
 
     // Pha 3: gán vai trò.
-    //   BOSS ở phòng cụt xa phòng vào nhất (đếm số cửa phải đi qua);
+    //   BOSS ở phòng 1x2 do ensureBossRoom tạo;
     //   TREASURE, SHOP, LIBRARY ở 3 phòng cụt khác, chọn ngẫu nhiên;
     //   MYSTERY/ELITE thay cho các phòng thường ngẫu nhiên, đủ để tổng đặc biệt = TOTAL_SPECIALS.
     // DungeonParams đã đảm bảo đủ phòng cụt và đủ phòng thường để bước này luôn làm được.
@@ -177,15 +182,7 @@ public final class DungeonLayout {
         for (Room room : rooms) {
             if (room.id() != 0 && degree(room.id()) == 1) deadEnds.add(room);
         }
-        // TODO: tầng 1, phòng 1x2 (R16X32) chủ yếu là phòng boss. preset chọn trước, vai trò gán sau (pha 3), nên phải quyết:
-        //       (a) ưu tiên chọn boss trong các phòng cụt đang là R16X32, hoặc (b) ép phòng cụt xa nhất thành R16X32 ở pha 2.
-        // TODO (boss 1x2, bước 5): bỏ cách chọn boss theo phòng cụt xa nhất (đoạn này và vòng for ngay dưới).
-        //       Thay bằng: Room boss = rooms.get(bossId); phần còn lại (deadEnds.remove(boss), chia TREASURE/SHOP/LIBRARY) giữ nguyên.
-        //       Tầng 1: phòng boss là phòng 1x2 DUY NHẤT; dist/BFS ở trên vẫn dùng cho distanceFromStart().
-        Room boss = deadEnds.get(0);
-        for (Room room : deadEnds) {
-            if (dist[room.id()] > dist[boss.id()]) boss = room;
-        }
+        Room boss = rooms.get(bossId);
         roles[boss.id()] = Role.BOSS;
         deadEnds.remove(boss);
 
@@ -227,11 +224,38 @@ public final class DungeonLayout {
         return n;
     }
 
-    // TODO (boss 1x2, bước 3): viết hàm tạo phòng boss (ví dụ ensureBossRoom(WorldRandom r), trả boolean), mô phỏng ensureDeadEnds/tryBranch:
-    //   - phòng cha hợp lệ: không phải phòng vào (id != 0), degree >= 2, chưa nằm trong `tagged`; xáo trộn danh sách cha và các Side.
-    //   - với mỗi (cha, hướng): child = tryAttach(r, parent, side, RoomPreset.R16X32, rotated) với rotated = r.chance(0.5).
-    //   - child != null: bossId = child.id(); tagged.add(parent.id()); return true. Hết chỗ: return false.
-    //   - chỉ dùng r (WorldRandom), không dùng Math.random(), để cùng seed ra cùng dungeon.
+    // Pha 2: gắn phòng boss 1x2 thành phòng
+    // cụt, vào một phòng đã có từ 2 cửa
+    // (không phải phòng vào).
+    // Trả false nếu không chỗ nào vừa. Cha
+    // được gắn nhãn để không mọc thêm nhánh.
+    private boolean ensureBossRoom(
+            WorldRandom r) {
+        List<Room> parents = new ArrayList<>();
+        for (Room room : rooms) {
+            if (room.id() != 0 &&
+                    degree(room.id()) >= 2)
+                parents.add(room);
+        }
+        shuffle(r, parents);
+
+        for (Room parent : parents) {
+            List<Side> sides = new ArrayList<>(
+                    List.of(Side.values()));
+            shuffle(r, sides);
+            for (Side side : sides) {
+                Room boss = tryAttach(r, parent,
+                        side, RoomPreset.R16X32,
+                        r.chance(0.5));
+                if (boss == null) continue;
+                bossId = boss.id();
+                tagged.add(parent.id());
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Pha 2: bù phòng cụt cho đủ minDeadEnds.
     private boolean ensureDeadEnds(WorldRandom r) {
         while (deadEndCount() < params.minDeadEnds()) {
@@ -386,9 +410,9 @@ public final class DungeonLayout {
         }
     }
 
-    // TODO: nếu giảm số phòng 1x2 ở tầng 1 thì sửa tại đây hoặc ở presetWeights (xem TODO trong DungeonParams).
-    // TODO (boss 1x2, bước 1): tầng 1 dùng presetWeights {1,0,0} (xem TODO trong DungeonParams) để phòng thường không bao giờ là 1x2;
-    //       phòng 1x2 chỉ đến từ hàm tạo boss, không đến từ pickPreset.
+    // Cỡ của mọi phòng trừ phòng boss. Tầng
+    // 1 chỉ ra 1x1, nên phòng boss là phòng
+    // 1x2 duy nhất.
     private RoomPreset pickPreset(WorldRandom r) {
         int[] w = params.presetWeights();
         int total = 0;

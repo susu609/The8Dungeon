@@ -274,6 +274,9 @@ public final class DungeonBuilder {
                             origin,
                             world
                     );
+            case BOSS -> placeBossTorches(level,
+                    room,
+                    origin, world);
             default -> {
             }                                    // các loại khác: làm sau
         }
@@ -662,6 +665,54 @@ public final class DungeonBuilder {
                 placeTorch(level, world, new BlockPos(base.getX() + side, y, base.getZ() + TORCH_IN_B), Direction.SOUTH);
             }
         }
+    }
+
+    /**
+     * One torch in the middle of each cell of
+     * both long walls: the torches at the
+     * only door do not reach the far end.
+     */
+    private static void placeBossTorches(
+            ServerLevel level, Room room,
+            BlockPos origin,
+            WorldRandom world) {
+        boolean alongX =
+                room.cellsX() > room.cellsZ();
+        int cells = Math.max(room.cellsX(),
+                room.cellsZ());
+        Direction side = alongX ?
+                Direction.SOUTH :
+                Direction.EAST;
+        BlockPos corner =
+                roomCorner(origin, room)
+                        .above(2 +
+                                SignedDoor.TORCH_RISE);
+        for (int i = 0; i < cells; i++) {
+            int along = i * CELL + DOOR_HI;
+            BlockPos near = alongX ?
+                    corner.offset(along, 0, 1) :
+                    corner.offset(1, 0, along);
+            placeTorchOnWall(level, world, near,
+                    side);
+            placeTorchOnWall(level, world,
+                    near.relative(side,
+                            CELL - 3),
+                    side.getOpposite());
+        }
+    }
+
+    /**
+     * Skips the cell that has the door.
+     */
+    private static void placeTorchOnWall(
+            ServerLevel level,
+            WorldRandom world,
+            BlockPos pos, Direction facing) {
+        if (level.getBlockState(pos.relative(
+                        facing.getOpposite()))
+                .is(Blocks.STONE_BRICKS))
+            placeTorch(level, world, pos,
+                    facing);
     }
 
     private static void placeTorch(ServerLevel level, WorldRandom world, BlockPos pos, Direction facing) {

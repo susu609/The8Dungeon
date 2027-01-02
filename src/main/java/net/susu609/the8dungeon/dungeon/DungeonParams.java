@@ -16,9 +16,8 @@ public record DungeonParams(int gridW, int gridD, int minRooms, int maxRooms, in
     // Mặc định duy nhất: lưới 13x13 chunk (208x208 block), phòng vào ở ô giữa (6, 6),
     // tối thiểu 16 phòng (tối đa 24 ở pha chính), tối thiểu 4 phòng cụt.
     //                                                    16x16  16x32  32x32
-    // TODO (tầng 1): phòng boss là phòng 1x2 (R16X32) DUY NHẤT của tầng 1; mọi phòng thường chỉ 1x1.
-    //       presetWeights hiện {9,1,0} cho 10% phòng thường là 1x2, MÂU THUẪN với quy tắc này: tầng 1 phải là {1,0,0}
-    //       và phòng boss được ép thành R16X32 ở DungeonLayout (xem TODO trong assignRoles).
+    // Không tính phòng boss: DungeonLayout
+    // .ensureBossRoom luôn tạo nó 16x32.
     public static final int GRID = 13;   // CỐ ĐỊNH mọi tầng
     public static final DungeonParams FLOOR_1 = new DungeonParams(GRID, GRID, 8, 10,                                   // 8..10 phòng (cũ 16..24)
             3,                                       // đúng 3 cụt: boss + kho báu + shop
