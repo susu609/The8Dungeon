@@ -1,16 +1,17 @@
 package net.susu609.the8dungeon.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.server.level.ServerLevel;
-import net.susu609.the8dungeon.dungeon.RoomClear;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.Level;
 import net.susu609.the8dungeon.dungeon.DungeonPots;
+import net.susu609.the8dungeon.dungeon.RoomClear;
 import net.susu609.the8dungeon.dungeon.RoomMob;
 import net.susu609.the8dungeon.dungeon.RoomTag;
 import net.susu609.the8dungeon.event.DerivedStatHandler;
@@ -25,6 +26,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Slime hooks.
  * - Pot slimes stay tiny yet hit for 1.
+ * - Tiny room slimes hit for a little
+ *   (vanilla: size 1 never hurts).
  * - One contact hit per second per slime.
  * - Contact damage gets the STR bonus once:
  *   slimes hurt through dealDamage, never
@@ -47,6 +50,32 @@ public abstract class ModSlime {
     @Unique
     private static final int CONTACT_COOLDOWN =
             20;
+    /**
+     * Least damage of a tiny room slime: its
+     * size and STR alone give only 0.1. Kept
+     * low because one large slime can end as
+     * up to 16 tiny ones, each with its own
+     * cooldown.
+     */
+    @Unique
+    private static final float
+            TINY_ROOM_DAMAGE =
+            0.5F;
+    /**
+     * Vanilla reach is 0.6 x size between
+     * centers. For size 1 that is only 0.05
+     * beyond the two hitboxes, and entities
+     * push each other further apart than
+     * that, so it would almost never hit.
+     */
+    @Unique
+    private static final double
+            VANILLA_TINY_REACH =
+            0.6D;
+    @Unique
+    private static final double
+            TINY_ROOM_REACH =
+            0.9D;
     @Unique
     private long susu609$nextContactHit;
 
@@ -72,15 +101,41 @@ public abstract class ModSlime {
         return hurt;
     }
 
+    /**
+     * Scales the distance, so vanilla's own
+     * check uses TINY_ROOM_REACH.
+     */
+    @ModifyExpressionValue(
+            method = "dealDamage",
+            at = @At(value = "INVOKE",
+                    target =
+                            "Lnet/minecraft" +
+                                    "/world" +
+                                    "/entity" +
+                                    "/monster" +
+                                    "/Slime;" +
+                                    "distanceToSqr(Lnet/minecraft/world/entity/Entity;)D"))
+    private double susu609$tinyReach(
+            double distanceSqr) {
+        if (!susu609$isTinyRoomSlime())
+            return distanceSqr;
+        double scale = VANILLA_TINY_REACH /
+                TINY_ROOM_REACH;
+        return distanceSqr * scale * scale;
+    }
+
     @Inject(method = "isDealsDamage",
             at = @At("HEAD"),
             cancellable = true)
-    private void susu609$potSlimeDealsDamage(
+    private void susu609$tinySlimeDealsDamage(
             CallbackInfoReturnable<Boolean> cir) {
         Slime slime = (Slime) (Object) this;
-        if (slime.getTags().contains(
-                DungeonPots.SLIME_TAG) &&
-                slime.isEffectiveAi())
+        boolean potSlime = slime.getTags()
+                .contains(
+                        DungeonPots.SLIME_TAG);
+        if ((potSlime ||
+                susu609$isTinyRoomSlime())
+                && slime.isEffectiveAi())
             cir.setReturnValue(true);
     }
 
@@ -89,10 +144,20 @@ public abstract class ModSlime {
             at = @At("RETURN"))
     private float susu609$strDamage(
             float original) {
-        return (float) CombatDamage
+        float damage = (float) CombatDamage
                 .calculateMelee(
                         (Slime) (Object) this,
                         original);
+        return susu609$isTinyRoomSlime()
+                ? Math.max(TINY_ROOM_DAMAGE,
+                damage) : damage;
+    }
+
+    @Unique
+    private boolean susu609$isTinyRoomSlime() {
+        Slime slime = (Slime) (Object) this;
+        return slime.isTiny() &&
+                RoomTag.isRoomMob(slime);
     }
 
     /**

@@ -15,6 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.susu609.the8dungeon.dungeon.RoomMob;
+import net.susu609.the8dungeon.dungeon.RoomTag;
 
 import java.util.UUID;
 
@@ -108,6 +110,36 @@ public class HurtCooldownGameTests {
         h.assertTrue(p.getMaxHealth() -
                         p.getHealth() > hit,
                 "Second slime was blocked");
+        h.succeed();
+    }
+
+    /**
+     * Size 1 hurts a little in rooms, and
+     * still never outside them.
+     */
+    @GameTest(template = "empty")
+    public static void tinyRoomSlimeHitsLightly(
+            GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Slime wild = slime(h, p), room =
+                slime(h, p);
+        wild.setSize(1, true);
+        room.addTag(RoomTag.of(0));
+        RoomMob.sizeSlime(room, 1);
+        wild.moveTo(p.position());
+        // Side by side, as far apart as
+        // entities push each other.
+        room.moveTo(
+                p.position().add(0.85, 0, 0));
+        expectLost(h, p, 0F,
+                () -> wild.playerTouch(p),
+                "vanilla tiny slime");
+        expectLost(h, p, 0.5F, () -> {
+                    room.playerTouch(p);
+                    room.playerTouch(p);
+                },
+                "tiny room slime, one hit per" +
+                        " second");
         h.succeed();
     }
 
