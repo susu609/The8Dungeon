@@ -1,6 +1,7 @@
 package net.susu609.the8dungeon.dungeon;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -189,9 +190,7 @@ public final class BossReward {
                         data);
         } else if (sinceSilence >=
                 (count - 1) * GAP +
-                        EXIT_DELAY &&
-                BossExit.canOpen(level, view,
-                        room)) {
+                        EXIT_DELAY) {
             BossExit.open(level, view, room);
             data.openExit();
         }
@@ -247,9 +246,50 @@ public final class BossReward {
         double spacing = count < 2 ? 0 :
                 Math.min(SPACING,
                         MAX_ROW / (count - 1));
-        return BossExit.fromCenter(view, room,
+        return fromCenter(view, room,
                 0, (index - (count - 1) / 2.0) *
                         spacing);
+    }
+
+    /**
+     * From the door towards the far wall.
+     */
+    private static Direction ahead(
+            DungeonView view,
+            DungeonLayout.Room room) {
+        List<DungeonLayout.Exit> doors =
+                view.layout().exitsOf(room);
+        return switch (doors.isEmpty() ? 'S' :
+                doors.get(0).side()) {
+            case 'N' -> Direction.SOUTH;
+            case 'E' -> Direction.WEST;
+            case 'W' -> Direction.EAST;
+            default -> Direction.NORTH;
+        };
+    }
+
+    /**
+     * As seen from the door: ahead blocks
+     * from the middle of the room, right
+     * blocks to the side.
+     */
+    private static Vec3 fromCenter(
+            DungeonView view,
+            DungeonLayout.Room room,
+            double ahead,
+            double right) {
+        Direction forward = ahead(view, room),
+                side = forward.getClockWise();
+        return DungeonBuilder.roomCenter(
+                        view.origin(), room)
+                .add(forward.getStepX() *
+                                ahead +
+                                side.getStepX() * right,
+                        0,
+                        forward.getStepZ() *
+                                ahead +
+                                side.getStepZ() *
+                                        right);
     }
 
     // ---------- Choosing ----------

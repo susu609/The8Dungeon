@@ -91,6 +91,18 @@ final class SignedDoor {
     }
 
     /**
+     * The same frame without a sign, on the
+     * wall in front of the exit.
+     */
+    static void plainFrame(ServerLevel level,
+                           BlockPos base,
+                           Direction out,
+                           int wall) {
+        frame(level, base, out, wall,
+                ModBlocksRegistry.DRESSED_STONE);
+    }
+
+    /**
      * On one wall, for a viewer that out
      * points to.
      */
@@ -128,7 +140,8 @@ final class SignedDoor {
                                     Direction out,
                                     Direction along,
                                     Block sign) {
-        if (c == '#')
+        if (c == '#' ||
+                !(sign instanceof SignLintelBlock))
             return ModBlocksRegistry.DRESSED_STONE
                     .get().defaultBlockState();
         // '1' comes first along the wall; the

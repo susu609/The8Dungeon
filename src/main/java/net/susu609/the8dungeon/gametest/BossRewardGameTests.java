@@ -306,16 +306,50 @@ public class BossRewardGameTests {
                 continue;
             stairs++;
             for (BlockPos up = pos.above();
-                 up.getY() < surface + 2;
+                 up.getY() <= pos.getY() + 3;
                  up = up.above())
                 h.assertTrue(s.level()
                                 .getBlockState(up)
                                 .isAir(),
                         "no headroom at " + up);
         }
-        h.assertTrue(stairs == 8,
-                "8 stairs expected, got " +
+        h.assertTrue(stairs == 12,
+                "12 stairs expected, got " +
                         stairs);
+        // The opening: as big as a door, in a
+        // wall that leads to no other room.
+        var in = BossExit.facing(s.view(),
+                s.room());
+        Vec3 top = area.getCenter().relative(in,
+                3.5);
+        DungeonLayout.Room behind =
+                s.view().roomAtChunk(
+                        net.minecraft.util.Mth.floor(
+                                area.getCenter().x) >>
+                                4,
+                        net.minecraft.util.Mth.floor(
+                                area.getCenter().z) >>
+                                4);
+        h.assertTrue(behind == null,
+                "stairs inside another room");
+        Vec3 half = Vec3.atLowerCornerOf(
+                        in.getClockWise().getNormal())
+                .scale(0.5);
+        for (int up = 0; up < 4; up++)
+            for (Vec3 side : List.of(half,
+                    half.reverse())) {
+                BlockPos pos =
+                        BlockPos.containing(
+                                top.x + side.x,
+                                surface + up,
+                                top.z + side.z);
+                h.assertTrue(s.level()
+                                .getBlockState(pos)
+                                .isAir() == up < 3,
+                        "opening 2x3, at " +
+                                pos +
+                                " up " + up);
+            }
         p.moveTo(DungeonBuilder.roomCenter(
                 s.view().origin(), s.room()));
     }

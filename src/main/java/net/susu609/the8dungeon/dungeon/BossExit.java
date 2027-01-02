@@ -2,13 +2,17 @@ package net.susu609.the8dungeon.dungeon;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -16,21 +20,15 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Stairs down at the wall opposite the door
- * of the boss room. The run is won when
- * every living player has
- * walked down. Later they lead to the next
- * floor.
- * <p>
- * Places are given as seen from the door:
- * {@code ahead} blocks from the middle of
- * the room towards the far
- * wall, {@code right} blocks to the side. So
- * it works for every door side and room size.
+ * The way down after the boss: the wall opens
+ * at a place for a door that has none, and
+ * stairs lead down behind it. The run is won
+ * when every living player has walked down.
+ * Later they lead to the next floor.
  */
 public final class BossExit {
-    private static final int STEPS = 4;
-    private static final int GATEWAY_HEIGHT = 4;
+    private static final int STEPS = 6;
+    private static final int HEIGHT = 3;
     /**
      * Blocks below the floor surface that
      * count as having left: two steps down.
@@ -45,261 +43,245 @@ public final class BossExit {
     }
 
     /**
-     * From the door towards the far wall.
+     * The free place farthest from the door.
+     * Nothing is built behind it: the boss room
+     * touches only the room it was attached to.
      */
-    static Direction ahead(DungeonView view,
-                           DungeonLayout.Room room) {
-        List<DungeonLayout.Exit> doors =
-                view.layout().exitsOf(room);
-        return switch (doors.isEmpty() ? 'S' :
-                doors.get(0).side()) {
-            case 'N' -> Direction.SOUTH;
-            case 'E' -> Direction.WEST;
-            case 'W' -> Direction.EAST;
-            default -> Direction.NORTH;
-        };
-    }
-
-    static Vec3 fromCenter(DungeonView view,
-                           DungeonLayout.Room room,
-                           double ahead,
-                           double right) {
-        Direction forward = ahead(view, room),
-                side = forward.getClockWise();
-        return DungeonBuilder.roomCenter(
-                        view.origin(), room)
-                .add(forward.getStepX() *
-                                ahead +
-                                side.getStepX() * right,
-                        0,
-                        forward.getStepZ() *
-                                ahead +
-                                side.getStepZ() *
-                                        right);
+    private static Slot slot(DungeonView view,
+                             DungeonLayout.Room room) {
+        Vec3 door =
+                view.layout().doors().stream()
+                        .filter(d ->
+                                d.oppositeRoom(
+                                        room.id()) >=
+                                        0)
+                        .findFirst()
+                        .map(d -> DungeonBuilder.doorCenter(
+                                d,
+                                view.origin()))
+                        .orElseThrow();
+        Slot best = null;
+        for (int x = room.cx(); x < room.cx() +
+                room.cellsX(); x++)
+            for (int z = room.cz();
+                 z < room.cz() +
+                         room.cellsZ(); z++)
+                for (Direction out :
+                        Direction.Plane.HORIZONTAL) {
+                    if (view.layout().roomAt(
+                            x + out.getStepX(),
+                            z +
+                                    out.getStepZ()) !=
+                            null) continue;
+                    Slot slot = new Slot(
+                            view.origin()
+                                    .offset(
+                                            x *
+                                                    RoomPreset.CELL,
+                                            0,
+                                            z *
+                                                    RoomPreset.CELL),
+                            out);
+                    if (best == null ||
+                            slot.at(0, 0)
+                                    .distanceToSqr(
+                                            door) >
+                                    best.at(0,
+                                                    0)
+                                            .distanceToSqr(
+                                                    door))
+                        best = slot;
+                }
+        if (best == null)
+            throw new IllegalStateException(
+                    "No free wall in the boss" +
+                            " room");
+        return best;
     }
 
     /**
-     * Distance from the middle to the cell
-     * of a step; step 0 is the one at floor
-     * level.
-     */
-    private static double stepAhead(
-            DungeonView view,
-            DungeonLayout.Room room, int step) {
-        int cells =
-                ahead(view, room).getAxis() ==
-                        Direction.Axis.X ?
-                        room.cellsX() :
-                        room.cellsZ();
-        return cells * RoomPreset.CELL / 2.0 -
-                1.5 - (STEPS - 1 - step);
-    }
-
-    /**
-     * The stairwell, from its bottom to the
-     * ceiling of the room.
+     * The air of the stairwell behind the wall.
      */
     public static AABB area(DungeonView view,
                             DungeonLayout.Room room) {
-        Vec3 near = fromCenter(view, room,
-                stepAhead(view, room, 0) - 0.5,
-                -1);
-        Vec3 far = fromCenter(view, room,
-                stepAhead(view, room,
-                        STEPS - 1) + 0.5, 1);
+        Slot slot = slot(view, room);
+        Vec3 near = slot.at(0.5, -1),
+                far = slot.at(STEPS + 0.5, 1);
         return new AABB(near.x, near.y - STEPS,
-                near.z, far.x, near.y +
-                RoomPreset.INTERIOR_HEIGHT,
+                near.z, far.x, near.y + HEIGHT,
                 far.z);
     }
 
     /**
-     * The stairwell and the gateway around it.
+     * Into the room, out of the exit.
      */
-    private static AABB builtArea(
+    public static Direction facing(
             DungeonView view,
             DungeonLayout.Room room) {
-        return area(view, room).inflate(1, 0,
-                1);
+        return slot(view, room).out()
+                .getOpposite();
+    }
+
+    public static void open(ServerLevel level,
+                     DungeonView view,
+                            DungeonLayout.Room room) {
+        Slot slot = slot(view, room);
+        // Behind the wall first, so that it
+        // never opens into the void.
+        for (int step = 0; step <= STEPS;
+             step++)
+            buildStep(level, slot, step);
+        openWall(level, slot);
+        placeTorches(level, slot);
+        effects(level, slot);
     }
 
     /**
-     * Nobody may fall in because the floor
-     * opened under them.
+     * Four cells wide: wall, two stairs, wall.
+     * The ceiling goes down with the stairs.
+     * The
+     * step after the last one is the end wall.
      */
-    static boolean canOpen(ServerLevel level,
-                           DungeonView view,
-                           DungeonLayout.Room room) {
-        return BossReward.participants(level)
-                .stream()
-                .noneMatch(
-                        p -> p.getBoundingBox()
-                                .intersects(
-                                        builtArea(
-                                                view,
-                                                room)));
+    private static void buildStep(
+            ServerLevel level, Slot slot,
+            int step) {
+        BlockState bricks =
+                Blocks.STONE_BRICKS.defaultBlockState();
+        // The high side is towards the room.
+        BlockState stairs =
+                Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                        .setValue(
+                                StairBlock.FACING,
+                                slot.out()
+                                        .getOpposite());
+        for (double right = -1.5; right <= 1.5;
+             right++) {
+            BlockPos tread =
+                    slot.floor(step + 1,
+                            right).below(step);
+            boolean solid = step == STEPS ||
+                    Math.abs(right) > 1;
+            for (int up = -1; up <= HEIGHT + 1;
+                 up++) {
+                BlockState state = solid ||
+                        up < 0 || up > HEIGHT ?
+                        bricks :
+                        up == 0 ? stairs :
+                                Blocks.AIR.defaultBlockState();
+                level.setBlock(tread.above(up),
+                        state, FLAGS);
+            }
+        }
     }
 
-    static void open(ServerLevel level,
-                     DungeonView view,
-                     DungeonLayout.Room room) {
-        rescueItems(level, view, room);
-        for (int step = 0; step < STEPS; step++)
-            carveStep(level, view, room, step);
-        placeEnd(level, view, room);
-        placeGateway(level, view, room);
-        Vec3 at = fromCenter(view, room,
-                stepAhead(view, room, 1), 0);
+    /**
+     * As wide and high as a door.
+     */
+    private static void openWall(
+            ServerLevel level, Slot slot) {
+        for (double right : new double[]{-0.5,
+                0.5})
+            for (int up = 1; up <= HEIGHT; up++)
+                level.setBlock(
+                        slot.floor(0, right)
+                                .above(up),
+                        Blocks.AIR.defaultBlockState(),
+                        FLAGS);
+        SignedDoor.plainFrame(level,
+                slot.cell(),
+                slot.out().getOpposite(),
+                slot.wall());
+    }
+
+    /**
+     * Where the torches of a door with a frame
+     * hang, always lit.
+     */
+    private static void placeTorches(
+            ServerLevel level, Slot slot) {
+        double side =
+                1.5 + SignedDoor.TORCH_GAP;
+        for (double right : new double[]{-side,
+                side})
+            level.setBlock(slot.floor(-1, right)
+                            .above(2 +
+                                    SignedDoor.TORCH_RISE),
+                    Blocks.WALL_TORCH.defaultBlockState()
+                            .setValue(
+                                    WallTorchBlock.FACING,
+                                    slot.out()
+                                            .getOpposite()),
+                    FLAGS);
+    }
+
+    private static void effects(
+            ServerLevel level, Slot slot) {
+        Vec3 at = slot.at(-0.5, 0);
+        level.sendParticles(
+                new BlockParticleOption(
+                        ParticleTypes.BLOCK,
+                        Blocks.STONE_BRICKS.defaultBlockState()),
+                at.x, at.y + 1.5, at.z, 80, 0.6,
+                0.9, 0.6, 0.05);
         level.playSound(null, at.x, at.y, at.z,
                 SoundEvents.DEEPSLATE_BREAK,
                 SoundSource.BLOCKS, 1.5F, 0.6F);
     }
 
     /**
-     * Drops of the boss must not lie on the
-     * stairs: fetching them would end the run.
+     * Place for a door on a wall of the room.
+     *
+     * @param cell lowest corner of the grid
+     *             cell
+     * @param out  through the wall, away from
+     *             the room
      */
-    private static void rescueItems(
-            ServerLevel level, DungeonView view,
-            DungeonLayout.Room room) {
-        Vec3 safe = fromCenter(view, room,
-                stepAhead(view, room, 0) - 1.5,
-                0);
-        for (ItemEntity item :
-                level.getEntitiesOfClass(
-                ItemEntity.class,
-                        builtArea(view, room)))
-            item.teleportTo(safe.x, safe.y,
-                    safe.z);
-    }
-
-    /**
-     * Four cells wide: wall, two stairs, wall.
-     */
-    private static void carveStep(
-            ServerLevel level, DungeonView view,
-            DungeonLayout.Room room, int step) {
-        BlockState bricks =
-                Blocks.STONE_BRICKS.defaultBlockState();
-        // The high side of the stairs is
-        // towards the door.
-        BlockState stairs =
-                Blocks.STONE_BRICK_STAIRS.defaultBlockState()
-                        .setValue(
-                                StairBlock.FACING,
-                                ahead(view,
-                                        room).getOpposite());
-        for (double right = -1.5; right <= 1.5;
-             right++) {
-            BlockPos floor =
-                    BlockPos.containing(
-                                    fromCenter(view,
-                                            room,
-                                            stepAhead(
-                                                    view,
-                                                    room,
-                                                    step),
-                                            right))
-                            .below();
-            boolean side = Math.abs(right) > 1;
-            for (int down = 1;
-                 side && down <= STEPS; down++)
-                level.setBlock(
-                        floor.below(down),
-                        bricks, FLAGS);
-            if (side) continue;
-            for (int up = 2; up > -step; up--)
-                level.setBlock(floor.above(up),
-                        Blocks.AIR.defaultBlockState(),
-                        FLAGS);
-            level.setBlock(floor.below(step),
-                    stairs, FLAGS);
-            level.setBlock(
-                    floor.below(step + 1),
-                    bricks, FLAGS);
+    private record Slot(BlockPos cell,
+                        Direction out) {
+        /**
+         * Position of the wall in the cell.
+         */
+        int wall() {
+            return out.getAxisDirection() ==
+                    Direction.AxisDirection.POSITIVE ?
+                    DungeonBuilder.WALL_A : 0;
         }
-    }
 
-    /**
-     * Over the first step, higher than the
-     * pedestals: the stairs are a hole in the
-     * floor and cannot be seen from the door.
-     */
-    private static void placeGateway(
-            ServerLevel level, DungeonView view,
-            DungeonLayout.Room room) {
-        for (double right = -1.5; right <= 1.5;
-             right++) {
-            BlockPos floor =
-                    BlockPos.containing(
-                                    fromCenter(view,
-                                            room,
-                                            stepAhead(
-                                                    view,
-                                                    room,
-                                                    0),
-                                            right))
-                            .below();
-            boolean side = Math.abs(right) > 1;
-            for (int up = 1;
-                 side && up < GATEWAY_HEIGHT;
-                 up++)
-                level.setBlock(floor.above(up),
-                        Blocks.STONE_BRICKS.defaultBlockState(),
-                        FLAGS);
-            level.setBlock(
-                    floor.above(GATEWAY_HEIGHT),
-                    Blocks.CHISELED_STONE_BRICKS.defaultBlockState(),
-                    FLAGS);
-            if (!side) level.setBlock(
-                    floor.above(
-                            GATEWAY_HEIGHT - 1),
-                    Blocks.LANTERN.defaultBlockState()
-                            .setValue(
-                                    LanternBlock.HANGING,
-                                    true),
-                    FLAGS);
+        /**
+         * On the floor, ahead blocks behind the
+         * wall and right blocks beside the
+         * middle of the opening.
+         */
+        Vec3 at(double ahead, double right) {
+            Direction side = out.getClockWise();
+            boolean x = out.getAxis() ==
+                    Direction.Axis.X;
+            return new Vec3(cell.getX() +
+                    (x ? wall() + 0.5 :
+                            DungeonBuilder.DOOR_HI),
+                    cell.getY() + 1,
+                    cell.getZ() +
+                            (x ?
+                                    DungeonBuilder.DOOR_HI :
+                                    wall() +
+                                            0.5))
+                    .add(out.getStepX() *
+                                    ahead +
+                                    side.getStepX() *
+                                            right, 0,
+                            out.getStepZ() *
+                                    ahead +
+                                    side.getStepZ() *
+                                            right);
         }
-    }
 
-    /**
-     * Wall under the far wall of the room,
-     * and a torch on both sides above it.
-     */
-    private static void placeEnd(
-            ServerLevel level, DungeonView view,
-            DungeonLayout.Room room) {
-        double wall = stepAhead(view, room,
-                STEPS - 1) + 1;
-        for (double right = -1.5; right <= 1.5;
-             right++) {
-            BlockPos floor =
-                    BlockPos.containing(
-                                    fromCenter(view,
-                                            room, wall,
-                                            right))
-                            .below();
-            for (int down = 1; down <= STEPS;
-                 down++)
-                level.setBlock(
-                        floor.below(down),
-                        Blocks.STONE_BRICKS.defaultBlockState(),
-                        FLAGS);
-            if (Math.abs(right) > 1)
-                level.setBlock(
-                        BlockPos.containing(
-                                        fromCenter(view,
-                                                room,
-                                                wall -
-                                                        1,
-                                                right))
-                                .above(),
-                        Blocks.WALL_TORCH.defaultBlockState()
-                                .setValue(
-                                        WallTorchBlock.FACING,
-                                        ahead(view,
-                                                room).getOpposite()),
-                        FLAGS);
+        /**
+         * The floor block there.
+         */
+        BlockPos floor(double ahead,
+                       double right) {
+            return BlockPos.containing(
+                    at(ahead, right)).below();
         }
     }
 

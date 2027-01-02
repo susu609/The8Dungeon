@@ -1,8 +1,10 @@
 package net.susu609.the8dungeon.gametest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
@@ -105,7 +107,7 @@ public class DungeonFloorGameTests {
     @GameTest(batch = "floor_layout",
             template = "empty",
             timeoutTicks = 600)
-    public static void bossRoomIsLitOnBothLongWalls(
+    public static void bossRoomIsLitAndHasAWayDown(
             GameTestHelper h) {
         var level = h.getLevel();
         BlockPos origin = new BlockPos(
@@ -129,8 +131,7 @@ public class DungeonFloorGameTests {
                             .findFirst()
                             .orElseThrow();
             char side =
-                    layout.exitsOf(boss).get(0)
-                            .side();
+                    layout.exitsOf(boss).get(0).side();
             boolean alongX = boss.cellsX() == 2;
             boolean shortDoor = alongX ==
                     (side == 'E' ||
@@ -140,8 +141,7 @@ public class DungeonFloorGameTests {
                 continue;
             DungeonBuilder.build(level, layout,
                     origin,
-                    DungeonLayout.floorRandom(
-                            seed, 1));
+                    DungeonLayout.floorRandom(seed, 1));
             int torches = 0;
             for (BlockPos pos :
                     BlockPos.betweenClosed(
@@ -162,15 +162,13 @@ public class DungeonFloorGameTests {
                 if (!state.is(
                         Blocks.WALL_TORCH) &&
                         !state.is(
-                                ModBlocksRegistry.WALL_TORCH_OFF.get()))
-                    continue;
+                                ModBlocksRegistry.WALL_TORCH_OFF.get())) continue;
                 torches++;
                 h.assertTrue(
                         state.canSurvive(level,
                                 pos),
                         "Torch without a " +
-                                "wall, seed " +
-                                seed);
+                                "wall, seed " + seed);
             }
             // 4 on the long walls + 2 at the
             // door, which takes the place of
@@ -179,11 +177,89 @@ public class DungeonFloorGameTests {
                             (shortDoor ? 6 : 5),
                     "Torches: " + torches +
                             ", seed " + seed);
+            checkExit(h, new DungeonView(
+                            new DungeonSavedData(),
+                            layout, origin),
+                    boss, seed);
         }
         h.assertTrue(shapes.size() == 4,
-                "Shapes not covered: " +
-                        shapes);
+                "Shapes not covered: " + shapes);
         h.succeed();
+    }
+
+    /**
+     * At the far short wall, in the cells of
+     * no room, and closed all around.
+     */
+    private static void checkExit(
+            GameTestHelper h, DungeonView view,
+            DungeonLayout.Room boss,
+            long seed) {
+        var level = h.getLevel();
+        BossExit.open(level, view, boss);
+        AABB area = BossExit.area(view, boss);
+        Direction in =
+                BossExit.facing(view, boss);
+        h.assertTrue((in.getAxis() ==
+                        Direction.Axis.X) ==
+                        (boss.cellsX() == 2),
+                "Exit on a long wall, seed " +
+                        seed);
+        int stairs = 0;
+        for (BlockPos pos :
+                BlockPos.betweenClosed(
+                BlockPos.containing(area.minX,
+                        area.minY, area.minZ),
+                BlockPos.containing(
+                        area.maxX - 0.1,
+                        area.maxY - 0.1,
+                        area.maxZ - 0.1))) {
+            h.assertTrue(view.roomAtChunk(
+                            pos.getX() >> 4,
+                            pos.getZ() >> 4) == null,
+                    "Exit in a room, seed " +
+                            seed);
+            if (level.getBlockState(pos)
+                    .is(Blocks.STONE_BRICK_STAIRS))
+                stairs++;
+            if (!overStairs(level, pos))
+                continue;
+            h.assertTrue(
+                    level.getBlockState(pos)
+                            .isAir(),
+                    "Stairs blocked at " + pos);
+            for (Direction side :
+                    Direction.values()) {
+                BlockPos next =
+                        pos.relative(side);
+                h.assertTrue((side == in &&
+                                !area.contains(
+                                        next.getCenter())) ||
+                                overStairs(level,
+                                        next) ||
+                                !level.getBlockState(
+                                        next).isAir(),
+                        "Hole in the " +
+                                "stairwell at" +
+                                " " +
+                                next +
+                                ", seed " +
+                                seed);
+            }
+        }
+        h.assertTrue(stairs == 12,
+                "Stairs: " + stairs +
+                        ", seed " + seed);
+    }
+
+    private static boolean overStairs(
+            ServerLevel level, BlockPos pos) {
+        for (int down = 1; down <= 3; down++)
+            if (level.getBlockState(
+                            pos.below(down))
+                    .is(Blocks.STONE_BRICK_STAIRS))
+                return true;
+        return false;
     }
 
     @GameTest(batch = "floor_layout", template = "empty")
